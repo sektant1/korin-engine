@@ -1,0 +1,65 @@
+# 00 — Engine Overview & Layer Map
+
+Refs: GEA1 = *Game Engine Architecture 4e, Vol I*; GEA2 = *Vol II*; RTR = *Real-Time Rendering 4e*.
+Docs are summaries + rules in my own words. Go read the cited section before writing each module.
+
+## The one rule
+Layers depend **downward only**. Lower layer never includes/calls a higher one. Cycle = bug in the design, not in the code. [GEA1 §1.5]
+Callbacks/events/interfaces are how a lower layer talks "up" without knowing who listens.
+
+## Layers (bottom → top)
+
+| # | Layer | Folder | Contents | Doc |
+|---|-------|--------|----------|-----|
+| 0 | Platform/OS/drivers | (external) | Win32/X11/Wayland/Cocoa, GPU driver, 3rd-party SDKs | 02 |
+| 1 | Platform independence | `core/platform` | window, file I/O, timer, threads, atomics, dynlib, platform detect | 02 |
+| 2 | Core systems | `core/` | asserts, log, memory/allocators, containers, strings/ids, math, RNG, config, profiling | 01,03,04,05 |
+| 3 | Concurrency | `core/jobs` | thread pool, job system, sync primitives | 06 |
+| 4 | Runtime services | `engine/` | game loop, clocks, input, resource manager, file streaming | 07,08 |
+| 5 | Low-level renderer (RHI) | `engine/rhi` | device, buffers, textures, pipelines, command lists | 09 |
+| 6 | Scene renderer | `engine/render` | culling, sorting, render passes, materials, lighting, post | 09,10 |
+| 7 | Simulation systems | `engine/physics`, `anim`, `audio` | collision, rigid bodies, skeletons/skinning, mixer | 12 |
+| 8 | Gameplay foundation | `engine/world` | ECS / object model, handles, events, world chunks, serialization, scripting | 11 |
+| 9 | Tools | `editor/` | ImGui world editor, asset browser, asset cooker | 13 |
+| 10 | Game | `sandbox/` | game-specific code, test scenes | — |
+
+Mapping source: runtime component diagram and walk-through [GEA1 §1.5.1–1.5.16], tool side [GEA1 §1.6].
+
+## Third-party allowlist (everything else hand-written)
+- Dear ImGui (editor + in-game debug UI)
+- JSON parser (e.g. nlohmann/json, simdjson) — config + editor-side asset metadata
+- Model import (assimp / cgltf / tinygltf) — **offline cooker only**, never in runtime
+- Image decode (stb_image) — cooker only
+- Graphics API headers/loaders (Vulkan SDK / volk, D3D12 headers, GL loader like glad)
+- OS SDKs
+Rule: wrap every 3rd-party lib behind an engine header so swap is one file. [GEA1 §1.5.5]
+
+## Open decisions (not picked yet)
+- **Graphics API**: see `09-renderer.md` §API options.
+- **Target OS**: Windows / Linux / both. See `02-platform.md`. Recommendation: write platform layer with 2 backends from day 1, even if only one is tested — keeps the abstraction honest.
+- **Object model**: ECS vs component-on-object. See `11-gameplay-world.md`.
+
+## Build order (suggested)
+1. `01` rules → `02` platform (window + timer + file) → `05` log/assert
+2. `03` memory + containers → `04` math
+3. `07` game loop + input → `09` RHI: clear screen, triangle
+4. `08` resources + cooker → mesh/texture load → camera
+5. `11` world/ECS → `13` editor shell (ImGui)
+6. `06` job system (once there is work to parallelize)
+7. `10` lighting/PBR/shadows/post → `12` physics, anim, audio
+
+Each step ends with something visible in `sandbox`. Don't build a layer nobody uses yet.
+
+## Reading map
+| Topic | GEA | RTR |
+|---|---|---|
+| Architecture | V1 ch1 | ch2 |
+| C++/data/HW | V1 ch3 | ch23 |
+| Concurrency | V1 ch4, §8.6 | §18.5 |
+| Math | V1 ch5 | ch4, ch22 |
+| Support systems | V1 ch6, ch10 | — |
+| Resources | V1 ch7 | ch16 |
+| Loop/time/input | V1 ch8–9 | — |
+| Rendering | V2 ch11–12 | ch2–3, 5–7, 9–12, 18–20 |
+| Anim/Physics/Audio | V2 ch13–15 | — |
+| Gameplay/world | V2 ch16–17 | — |

@@ -118,4 +118,35 @@ Docs = `docs/00..13`. Book refs: GEA1/GEA2 = Gregory Vol I/II, RTR = Real-Time R
 **Read:** GEA2 ch14, RTR ch22. Doc 12.
 **Done when:** stack of 10 boxes rests stably; character controller walks on a mesh via queries.
 
-## Phase 13 —
+## Phase 13 — Animation (1–2 months)
+**Build:** skeleton + clip import in cooker → sampling + lerp → GPU skinning → blending (cross-fade, 1D/2D blend) → additive → state machine → two-bone IK → compression. [GEA2 ch13]
+**Read:** GEA2 ch13, RTR §4.4. Doc 12.
+**Done when:** character walks/runs/idles with smooth blends driven by input.
+
+## Phase 14 — Audio (2–4 weeks)
+**Build:** platform output thread + ring buffer → WAV decode → voices + mixer + buses → 3D attenuation/pan → streaming music. [GEA2 ch15]
+**Read:** GEA2 ch15. Doc 12.
+**Done when:** footsteps positioned in 3D, music streams, volume per bus in ImGui.
+
+## Phase 15 — Gameplay & polish (open-ended)
+Scripting (own VM or Lua) [GEA2 §17.9], game flow state machine [GEA2 §17.10], world streaming [GEA2 §17.4.3], save games [GEA2 §17.4.5], shipping build + pack files [GEA1 §7.1.1.3]. Make a small game in `sandbox` — that is the real test of the engine.
+
+---
+
+## Dependency graph (short)
+```
+0 setup → 1 platform → 2 memory → 3 math → 4 loop/input → 5 RHI
+5 → 6 debug tools → 7 assets → 8 ECS → 9 editor
+8 → 10 renderer polish | 11 jobs | 12 physics | 13 anim | 14 audio  (any order)
+all → 15 game
+```
+
+## Habits for every phase
+- Read the cited sections **before** coding; take your own notes.
+- Tests for core code; sanitizers in CI.
+- Profile before optimizing. [RTR §18.2]
+- Small commits; one feature per branch.
+- Keep `sandbox` runnable at all times.
+- When a doc rule turns out wrong for you, change the doc — docs follow the engine, not the other way around.
+
+Time estimates assume part-time solo work and are rough guesses, not from the books.
