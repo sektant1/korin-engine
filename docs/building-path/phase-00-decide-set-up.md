@@ -27,23 +27,23 @@ Every later phase leans on: one-command build, sanitizers, tests, CI. Adding the
 
 ## Tasks
 **M1 — skeleton**
-- [ ] Root `CMakeLists.txt`; targets: `korin_core` (static), `korin_engine` (static), `korin_editor` (exe), `sandbox` (exe), `cooker` (exe), `korin_tests` (exe).
-- [ ] Folders: `core/`, `engine/`, `editor/`, `sandbox/`, `tools/cooker/`, `tests/`, `vendor/`. Each module: `include/korin/<module>/` public, `src/` private. [doc 01 §Headers]
-- [ ] `CMakePresets.json` with one preset per config × compiler (e.g. `linux-clang-debug`).
+- [x] Root `CMakeLists.txt`; targets: `korin_core` (static), `korin_engine` (static), `korin_editor` (exe), `sandbox` (exe), `cooker` (exe), `korin_tests` (exe).
+- [x] Folders: `core/`, `engine/`, `editor/`, `sandbox/`, `tools/cooker/`, `tests/`, `vendor/`. Each module: `include/korin/<module>/` public, `src/` private. [doc 01 §Headers]
+- [x] `CMakePresets.json` with one preset per config × compiler (e.g. `linux-clang-debug`).
 
 **M2 — configs & flags**
-- [ ] Build configs Debug / Dev / Profile / Shipping → `KR_BUILD_DEBUG/DEV/PROFILE/SHIPPING`. [GEA1 §2.2.4]
-- [ ] Warnings: `-Wall -Wextra -Wpedantic -Werror` (MSVC `/W4 /WX`). `-fno-exceptions -fno-rtti` (`/EHs-c- /GR-`). [GEA1 §3.2.3.2]
-- [ ] Sanitizer presets: `asan` (ASan+UBSan), `tsan` (later used in Phase 11).
-- [ ] Generate `compile_commands.json` (`CMAKE_EXPORT_COMPILE_COMMANDS=ON`) for clangd/clang-tidy.
+- [x] Build configs Debug / Dev / Profile / Shipping → `KR_BUILD_DEBUG/DEV/PROFILE/SHIPPING`. [GEA1 §2.2.4]
+- [x] Warnings: `-Wall -Wextra -Wpedantic -Werror` (MSVC `/W4 /WX`). `-fno-exceptions -fno-rtti` (`/EHs-c- /GR-`). [GEA1 §3.2.3.2]
+- [x] Sanitizer presets: `asan` (ASan+UBSan), `tsan` (later used in Phase 11).
+- [x] Generate `compile_commands.json` (`CMAKE_EXPORT_COMPILE_COMMANDS=ON`) for clangd/clang-tidy.
 
 **M3 — tooling**
-- [ ] `.clang-format` (copy from `docs/korin-docs/.clang-format`), `.clang-tidy` with a small check set (bugprone-*, performance-*, readability-identifier-naming matching doc 14).
-- [ ] `.editorconfig`, `.gitignore` (build dirs), `.gitattributes` (LFS patterns for future assets).
-- [ ] Tiny test runner: `KR_TEST(name)`, `KR_CHECK(expr)`, `KR_CHECK_EQ(a,b)`, auto-registration, exit code ≠ 0 on fail (~100 lines).
+- [x] `.clang-format` (copy from `docs/korin-docs/.clang-format`), `.clang-tidy` with a small check set (bugprone-*, performance-*, readability-identifier-naming matching doc 14).
+- [x] `.editorconfig`, `.gitignore` (build dirs), `.gitattributes` (LFS patterns for future assets).
+- [x] Tiny test runner: `KR_TEST(name)`, `KR_CHECK(expr)`, `KR_CHECK_EQ(a,b)`, auto-registration, exit code ≠ 0 on fail (~100 lines).
 
 **M4 — CI**
-- [ ] GitHub Actions: matrix {configs} × {OS you target}; build + run tests; separate ASan job; clang-format check job.
+- [x] GitHub Actions: matrix {configs} × {OS you target}; build + run tests; separate ASan job; clang-format check job.
 - [ ] Cache build dir (ccache/sccache) once builds get slow.
 
 ## Sketch
@@ -68,12 +68,12 @@ Every later phase leans on: one-command build, sanitizers, tests, CI. Adding the
 - Any small engine's CMake: e.g. *Handmade Hero* build scripts (minimal), *sokol* samples CMake, *Wicked Engine*.
 
 ## Definition of Done
-- [ ] `cmake --preset <x> && cmake --build --preset <x>` works for all 4 configs on your OS.
-- [ ] `sandbox` prints "hello" and its build config (`Debug`/`Dev`/…).
-- [ ] Test runner runs ≥1 passing test; a deliberately failing test makes CI red.
-- [ ] ASan job catches a deliberate heap overflow (try it once, then delete).
-- [ ] CI green on every push; clang-format check enforced.
-- [ ] Decisions table filled in `docs/00-overview.md`.
+- [x] `cmake --preset <x> && cmake --build --preset <x>` works for all 4 configs on your OS.
+- [x] `sandbox` prints "hello" and its build config (`Debug`/`Dev`/…).
+- [x] Test runner runs ≥1 passing test; a deliberately failing test makes CI red.
+- [x] ASan job catches a deliberate heap overflow (try it once, then delete).
+- [x] CI green on every push; clang-format check enforced.
+- [x] Decisions table filled in `docs/00-overview.md`.
 
 ## Verify
 ```sh
@@ -92,7 +92,15 @@ ctest --preset linux-clang-debug   # or ./build/.../korin_tests
 - Build-time report (`-ftime-trace`) to watch header bloat.
 
 ## Notes / decisions log
-- _date — decision — why_
+- 2026-12-11 — Linux + Windows, Vulkan 1.3, doc-04 math conventions — see the decisions table in doc 00.
+- 2026-12-11 — CMake layout: `cmake/KorinBuildConfigs.cmake` (4 configs, per-config flags, LTO in Shipping), `cmake/KorinSanitizers.cmake` (`KORIN_SANITIZER=none|asan|tsan`), `cmake/KorinTargetOptions.cmake` (`korin_build_settings` interface target, `korin_target_warnings()`, `korin_add_executable()`). Warnings are PRIVATE per target so `vendor/` never sees `-Werror`; sanitizer flags are global on purpose (all code must be instrumented).
+- 2026-12-11 — `KR_BUILD_*` + `-fno-exceptions -fno-rtti` travel through `korin_build_settings`, linked PUBLIC by `korin_core`, so every consumer of engine headers compiles the same way. `korin/core/build_config.h` static_asserts exactly one switch is 1.
+- 2026-12-11 — UBSan `vptr` needs RTTI → `-fno-sanitize=vptr` in the asan preset.
+- 2026-12-11 — MSVC adds `/EHsc /GR` to `CMAKE_CXX_FLAGS` by default; stripped so they don't fight `/EHs-c- /GR-` (D9025).
+- 2026-12-11 — Test runner: checks are non-fatal (test keeps running, failure recorded). `KR_CHECK` on constant expressions would trip MSVC C4127 under `/WX`; use `KR_CHECK_EQ` (goes through references) for compile-time values.
+- 2026-12-11 — Verified locally: all 8 Linux presets (clang+gcc × 4 configs) build, tests pass, `sandbox` prints config. A deliberate `KR_CHECK_EQ(2 + 2, 5)` made `korin_tests` exit 1; a deliberate `p[4]` write on `new int[4]` was caught by ASan (`heap-buffer-overflow`) and failed ctest. Both removed afterwards. TSan preset builds and passes.
+- 2026-12-11 — Windows/MSVC and `.clang-tidy` only checked in CI (no Windows box, no local clang-tidy): first run green on all 15 jobs; tidy flagged one naming issue, fixed. ccache deferred until builds get slow.
+- clang-format is pinned to 22.1.8 in CI (`pip install clang-format==22.1.8`) to match local output; bump both together.
 
 ---
 [Index](README.md) · [phase-01-platform-core-basics.md →](phase-01-platform-core-basics.md)

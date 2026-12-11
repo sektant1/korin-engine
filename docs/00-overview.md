@@ -34,9 +34,19 @@ Mapping source: runtime component diagram and walk-through [GEA1 §1.5.1–1.5.1
 - OS SDKs
 Rule: wrap every 3rd-party lib behind an engine header so swap is one file. [GEA1 §1.5.5]
 
+## Decisions (Phase 0, 2026-12-11)
+| Decision | Pick | Why / notes | Doc |
+|---|---|---|---|
+| Target OS | **Linux + Windows** | Dev box is Linux; two backends keep the platform layer honest. CI builds both. | 02 |
+| Graphics API | **Vulkan 1.3** | Runs on both targets; dynamic rendering + sync2 + descriptor indexing. Used from Phase 5. | 09 |
+| Math conventions | **RH, column vectors (`M * v`), column-major storage, Y-up, clip depth 0..1 with reversed-Z, radians** | Matches glTF + Vulkan; doc 04 defaults. Formulas from GEA (row vectors) must be transposed. | 04 |
+| Compilers | **clang 18 + gcc 13 (Linux), MSVC 2022 (Windows)** | Three front-ends catch more bugs; clang is the daily driver (clangd, sanitizers). | 01 |
+| Build system | **CMake ≥ 3.25 + Ninja, `CMakePresets.json`** | One preset per OS × compiler × config, e.g. `linux-clang-debug`. | 01 |
+| Build configs | **Debug / Dev / Profile / Shipping** → `KR_BUILD_DEBUG/DEV/PROFILE/SHIPPING` | Shipping uses LTO when the toolchain supports it. | 01 |
+| Exceptions / RTTI | **Off** everywhere in Korin targets | Set by the `korin_build_settings` interface target. | 01 |
+| Third-party folder | **`vendor/`** | Allowlist below; never gets Korin's warning flags. | 00 |
+
 ## Open decisions (not picked yet)
-- **Graphics API**: see `09-renderer.md` §API options.
-- **Target OS**: Windows / Linux / both. See `02-platform.md`. Recommendation: write platform layer with 2 backends from day 1, even if only one is tested — keeps the abstraction honest.
 - **Object model**: ECS vs component-on-object. See `11-gameplay-world.md`.
 
 ## Build order (suggested)

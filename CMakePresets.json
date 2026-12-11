@@ -1,0 +1,385 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "linux",
+      "hidden": true,
+      "inherits": "base",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
+    },
+    {
+      "name": "windows",
+      "hidden": true,
+      "inherits": "base",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "clang",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
+    },
+    {
+      "name": "gcc",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "g++"
+      }
+    },
+    {
+      "name": "msvc",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "cl"
+      },
+      "architecture": {
+        "value": "x64",
+        "strategy": "external"
+      }
+    },
+    {
+      "name": "linux-clang-debug",
+      "displayName": "Linux clang Debug",
+      "inherits": [
+        "linux",
+        "clang"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "linux-clang-dev",
+      "displayName": "Linux clang Dev",
+      "inherits": [
+        "linux",
+        "clang"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Dev"
+      }
+    },
+    {
+      "name": "linux-clang-profile",
+      "displayName": "Linux clang Profile",
+      "inherits": [
+        "linux",
+        "clang"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Profile"
+      }
+    },
+    {
+      "name": "linux-clang-shipping",
+      "displayName": "Linux clang Shipping",
+      "inherits": [
+        "linux",
+        "clang"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Shipping"
+      }
+    },
+    {
+      "name": "linux-gcc-debug",
+      "displayName": "Linux gcc Debug",
+      "inherits": [
+        "linux",
+        "gcc"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "linux-gcc-dev",
+      "displayName": "Linux gcc Dev",
+      "inherits": [
+        "linux",
+        "gcc"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Dev"
+      }
+    },
+    {
+      "name": "linux-gcc-profile",
+      "displayName": "Linux gcc Profile",
+      "inherits": [
+        "linux",
+        "gcc"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Profile"
+      }
+    },
+    {
+      "name": "linux-gcc-shipping",
+      "displayName": "Linux gcc Shipping",
+      "inherits": [
+        "linux",
+        "gcc"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Shipping"
+      }
+    },
+    {
+      "name": "windows-msvc-debug",
+      "displayName": "Windows msvc Debug",
+      "inherits": [
+        "windows",
+        "msvc"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "windows-msvc-dev",
+      "displayName": "Windows msvc Dev",
+      "inherits": [
+        "windows",
+        "msvc"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Dev"
+      }
+    },
+    {
+      "name": "windows-msvc-profile",
+      "displayName": "Windows msvc Profile",
+      "inherits": [
+        "windows",
+        "msvc"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Profile"
+      }
+    },
+    {
+      "name": "windows-msvc-shipping",
+      "displayName": "Windows msvc Shipping",
+      "inherits": [
+        "windows",
+        "msvc"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Shipping"
+      }
+    },
+    {
+      "name": "linux-clang-asan",
+      "displayName": "Linux clang Debug + ASan/UBSan",
+      "inherits": [
+        "linux",
+        "clang"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "KORIN_SANITIZER": "asan"
+      }
+    },
+    {
+      "name": "linux-clang-tsan",
+      "displayName": "Linux clang Dev + TSan",
+      "inherits": [
+        "linux",
+        "clang"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Dev",
+        "KORIN_SANITIZER": "tsan"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-clang-debug",
+      "configurePreset": "linux-clang-debug"
+    },
+    {
+      "name": "linux-clang-dev",
+      "configurePreset": "linux-clang-dev"
+    },
+    {
+      "name": "linux-clang-profile",
+      "configurePreset": "linux-clang-profile"
+    },
+    {
+      "name": "linux-clang-shipping",
+      "configurePreset": "linux-clang-shipping"
+    },
+    {
+      "name": "linux-gcc-debug",
+      "configurePreset": "linux-gcc-debug"
+    },
+    {
+      "name": "linux-gcc-dev",
+      "configurePreset": "linux-gcc-dev"
+    },
+    {
+      "name": "linux-gcc-profile",
+      "configurePreset": "linux-gcc-profile"
+    },
+    {
+      "name": "linux-gcc-shipping",
+      "configurePreset": "linux-gcc-shipping"
+    },
+    {
+      "name": "windows-msvc-debug",
+      "configurePreset": "windows-msvc-debug"
+    },
+    {
+      "name": "windows-msvc-dev",
+      "configurePreset": "windows-msvc-dev"
+    },
+    {
+      "name": "windows-msvc-profile",
+      "configurePreset": "windows-msvc-profile"
+    },
+    {
+      "name": "windows-msvc-shipping",
+      "configurePreset": "windows-msvc-shipping"
+    },
+    {
+      "name": "linux-clang-asan",
+      "configurePreset": "linux-clang-asan"
+    },
+    {
+      "name": "linux-clang-tsan",
+      "configurePreset": "linux-clang-tsan"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "linux-clang-debug",
+      "configurePreset": "linux-clang-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang-dev",
+      "configurePreset": "linux-clang-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang-profile",
+      "configurePreset": "linux-clang-profile",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang-shipping",
+      "configurePreset": "linux-clang-shipping",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-gcc-debug",
+      "configurePreset": "linux-gcc-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-gcc-dev",
+      "configurePreset": "linux-gcc-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-gcc-profile",
+      "configurePreset": "linux-gcc-profile",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-gcc-shipping",
+      "configurePreset": "linux-gcc-shipping",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-msvc-debug",
+      "configurePreset": "windows-msvc-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-msvc-dev",
+      "configurePreset": "windows-msvc-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-msvc-profile",
+      "configurePreset": "windows-msvc-profile",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-msvc-shipping",
+      "configurePreset": "windows-msvc-shipping",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang-asan",
+      "configurePreset": "linux-clang-asan",
+      "output": {
+        "outputOnFailure": true
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=1:strict_string_checks=1",
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
+      }
+    },
+    {
+      "name": "linux-clang-tsan",
+      "configurePreset": "linux-clang-tsan",
+      "output": {
+        "outputOnFailure": true
+      },
+      "environment": {
+        "TSAN_OPTIONS": "halt_on_error=1"
+      }
+    }
+  ]
+}

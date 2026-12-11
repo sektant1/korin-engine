@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: linux-${{ matrix.compiler }}-${{ matrix.config }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [clang, gcc]
+        config: [debug, dev, profile, shipping]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - name: Configure
+        run: cmake --preset linux-${{ matrix.compiler }}-${{ matrix.config }}
+      - name: Build
+        run: cmake --build --preset linux-${{ matrix.compiler }}-${{ matrix.config }}
+      - name: Test
+        run: ctest --preset linux-${{ matrix.compiler }}-${{ matrix.config }}
+      - name: Run sandbox
+        run: ./build/linux-${{ matrix.compiler }}-${{ matrix.config }}/sandbox/sandbox
+
+  windows:
+    name: windows-msvc-${{ matrix.config }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [debug, dev, profile, shipping]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Configure
+        run: cmake --preset windows-msvc-${{ matrix.config }}
+      - name: Build
+        run: cmake --build --preset windows-msvc-${{ matrix.config }}
+      - name: Test
+        run: ctest --preset windows-msvc-${{ matrix.config }}
+      - name: Run sandbox
+        run: ./build/windows-msvc-${{ matrix.config }}/sandbox/sandbox.exe
+
+  sanitizers:
+    name: linux-clang-${{ matrix.sanitizer }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [asan]   # add tsan in Phase 11 (preset linux-clang-tsan already exists)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - name: Configure
+        run: cmake --preset linux-clang-${{ matrix.sanitizer }}
+      - name: Build
+        run: cmake --build --preset linux-clang-${{ matrix.sanitizer }}
+      - name: Test
+        run: ctest --preset linux-clang-${{ matrix.sanitizer }}
+
+  format:
+    name: clang-format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Pin the exact version used locally; formatting output differs between releases.
+      - name: Install clang-format
+        run: pip install clang-format==22.1.8
+      - name: Check formatting
+        run: |
+          git ls-files -- '*.h' '*.hpp' '*.cpp' ':!:vendor/**' \
+            | xargs --no-run-if-empty clang-format --dry-run --Werror
+
+  clang-tidy:
+    name: clang-tidy (non-blocking)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - name: Install clang-tidy
+        run: sudo apt-get update && sudo apt-get install -y clang-tidy-18
+      - name: Configure
+        run: cmake --preset linux-clang-debug
+      - name: Run clang-tidy
+        run: |
+          git ls-files -- '*.cpp' ':!:vendor/**' \
+            | xargs --no-run-if-empty clang-tidy-18 -p build/linux-clang-debug --quiet

@@ -27,7 +27,7 @@ Reasons to wrap: (1) OS APIs differ, (2) insulate from future swaps. [GEA1 §1.5
 5. Wide strings only at the Win32 boundary; engine is UTF-8 everywhere. [GEA1 §6.4.4.3]
 6. Timer returns integer ticks; conversion to seconds happens above. [GEA1 §8.5.4]
 
-## Target OS options (undecided)
+## Target OS options (decided: Linux + Windows, see doc 00 "Decisions")
 | Option | Pros | Cons |
 |---|---|---|
 | Windows only | D3D12 available, PIX, most players | locks out Linux dev |
