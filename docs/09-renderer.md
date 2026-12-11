@@ -29,7 +29,7 @@ Rules:
 - **Batching / instancing** to cut draw calls. [RTR §18.4.2]
 - Materials: shader + parameter block + textures; material instances share PSO. [GEA2 §11.4.10, §12.9.2]
 
-## Graphics API options (undecided)
+## Graphics API options (decided: Vulkan 1.3, see doc 00 "Decisions")
 | API | OS | Effort | Notes |
 |---|---|---|---|
 | OpenGL 4.6 | Win/Linux | low | fastest to triangle; old global-state model; no RT. DSA helps. |

@@ -1,0 +1,13 @@
+# Build output (CMakePresets.json puts every preset under build/<preset>)
+/build/
+/out/
+compile_commands.json
+
+# Editors / tools
+.cache/
+.vs/
+.vscode/
+.idea/
+*.user
+*.swp
+.DS_Store

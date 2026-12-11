@@ -5,7 +5,7 @@ Primary refs: GEA1 ch5; RTR ch4 (transforms), ch22 (intersection), §1.2 (notati
 ## Conventions — decide once, write at top of `math.h`
 | Choice | Options | Pick? |
 |---|---|---|
-| Handedness | LH / RH [GEA1 §5.2.2] | RH (matches glTF, Vulkan/GL math habits) — your call |
+| Handedness | LH / RH [GEA1 §5.2.2] | **RH** (decided Phase 0; matches glTF, Vulkan/GL math habits) |
 | Vectors | row or column [GEA1 §5.3.4] | column vectors, `M * v` |
 | Storage | row-major / column-major [GEA1 §5.3.14] | column-major (GPU-friendly), document it |
 | Up axis | Y-up / Z-up | Y-up (glTF) |

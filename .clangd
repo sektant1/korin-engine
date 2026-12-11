@@ -1,0 +1,3 @@
+# clangd reads flags from the debug preset's compile database (build it once first).
+CompileFlags:
+  CompilationDatabase: build/linux-clang-debug

@@ -17,7 +17,7 @@ Update the status column as you go (`todo` / `doing` / `done`).
 
 | # | Phase | Est. | Status | Main output (DoD in one line) | Design docs |
 |---|---|---|---|---|---|
-| 0 | [Decide & set up](phase-00-decide-set-up.md) | 1–2 d | todo | CI green on all configs, `sandbox` prints hello | 00, 01, 14 |
+| 0 | [Decide & set up](phase-00-decide-set-up.md) | 1–2 d | doing | CI green on all configs, `sandbox` prints hello | 00, 01, 14 |
 | 1 | [Platform + core basics](phase-01-platform-core-basics.md) | 1–2 w | todo | Window + FPS in title + log file + assert breaks | 02, 05, 07 |
 | 2 | [Memory, containers, strings](phase-02-memory-containers-strings.md) | 1–2 w | todo | Allocators + containers tested under ASan, empty leak report | 03 |
 | 3 | [Math](phase-03-math.md) | 1 w | todo | Every function tested, convention tests pass | 04 |
