@@ -15,15 +15,15 @@ KR_TEST(buildConfigExactlyOneSwitchIsSet) {
 
 KR_TEST(buildConfigMatchesSwitch) {
 #if KR_BUILD_DEBUG
-    constexpr kr::BuildConfig expected = kr::BuildConfig::Debug;
+    constexpr kr::BuildConfig kExpected = kr::BuildConfig::Debug;
 #elif KR_BUILD_DEV
-    constexpr kr::BuildConfig expected = kr::BuildConfig::Dev;
+    constexpr kr::BuildConfig kExpected = kr::BuildConfig::Dev;
 #elif KR_BUILD_PROFILE
-    constexpr kr::BuildConfig expected = kr::BuildConfig::Profile;
+    constexpr kr::BuildConfig kExpected = kr::BuildConfig::Profile;
 #else
-    constexpr kr::BuildConfig expected = kr::BuildConfig::Shipping;
+    constexpr kr::BuildConfig kExpected = kr::BuildConfig::Shipping;
 #endif
-    KR_CHECK_EQ(kr::kBuildConfig, expected);
+    KR_CHECK_EQ(kr::kBuildConfig, kExpected);
 }
 
 KR_TEST(buildConfigNames) {
