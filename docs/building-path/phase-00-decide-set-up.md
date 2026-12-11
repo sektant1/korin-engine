@@ -72,7 +72,7 @@ Every later phase leans on: one-command build, sanitizers, tests, CI. Adding the
 - [x] `sandbox` prints "hello" and its build config (`Debug`/`Dev`/…).
 - [x] Test runner runs ≥1 passing test; a deliberately failing test makes CI red.
 - [x] ASan job catches a deliberate heap overflow (try it once, then delete).
-- [ ] CI green on every push; clang-format check enforced.
+- [x] CI green on every push; clang-format check enforced.
 - [x] Decisions table filled in `docs/00-overview.md`.
 
 ## Verify
@@ -99,7 +99,7 @@ ctest --preset linux-clang-debug   # or ./build/.../korin_tests
 - 2026-12-11 — MSVC adds `/EHsc /GR` to `CMAKE_CXX_FLAGS` by default; stripped so they don't fight `/EHs-c- /GR-` (D9025).
 - 2026-12-11 — Test runner: checks are non-fatal (test keeps running, failure recorded). `KR_CHECK` on constant expressions would trip MSVC C4127 under `/WX`; use `KR_CHECK_EQ` (goes through references) for compile-time values.
 - 2026-12-11 — Verified locally: all 8 Linux presets (clang+gcc × 4 configs) build, tests pass, `sandbox` prints config. A deliberate `KR_CHECK_EQ(2 + 2, 5)` made `korin_tests` exit 1; a deliberate `p[4]` write on `new int[4]` was caught by ASan (`heap-buffer-overflow`) and failed ctest. Both removed afterwards. TSan preset builds and passes.
-- 2026-12-11 — Not verified locally: Windows/MSVC presets (no Windows box; CI is the first run) and `.clang-tidy` (clang-tidy not installed; CI runs it as a non-blocking job). ccache deferred until builds get slow.
+- 2026-12-11 — Windows/MSVC and `.clang-tidy` only checked in CI (no Windows box, no local clang-tidy): first run green on all 15 jobs; tidy flagged one naming issue, fixed. ccache deferred until builds get slow.
 - clang-format is pinned to 22.1.8 in CI (`pip install clang-format==22.1.8`) to match local output; bump both together.
 
 ---
