@@ -1,0 +1,39 @@
+// Backend-neutral key events. Platform backends (e.g. vimkorin::sdl3) translate their
+// native events into these; the core never sees SDL or OS key codes.
+#pragma once
+
+#include <cstdint>
+
+namespace vimkorin {
+
+enum Mod : std::uint8_t {
+    mod_none  = 0,
+    mod_ctrl  = 1 << 0,
+    mod_shift = 1 << 1,
+    mod_alt   = 1 << 2,
+    mod_super = 1 << 3,
+};
+
+// Printable keys use their (unshifted, lowercase) code point. Named keys live above
+// the Unicode range so they can never collide with text.
+namespace key {
+inline constexpr char32_t named = 0x110000;
+inline constexpr char32_t escape    = named + 1;
+inline constexpr char32_t enter     = named + 2;
+inline constexpr char32_t tab       = named + 3;
+inline constexpr char32_t backspace = named + 4;
+inline constexpr char32_t left      = named + 5;
+inline constexpr char32_t right     = named + 6;
+inline constexpr char32_t up        = named + 7;
+inline constexpr char32_t down      = named + 8;
+}  // namespace key
+
+struct KeyEvent {
+    char32_t key = 0;
+    std::uint8_t mods = mod_none;
+
+    bool ctrl_only() const { return mods == mod_ctrl; }
+    friend constexpr bool operator==(const KeyEvent&, const KeyEvent&) = default;
+};
+
+}  // namespace vimkorin
