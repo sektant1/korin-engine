@@ -1,0 +1,6 @@
+/build*/
+/out/
+*.png
+!docs/*.png
+compile_commands.json
+.cache/
