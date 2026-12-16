@@ -11,6 +11,7 @@ add_executable(vimkorin_tests
     test_canvas.cpp
     test_layout_tree.cpp
     test_focus.cpp
+    test_status_line.cpp
 )
 target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)
 
