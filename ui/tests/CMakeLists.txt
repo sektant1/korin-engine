@@ -8,6 +8,7 @@ FetchContent_MakeAvailable(doctest)
 add_executable(vimkorin_tests
     main.cpp
     test_theme.cpp
+    test_canvas.cpp
 )
 target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)
 

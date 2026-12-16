@@ -2,10 +2,10 @@
 
 include(CMakeFindDependencyMacro)
 find_dependency(Freetype)
-if(@VIMKORIN_BACKEND_VULKAN@)
+if(@VIMKORIN_BACKEND_VULKAN@ OR @VIMKORIN_APP@)
     find_dependency(Vulkan)
 endif()
-if(@VIMKORIN_BACKEND_SDL3@)
+if(@VIMKORIN_BACKEND_SDL3@ OR @VIMKORIN_APP@)
     find_dependency(SDL3 CONFIG)
 endif()
 
