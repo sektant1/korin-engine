@@ -15,3 +15,9 @@ target_compile_options(vimui_warnings INTERFACE
     $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion>)
 
 set(VIMUI_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+
+add_subdirectory(ui)
+if(VIMUI_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
