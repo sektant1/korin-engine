@@ -24,6 +24,7 @@ vimkorin_module(core SOURCES
     src/layout_tree.cpp
     src/focus.cpp
     src/status_line.cpp
+    src/split_view.cpp
     ${font_incs}
 )
 target_include_directories(vimkorin_core PRIVATE "${gen_dir}")

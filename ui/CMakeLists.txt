@@ -63,6 +63,7 @@ if(VIMKORIN_BACKEND_VULKAN AND VIMKORIN_BACKEND_SDL3 AND VIMKORIN_APP)
     set(VIMKORIN_HAVE_ALL_MODULES ON)
 endif()
 if(VIMKORIN_BUILD_SANDBOX AND VIMKORIN_HAVE_ALL_MODULES)
+    add_subdirectory(sandbox)
     add_subdirectory(tools)
 endif()
 

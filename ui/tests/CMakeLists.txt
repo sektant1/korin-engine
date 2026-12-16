@@ -3,6 +3,7 @@ FetchContent_Declare(doctest
     GIT_REPOSITORY https://github.com/doctest/doctest.git
     GIT_TAG        v2.4.11
     GIT_SHALLOW    TRUE)
+set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(doctest)
 
 add_executable(vimkorin_tests
@@ -12,6 +13,7 @@ add_executable(vimkorin_tests
     test_layout_tree.cpp
     test_focus.cpp
     test_status_line.cpp
+    test_split_view.cpp
 )
 target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)
 
