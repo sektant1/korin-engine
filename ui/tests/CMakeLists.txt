@@ -5,11 +5,11 @@ FetchContent_Declare(doctest
     GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(doctest)
 
-add_executable(ui_tests
+add_executable(vimkorin_tests
     main.cpp
     test_theme.cpp
 )
-target_link_libraries(ui_tests PRIVATE ui doctest::doctest vimui_warnings)
+target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)
 
 include(${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake)
-doctest_discover_tests(ui_tests)
+doctest_discover_tests(vimkorin_tests)

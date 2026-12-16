@@ -1,23 +1,71 @@
 cmake_minimum_required(VERSION 3.25)
-project(vim_ui LANGUAGES CXX)
+project(vimkorin VERSION 0.1.0 LANGUAGES CXX
+        DESCRIPTION "vim-korin: a vim-modal, text-grid editor UI library for game engines")
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# vim-korin is consumed like Dear ImGui: the host engine owns the window, the GPU
+# device and the swapchain. The core produces draw data; optional backends render it
+# (Vulkan) and translate platform input (SDL3); an optional app helper creates a
+# window + swapchain for standalone tools.
+#
+#   add_subdirectory(vim-korin) / FetchContent -> link vimkorin::core (+ backends)
+#   cmake --install, then find_package(vimkorin) -> same targets
+#
+# Tests, sandbox and tools are built only when this is the top-level project.
 
-option(VIMUI_BUILD_ENGINE  "Build the engine library and sandbox (needs SDL3, Vulkan, FreeType)" ON)
-option(VIMUI_BUILD_TESTS   "Build unit tests (no window or GPU needed)" ON)
+if(NOT DEFINED CMAKE_CXX_STANDARD)
+    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    set(CMAKE_CXX_EXTENSIONS OFF)
+endif()
+if(PROJECT_IS_TOP_LEVEL)
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
 
-# Warnings live on an interface target so third-party code is not affected.
-add_library(vimui_warnings INTERFACE)
-target_compile_options(vimui_warnings INTERFACE
-    $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion>)
+option(VIMKORIN_BACKEND_VULKAN "Build the Vulkan renderer backend (vimkorin::vulkan)" ON)
+option(VIMKORIN_BACKEND_SDL3   "Build the SDL3 platform backend (vimkorin::sdl3)" ON)
+option(VIMKORIN_APP            "Build the standalone app helper (vimkorin::app)" ON)
+option(VIMKORIN_BUILD_TESTS    "Build unit tests (no window or GPU needed)" ${PROJECT_IS_TOP_LEVEL})
+option(VIMKORIN_BUILD_SANDBOX  "Build the sandbox app and render_check tool" ${PROJECT_IS_TOP_LEVEL})
+option(VIMKORIN_INSTALL        "Generate install rules and a vimkorin CMake package" ${PROJECT_IS_TOP_LEVEL})
 
-set(VIMUI_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+include(GNUInstallDirs)
+include(cmake/VimkorinModule.cmake)
 
-add_subdirectory(ui)
-if(VIMUI_BUILD_TESTS)
+# Build-only warnings; never exported to consumers. Vulkan's `Info{sType}` idiom
+# trips -Wmissing-field-initializers, so that one is off.
+add_library(vimkorin_warnings INTERFACE)
+target_compile_options(vimkorin_warnings INTERFACE
+    $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wshadow -Wconversion
+        -Wno-sign-conversion -Wno-missing-field-initializers>)
+
+set(VIMKORIN_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+set(VIMKORIN_EXPORT_TARGETS "" CACHE INTERNAL "")
+set(VIMKORIN_INCLUDE_DIRS   "" CACHE INTERNAL "")
+
+add_subdirectory(core)
+
+if(VIMKORIN_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+if(VIMKORIN_INSTALL)
+    include(CMakePackageConfigHelpers)
+    foreach(dir IN LISTS VIMKORIN_INCLUDE_DIRS)
+        install(DIRECTORY "${dir}/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    endforeach()
+    install(TARGETS ${VIMKORIN_EXPORT_TARGETS} EXPORT vimkorinTargets
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+    install(EXPORT vimkorinTargets NAMESPACE vimkorin::
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/vimkorin)
+    configure_package_config_file(cmake/vimkorinConfig.cmake.in
+        "${CMAKE_CURRENT_BINARY_DIR}/vimkorinConfig.cmake"
+        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/vimkorin)
+    write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/vimkorinConfigVersion.cmake"
+        COMPATIBILITY SameMinorVersion)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/vimkorinConfig.cmake"
+                  "${CMAKE_CURRENT_BINARY_DIR}/vimkorinConfigVersion.cmake"
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/vimkorin)
+    install(FILES assets/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/vimkorin/fonts)
 endif()

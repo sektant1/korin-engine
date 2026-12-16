@@ -1,9 +1,9 @@
-#include "ui/theme.hpp"
+#include "vimkorin/theme.hpp"
 
 #include <algorithm>
 #include <cmath>
 
-namespace ui {
+namespace vimkorin {
 
 Rgb8 color(const Palette& p, Token t) {
     switch (t) {
@@ -79,4 +79,4 @@ bool is_forbidden_pair(Token fg, Token bg) {
     return false;
 }
 
-}  // namespace ui
+}  // namespace vimkorin

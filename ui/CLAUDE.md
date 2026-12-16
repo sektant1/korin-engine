@@ -4,18 +4,23 @@ Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-A C++20 game engine whose editor UI works like Neovim: a monospace cell grid,
+**vim-korin**: a C++20 editor UI library for game engines that works like Neovim: a monospace cell grid,
 split windows, modal keys, `:` commands and a Quake-style `~` console. The look
 follows the **frame_time design guide** (`docs/design-guide.md`). When this file
 and the guide disagree on visuals, the guide wins.
 
 ## Core decision (do not re-litigate)
 
-- The **engine owns** the window, the GPU, the layout and all rendering.
+- vim-korin is **consumed like Dear ImGui**. The **host engine** owns the window, the
+  GPU device and the swapchain. The **core** (`vimkorin::core`) owns layout, input
+  state and widgets and produces backend-neutral draw data (`vimkorin::DrawList`).
+  Optional **backends** render it (`vimkorin::vulkan`) and translate platform input
+  (`vimkorin::sdl3`). An optional **app helper** (`vimkorin::app`) creates a window +
+  swapchain for standalone tools and the sandbox.
 - **Real Neovim is embedded** (`nvim --embed`, msgpack-RPC) only for text panels
   (code, shaders, config, notes) and the file explorer (oil.nvim running inside it).
-  The engine draws Neovim's grid with its own renderer.
-- We do **not** reimplement vim text editing, and we do **not** host the engine
+  vim-korin draws Neovim's grid with its own cell renderer.
+- We do **not** reimplement vim text editing, and we do **not** host the library
   inside a Neovim distro.
 
 ## Architecture (top = what the user sees, bottom = GPU)
@@ -35,13 +40,13 @@ and the guide disagree on visuals, the guide wins.
    `ext_popupmenu`. Keys go in, grid events come out. Keep it behind a small
    `TextBuffer` interface so it can be swapped or stubbed in tests.
 5. **Cell renderer**: glyph atlas, pixel-snapped 1 px lines, integer UI scaling,
-   theme tokens. Draws engine panels and Neovim's grid the same way.
+   theme tokens. Draws vim-korin panels and Neovim's grid the same way.
 6. **Window + GPU**: viewports render to textures.
 
 ## Design rules (summary of the guide; read the guide for details)
 
 - **Theme is data.** Every color, spacing value, font size and line width comes from
-  the theme struct (`ui::Palette` etc.). Never hardcode a color or pixel size in a widget.
+  the theme struct (`vimkorin::Palette` etc.). Never hardcode a color or pixel size in a widget.
 - **Text first.** State is shown with characters before color: `>` active, `[+]` dirty,
   `[x]` checked, `error:`/`warning:`/`note:` prefixes, `]` prompt, `_` cursor.
   Color only reinforces.
@@ -68,8 +73,12 @@ left-aligned monospace text >= 14 px.
 
 ## Code conventions
 
-- C++20, CMake. Engine library + `sandbox` app (see the blog series layout).
-- Namespaces: `engine::` for core, `ui::` for the UI library.
+- C++20, CMake. Library targets `vimkorin::core`, `vimkorin::vulkan`, `vimkorin::sdl3`,
+  `vimkorin::app`; `sandbox` app; tests and tools only when top-level.
+- Namespaces: `vimkorin::` for the core, `vimkorin::vulkan`, `vimkorin::sdl3`,
+  `vimkorin::app` for the optional modules. Headers under `<vimkorin/...>`.
+- The core never includes SDL or Vulkan headers. Backends never own the host's
+  device or swapchain; they take handles in an init struct.
 - No widget reads raw pixels or colors directly; go through the theme and the cell renderer.
 - Keep the Neovim RPC code isolated in its own module; nothing else includes msgpack.
 - Prefer small, testable pieces: layout tree, keymap trie and command registry should
@@ -92,15 +101,17 @@ left-aligned monospace text >= 14 px.
 
 ## Layout of the repo
 
-- `ui/` — library `ui`: theme, cell metrics, layout tree, focus, draw list, widgets.
-  No SDL, no Vulkan, no FreeType. Everything here is unit-testable.
-- `engine/` — library `engine`: SDL3 window, Vulkan context, glyph atlas (FreeType),
-  cell renderer that consumes `ui::DrawList`. Only place that touches the GPU.
-- `sandbox/` — app. `tests/` — `ui_tests` (links only `ui`).
+- `core/` — `vimkorin::core`: theme, cell metrics, draw list, canvas, font atlas (CPU,
+  FreeType, embedded JetBrains Mono NL), layout tree, focus, widgets. No SDL, no
+  Vulkan. Everything here is unit-testable.
+- `backends/vulkan/` — `vimkorin::vulkan`: renders a DrawList into the host's command
+  buffer (dynamic rendering). `backends/sdl3/` — `vimkorin::sdl3`: input and DPI.
+- `app/` — `vimkorin::app`: SDL3 window + Vulkan swapchain helper, PNG screenshots.
+- `sandbox/`, `tools/render_check/`, `tests/` (`vimkorin_tests`, links only core).
 - Build: `cmake --preset debug && cmake --build --preset debug && ctest --preset debug`.
   `--preset tests-only` builds the tests without SDL/Vulkan.
 
 ## Open decisions (ask before assuming)
 
 - Neovim config: the user's own `~/.config/nvim`, a bundled one, or both?
-- Engine scripting language: Lua (via sol2) to match Neovim?
+- Scripting language (if vim-korin exposes one): Lua (via sol2) to match Neovim?

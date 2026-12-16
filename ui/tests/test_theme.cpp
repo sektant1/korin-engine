@@ -1,11 +1,11 @@
 #include <doctest/doctest.h>
 
-#include "ui/theme.hpp"
+#include "vimkorin/theme.hpp"
 
 #include <array>
 #include <cmath>
 
-using ui::Token;
+using vimkorin::Token;
 
 namespace {
 
@@ -30,39 +30,39 @@ constexpr std::array<LinearRow, 12> kLinearTable{{
 }  // namespace
 
 TEST_CASE("palette hex values match the guide") {
-    const ui::Theme th;
-    CHECK(th[Token::editor] == ui::Rgb8{0x1B, 0x1A, 0x18});
-    CHECK(th[Token::text]   == ui::Rgb8{0xE6, 0xE1, 0xD6});
-    CHECK(th[Token::accent] == ui::Rgb8{0xFF, 0x6A, 0x61});
-    CHECK(th[Token::code_cm] == ui::Rgb8{0x96, 0x8F, 0x83});
-    for (int i = 0; i < ui::kTokenCount; ++i)
-        CHECK(ui::token_name(static_cast<Token>(i)) != "?");
+    const vimkorin::Theme th;
+    CHECK(th[Token::editor] == vimkorin::Rgb8{0x1B, 0x1A, 0x18});
+    CHECK(th[Token::text]   == vimkorin::Rgb8{0xE6, 0xE1, 0xD6});
+    CHECK(th[Token::accent] == vimkorin::Rgb8{0xFF, 0x6A, 0x61});
+    CHECK(th[Token::code_cm] == vimkorin::Rgb8{0x96, 0x8F, 0x83});
+    for (int i = 0; i < vimkorin::kTokenCount; ++i)
+        CHECK(vimkorin::token_name(static_cast<Token>(i)) != "?");
 }
 
 TEST_CASE("sRGB to linear matches the guide's linear column") {
-    const ui::Theme th;
+    const vimkorin::Theme th;
     for (const auto& row : kLinearTable) {
-        CAPTURE(ui::token_name(row.t));
-        const auto l = ui::to_linear(th[row.t]);
+        CAPTURE(vimkorin::token_name(row.t));
+        const auto l = vimkorin::to_linear(th[row.t]);
         CHECK(std::abs(l.r - row.r) < 0.00006f);
         CHECK(std::abs(l.g - row.g) < 0.00006f);
         CHECK(std::abs(l.b - row.b) < 0.00006f);
     }
-    CHECK(ui::srgb_to_linear(0) == 0.0f);
-    CHECK(ui::srgb_to_linear(255) == doctest::Approx(1.0f));
+    CHECK(vimkorin::srgb_to_linear(0) == 0.0f);
+    CHECK(vimkorin::srgb_to_linear(255) == doctest::Approx(1.0f));
 }
 
 TEST_CASE("linear round trip is exact for every token (sRGB render target check)") {
     // With an *_SRGB swapchain the shader writes linear values and the hardware encodes
     // them. Every token must come back as its exact hex, e.g. text -> #E6E1D6.
-    const ui::Theme th;
-    for (int i = 0; i < ui::kTokenCount; ++i) {
+    const vimkorin::Theme th;
+    for (int i = 0; i < vimkorin::kTokenCount; ++i) {
         const auto t = static_cast<Token>(i);
-        CAPTURE(ui::token_name(t));
-        CHECK(ui::to_srgb8(ui::to_linear(th[t])) == th[t]);
+        CAPTURE(vimkorin::token_name(t));
+        CHECK(vimkorin::to_srgb8(vimkorin::to_linear(th[t])) == th[t]);
     }
     for (int v = 0; v < 256; ++v)
-        CHECK(ui::linear_to_srgb8(ui::srgb_to_linear(static_cast<std::uint8_t>(v))) == v);
+        CHECK(vimkorin::linear_to_srgb8(vimkorin::srgb_to_linear(static_cast<std::uint8_t>(v))) == v);
 }
 
 namespace {
@@ -89,12 +89,12 @@ constexpr std::array<ContrastRow, 11> kContrastTable{{
 }  // namespace
 
 TEST_CASE("contrast ratios match the guide's table") {
-    const ui::Theme th;
+    const vimkorin::Theme th;
     for (const auto& row : kContrastTable) {
         for (std::size_t j = 0; j < kSurfaces.size(); ++j) {
-            CAPTURE(ui::token_name(row.fg));
-            CAPTURE(ui::token_name(kSurfaces[j]));
-            const double got = ui::contrast_ratio(th[row.fg], th[kSurfaces[j]]);
+            CAPTURE(vimkorin::token_name(row.fg));
+            CAPTURE(vimkorin::token_name(kSurfaces[j]));
+            const double got = vimkorin::contrast_ratio(th[row.fg], th[kSurfaces[j]]);
             // The guide rounds to one decimal; three syntax colors share one row there.
             CHECK(std::abs(got - row.ratios[j]) <= 0.051);
         }
@@ -102,21 +102,21 @@ TEST_CASE("contrast ratios match the guide's table") {
 }
 
 TEST_CASE("every allowed text/background pair passes WCAG AA 4.5:1") {
-    const ui::Theme th;
+    const vimkorin::Theme th;
     for (const auto& row : kContrastTable) {
         for (Token bg : kSurfaces) {
-            if (ui::is_forbidden_pair(row.fg, bg)) continue;
-            CAPTURE(ui::token_name(row.fg));
-            CAPTURE(ui::token_name(bg));
-            CHECK(ui::contrast_ratio(th[row.fg], th[bg]) >= 4.5);
+            if (vimkorin::is_forbidden_pair(row.fg, bg)) continue;
+            CAPTURE(vimkorin::token_name(row.fg));
+            CAPTURE(vimkorin::token_name(bg));
+            CHECK(vimkorin::contrast_ratio(th[row.fg], th[bg]) >= 4.5);
         }
     }
     // Reverse video (block cursor): desk on accent, 6.7:1.
-    CHECK(ui::contrast_ratio(th[Token::desk], th[Token::accent]) >= 6.6);
+    CHECK(vimkorin::contrast_ratio(th[Token::desk], th[Token::accent]) >= 6.6);
 }
 
 TEST_CASE("theme scalar tokens match the guide") {
-    const ui::Theme th;
+    const vimkorin::Theme th;
     CHECK(th.fonts.grid == 16);
     CHECK(th.fonts.small == 14);
     CHECK(th.fonts.min_readable == 14);

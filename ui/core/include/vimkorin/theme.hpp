@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace ui {
+namespace vimkorin {
 
 struct Rgb8 {
     std::uint8_t r, g, b;
@@ -116,4 +116,4 @@ double contrast_ratio(Rgb8 a, Rgb8 b);
 // Guide 2.5: combinations that are explicitly forbidden even if a ratio looks fine.
 bool is_forbidden_pair(Token fg, Token bg);
 
-}  // namespace ui
+}  // namespace vimkorin

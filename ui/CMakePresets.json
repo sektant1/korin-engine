@@ -25,7 +25,7 @@
       "name": "tests-only",
       "inherits": "debug",
       "binaryDir": "${sourceDir}/build/tests-only",
-      "cacheVariables": { "VIMUI_BUILD_ENGINE": "OFF" }
+      "cacheVariables": { "VIMKORIN_BACKEND_VULKAN": "OFF", "VIMKORIN_BACKEND_SDL3": "OFF", "VIMKORIN_APP": "OFF" }
     }
   ],
   "buildPresets": [
