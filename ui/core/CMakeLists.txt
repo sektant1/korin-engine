@@ -21,6 +21,7 @@ vimkorin_module(core SOURCES
     src/draw_list.cpp
     src/canvas.cpp
     src/font_atlas.cpp
+    src/layout_tree.cpp
     ${font_incs}
 )
 target_include_directories(vimkorin_core PRIVATE "${gen_dir}")
