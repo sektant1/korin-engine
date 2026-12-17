@@ -10,14 +10,13 @@
 
 #include "vimkorin/canvas.hpp"
 #include "vimkorin/geometry.hpp"
+#include "vimkorin/mode.hpp"
 
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace vimkorin {
-
-enum class Mode : unsigned char { normal, insert, visual, visual_line, command };
 
 std::string_view mode_name(Mode m);  // NORMAL, INSERT, VISUAL, V-LINE, COMMAND
 Token mode_color(Mode m);            // guide 6.10
