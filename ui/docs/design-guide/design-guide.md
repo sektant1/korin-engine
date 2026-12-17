@@ -254,7 +254,7 @@ The site and the editor share one window layout:
 │   01-intro.md   │ 4   │ tags: [c++, algorithms]█                 │    gutter numbers muted, current line text
 │ about.md        │   1 │ ---                                      │
 │ Tags            │ ~   │                                          │  ← "~" past end of buffer (muted)
-│ c++ (4)         │ ~   │                                          │
+│ c++           4 │ ~   │                                          │
 ├─────────────────┴────────────────────────────────────────────────┤
 │ NORMAL │ content/posts/astar.md [+] │ markdown │ 4:24 │ 3% │ 834w │  ← status line (chrome, 14 px, muted)
 │ λ saved, built in 6 ms                                           │  ← command line (code_bg), Quake prompt
@@ -315,19 +315,32 @@ The site and the editor share one window layout:
 
 ### 6.3 Tree view (explorer)
 
+Three columns per row: marker (2 cells), name, meta (right-aligned).
+
 ```
-▾ posts/
-  > astar.md          ← active: accent, bold, "> " prefix
-    intro.md
-▾ game-engine/        ← folders: link color, trailing "/"
-  │ 01-intro.md       ← 1 px line guide on the left of each nested level
+▾ scenes/
+│ > level_01.scene        ← active: raised row, marker + name accent, bold
+│   menu.scene
+▾ scripts/                ← folders: link color, trailing "/"
+│   player.lua       [+]  ← meta: small muted; [+] dirty in accent
+│   camera.lua            ← cursor row: line background, everything text
+▸ shaders/             6
 ```
 
-- Expand markers are the text characters `▾` and `▸`, not icons.
-- Each nested level is indented by about 1.3 cells and has a 1 px `line` vertical guide.
-- Items are `text` with no underline; hovering gives `link` with an underline. The
-  active item is `accent`, bold, with a `>` prefix (hidden from accessibility labels).
-- Counts appear after the name in `muted`: `c++ (4)`.
+- The marker column is 2 cells wide so names line up whether a row has a marker or
+  not: `▾` open, `▸` closed, `>` active, blank for a plain file. Markers are text,
+  not icons; `>` is hidden from accessibility labels.
+- Each nested level indents 2 cells, with a 1 px `line` guide down the left of its
+  children.
+- Folders are `link` with a trailing `/`; files are `text`. Hover gives a `raised`
+  row with the name in `link`, underlined.
+- The **active** row is `raised`, its marker and name `accent` and bold. The
+  **cursor** row (keyboard position) is `line` with everything in `text`, since
+  nothing in `accent` or `muted` reads on `line`.
+- Meta sits right-aligned in 14 px `muted`: counts like `24` (no parentheses), a
+  scene name, or `[+]` in `accent` for unsaved. Long names end in an ellipsis;
+  meta never wraps.
+- This is also how the embedded oil.nvim explorer is highlighted.
 
 ### 6.4 Lists and popup menus (completion, dropdowns, context menus)
 
@@ -404,19 +417,36 @@ There are no spinners and no animated progress. Show the work as text instead
 
 ### 6.9 Diagnostics and callouts
 
-Diagnostics are written like compiler output: lowercase, monospace, with the kind first.
+Diagnostics are written like compiler output: lowercase, monospace, with the kind
+first. In a list (quickfix, build errors, console) each one is a row of three
+columns: kind (9 cells, so messages line up), location and message, flag.
 
 ```
-warning: this series is still being written [-Wunder-construction]
-note: the heuristic must never overestimate.
-error: content/posts/a.md:12: duplicate key 'thumbnail'
+error:   grid_overlay.frag:19:16 'uv' undeclared identifier      ← cursor row: line bg
+         19 │   vec2 g = fract(uv * 8.0);                         ← excerpt on code_bg
+            │                  ^~                                 ← caret in accent
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ← 1 px dashed line
+warning: rock_n.png has no mipmaps                     [-Wassets]
+note:    player.lua:11 get("animator") may return nil     [-Wnil]
+ok       player.lua reloaded in 3 ms
+──────────────────────────────────────────────────────────────────
+1 error · 1 warning · 1 note                   Enter jump · ]q next
 ```
 
-- The kind word (`error:`, `warning:`, `note:`) is in `accent` for error and warning,
-  and in `text` for note. A flag in brackets is `muted`. A `file:line` is a `link`
-  that jumps there.
-- **Callout box:** `raised` background, a 3 px left border (`muted` for a note,
-  `accent` for a warning), padding 0.75 × 1.1 em.
+- The kind word is `accent` for `error:` and `warning:`, `text` for `note:`, and
+  success is `ok` or `done` in `code_str`. Never color alone.
+- The location `file:line[:col]` is a `link` that jumps there; the message is
+  `code_text`; the flag in brackets is right-aligned `muted` and never wraps.
+- Rows are split by 1 px dashed `line`. The selected (cursor) row is `line`, with
+  its kind and flag in `text`.
+- The optional source excerpt runs under the message on `code_bg`: line number and
+  `│` in `muted`, code in `code_text`, a `^~` caret in `accent` under the column. It
+  scrolls sideways and never wraps.
+- A summary under the rows gives counts in `muted` (`1 error · 1 warning`) and the
+  keys on the right.
+- **Callout box** (a single message inside prose or a panel): `raised` background,
+  a 3 px left border (`muted` for a note, `accent` for a warning, `link` for info),
+  padding 0.75 × 1.1 em.
 
 ### 6.10 Mode indicator (vim)
 

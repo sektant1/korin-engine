@@ -12,7 +12,6 @@
 <helmet>
 <style>
 body{margin:0;background:var(--desk)}
-.ft-tree ul li{padding-left:0}
 </style>
 </helmet>
 <div class="ft" style="width: 100%; min-height: 820px; display: flex; flex-direction: column">
@@ -36,30 +35,30 @@ body{margin:0;background:var(--desk)}
 <!-- left: asset tree + scene tree -->
 <aside style="flex: 1 1 250px; max-width: 100%; background: var(--chrome); border-right: var(--stroke-1) solid var(--line); display: flex; flex-direction: column">
 <div class="ft-panel__title"><span>[tree] assets/</span></div>
-<ul class="ft-tree grid" role="tree" aria-label="Assets" style="padding: var(--s3) var(--s5) var(--s4)">
-<li class="is-dir"><span aria-hidden="true">▾ </span>scenes/
-<ul>
-<li><a href="#">level_01.scene</a></li>
-<li><a href="#">menu.scene</a></li>
+<ul class="ft-tree grid" role="tree" aria-label="Assets" style="padding: var(--s3) var(--s3) var(--s4)">
+<li role="treeitem" aria-expanded="true"><a class="ft-tree__row is-dir" href="#"><span class="ft-tree__twist" aria-hidden="true">▾</span><span class="ft-tree__name">scenes/</span><span class="ft-tree__meta"></span></a>
+<ul role="group">
+<li role="treeitem"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">level_01.scene</span><span class="ft-tree__meta"></span></a></li>
+<li role="treeitem"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">menu.scene</span><span class="ft-tree__meta"></span></a></li>
 </ul></li>
-<li class="is-dir"><span aria-hidden="true">▾ </span>scripts/
-<ul>
-<li><a href="#" aria-current="true"><span aria-hidden="true">&gt; </span>player.lua</a> <span class="accent">[+]</span></li>
-<li><a href="#">camera.lua</a></li>
+<li role="treeitem" aria-expanded="true"><a class="ft-tree__row is-dir" href="#"><span class="ft-tree__twist" aria-hidden="true">▾</span><span class="ft-tree__name">scripts/</span><span class="ft-tree__meta"></span></a>
+<ul role="group">
+<li role="treeitem"><a class="ft-tree__row" href="#" aria-current="true"><span class="ft-tree__twist" aria-hidden="true">&gt;</span><span class="ft-tree__name">player.lua</span><span class="ft-tree__meta"><span class="ft-tree__dirty">[+]</span></span></a></li>
+<li role="treeitem"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">camera.lua</span><span class="ft-tree__meta"></span></a></li>
 </ul></li>
-<li class="is-dir"><span aria-hidden="true">▸ </span>shaders/</li>
-<li class="is-dir"><span aria-hidden="true">▸ </span>textures/</li>
-<li><a href="#">project.lua</a></li>
+<li role="treeitem" aria-expanded="false"><a class="ft-tree__row is-dir" href="#"><span class="ft-tree__twist" aria-hidden="true">▸</span><span class="ft-tree__name">shaders/</span><span class="ft-tree__meta"></span></a></li>
+<li role="treeitem" aria-expanded="false"><a class="ft-tree__row is-dir" href="#"><span class="ft-tree__twist" aria-hidden="true">▸</span><span class="ft-tree__name">textures/</span><span class="ft-tree__meta"></span></a></li>
+<li role="treeitem"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">project.lua</span><span class="ft-tree__meta"></span></a></li>
 </ul>
 <div class="ft-panel__title" style="border-top: var(--stroke-1) solid var(--line)"><span>Scene</span></div>
-<ul class="ft-tree grid" role="tree" aria-label="Scene" style="padding: var(--s3) var(--s5) var(--s4)">
-<li><span aria-hidden="true">▾ </span>level_01
-<ul>
-<li><a href="#">camera</a></li>
-<li><a href="#">sun</a></li>
-<li><a href="#" aria-current="true"><span aria-hidden="true">&gt; </span>player</a></li>
-<li><span aria-hidden="true">▸ </span><a href="#">terrain</a></li>
-<li><span aria-hidden="true">▸ </span><a href="#">props</a> <span class="count">(24)</span></li>
+<ul class="ft-tree grid" role="tree" aria-label="Scene" style="padding: var(--s3) var(--s3) var(--s4)">
+<li role="treeitem" aria-expanded="true"><a class="ft-tree__row is-dir" href="#"><span class="ft-tree__twist" aria-hidden="true">▾</span><span class="ft-tree__name">level_01</span><span class="ft-tree__meta"></span></a>
+<ul role="group">
+<li role="treeitem"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">camera</span><span class="ft-tree__meta"></span></a></li>
+<li role="treeitem"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">sun</span><span class="ft-tree__meta"></span></a></li>
+<li role="treeitem"><a class="ft-tree__row" href="#" aria-current="true"><span class="ft-tree__twist" aria-hidden="true">&gt;</span><span class="ft-tree__name">player</span><span class="ft-tree__meta"></span></a></li>
+<li role="treeitem" aria-expanded="false"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true">▸</span><span class="ft-tree__name">terrain</span><span class="ft-tree__meta"></span></a></li>
+<li role="treeitem" aria-expanded="false"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true">▸</span><span class="ft-tree__name">props</span><span class="ft-tree__meta">24</span></a></li>
 </ul></li>
 </ul>
 <div style="flex: 1"></div>
@@ -141,8 +140,8 @@ body{margin:0;background:var(--desk)}
 <span>Set to <span class="ft-num">0.55</span> in <a href="#" style="color: var(--link)">player.lua:8</a>. Shown in the Inspector as the <code class="ft-inline-code">jump</code> slider, range <span class="ft-num">0</span> to <span class="ft-num">2</span>.</span>
 </div>
 <div class="ft-panel__title" style="border-top: var(--stroke-1) solid var(--line)"><span>[attached to]</span><span style="font-weight: 400">1 entity</span></div>
-<ul class="ft-tree grid" aria-label="Entities running player.lua" style="padding: var(--s3) var(--s5) var(--s4)">
-<li><a href="#" aria-current="true"><span aria-hidden="true">&gt; </span>player</a> <span class="count">level_01</span></li>
+<ul class="ft-tree grid" role="tree" aria-label="Entities running player.lua" style="padding: var(--s3) var(--s3) var(--s4)">
+<li role="treeitem"><a class="ft-tree__row" href="#" aria-current="true"><span class="ft-tree__twist" aria-hidden="true">&gt;</span><span class="ft-tree__name">player</span><span class="ft-tree__meta">level_01</span></a></li>
 </ul>
 <div style="flex: 1"></div>
 <div class="small" style="border-top: var(--stroke-1) dashed var(--line); padding: var(--s3) var(--s5); color: var(--muted)">hot reload on <span style="color: var(--text)">:w</span> · last reload 3 ms</div>

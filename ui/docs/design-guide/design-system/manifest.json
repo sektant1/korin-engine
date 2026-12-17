@@ -41,7 +41,7 @@
     {
       "name": "Diagnostic",
       "group": "Feedback",
-      "summary": "Compiler-style messages and callout boxes: lowercase, kind first, never color alone."
+      "summary": "Compiler-style messages laid out in rows: kind, location and message, flag. Never color alone."
     },
     {
       "name": "MenuBar",
@@ -96,7 +96,7 @@
     {
       "name": "TreeView",
       "group": "Navigation",
-      "summary": "A file or scene tree: folders in link with a trailing /, the active item marked >."
+      "summary": "A file or scene tree laid out in three columns: marker, name, meta."
     }
   ],
   "assetGroups": []

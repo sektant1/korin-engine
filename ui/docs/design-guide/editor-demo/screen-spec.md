@@ -46,14 +46,14 @@ and unsaved, and the player entity is selected everywhere.
 |---|---|
 | Menu bar | `engine_` name; items Scene (current), Assets, Build, Run, Help; tagline `sandbox · vulkan · debug` |
 | Asset tree (`[tree] assets/`) | `scenes/` open with `level_01.scene` active and `menu.scene`; `scripts/` open with `player.lua [+]` and `camera.lua`; `shaders/` and `textures/` closed; `project.lua` |
-| Scene tree | `level_01` with camera, sun, player (active), terrain, props (24); footer `31 entities, 9 materials` |
+| Scene tree | `level_01` with camera, sun, player (active), terrain, props (meta `24`); footer `31 entities, 9 materials` |
 | Tab strip | `game` active, then `scene` and `grid.frag` |
 | Game view | Perspective ground grid, a rock cube in `muted`, the selected player cube in `accent` with an x/y/z gizmo; overlays `persp · shaded · grid 1 m`, `16.6 ms · 60 fps`, `selected: player` |
 | Neovim buffer | `scripts/player.lua [+]`: an 11-line Lua `Player:on_update(dt)` with relative line numbers, cursor on line 6, column 5, `~` past the end |
 | Console | `map level_01`, load counts, `r_vsync 1`, a `warning: rock_n.png has no mipmaps [-Wassets]`, a script reload with `ok`, an empty `] _` prompt |
 | Inspector | Transform (pos.x 2.40, pos.y 0.00, pos.z -1.20, rot.y 90° as steppers); Player (speed 4.5 and jump 0.55 sliders, cast shadows on, god mode off); Render (lit selected over unlit); a note that changes apply on `:w` or hot reload; Apply and Revert buttons |
 | Status line | `NORMAL`, `scripts/player.lua [+]`, `lua`, `6:5`, `54%`, `16.6 ms` |
-| Command line | `] reloaded player.lua, built in 9 ms`, pending keys `<C-w>` on the right |
+| Command line | `λ reloaded player.lua, built in 9 ms`, pending keys `<C-w>` on the right |
 
 ## States and markers
 
@@ -61,7 +61,7 @@ Every state on screen is carried by a character first and color second.
 
 | State | Marker | Where |
 |---|---|---|
-| Active item | `>` prefix, bold, `accent` | `level_01.scene`, `player` in the scene tree |
+| Active item | `>` marker, bold, `accent`, `raised` row | `level_01.scene`, `player` in the scene tree |
 | Current menu item | `raised` fill, 2 px `accent` underline | Scene |
 | Active tab | `editor` fill, 2 px `accent` top edge | `game` |
 | Unsaved buffer | `[+]` in `accent` | tree, buffer title, status line |

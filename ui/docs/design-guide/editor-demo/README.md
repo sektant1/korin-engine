@@ -1,7 +1,7 @@
 # Engine editor demo
 
 Source of the "Engine editor demo" design, made in Claude Design on top of the
-**frame_time UI** design system. Seven boards, 1440 x 820 each:
+**frame_time UI** design system. Eight boards, 1440 px wide (820 tall unless noted):
 
 - `Start.dc.html`: home, the main menu.
 - `New.dc.html`: new project, a form and the files it will create.
@@ -13,6 +13,7 @@ Source of the "Engine editor demo" design, made in Claude Design on top of the
 - `Code.dc.html`: script view. `scripts/player.lua` open in INSERT with a
   completion popup (`[field]`, `[buf]`, `[lsp]`), the console after a hot reload,
   and side panels `[watch]`, `[docs]` and `[attached to]`.
+- `Components.dc.html`: showcase of every design system component (2980 tall).
 
 Other files:
 

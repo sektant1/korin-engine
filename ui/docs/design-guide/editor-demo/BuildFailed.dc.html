@@ -44,9 +44,10 @@ body{margin:0;background:var(--desk)}
 </section>
 <section class="ft-panel" style="flex: 1 1 420px; max-width: 520px">
 <div class="ft-panel__title"><span>[Quickfix List]</span><span style="font-weight: 400">2</span></div>
-<div class="grid" style="padding: var(--s3) 0">
-<div class="row is-sel" style="--cols: 1fr"><span><span style="color: var(--text)">error:</span> <a href="#" style="color: var(--link)">grid_overlay.frag:19</a> 'uv' undeclared</span></div>
-<div class="row" style="--cols: 1fr"><span><span class="ft-diag__kind">warning:</span> <a href="#" style="color: var(--link)">rock_n.png</a> no mipmaps <span class="ft-diag__flag">[-Wassets]</span></span></div>
+<div class="ft-diags">
+<div class="ft-diag-row is-cursor"><span class="ft-diag__kind">error:</span><span><a class="ft-diag__where" href="#">grid_overlay.frag:19:16</a> 'uv' undeclared identifier</span><span class="ft-diag__flag"></span></div>
+<div class="ft-diag-row"><span class="ft-diag__kind">warning:</span><span><a class="ft-diag__where" href="#">rock_n.png</a> has no mipmaps</span><span class="ft-diag__flag">[-Wassets]</span></div>
+<div class="ft-diag-summary"><span>1 error · 1 warning</span><span></span></div>
 </div>
 <div style="display: flex; gap: var(--s4); padding: var(--s3) var(--s5) var(--s5)">
 <button class="ft-btn" type="button" style="outline: var(--stroke-1) solid var(--accent)">Retry</button>

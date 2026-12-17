@@ -57,6 +57,14 @@
       "w": 1440,
       "x": -1520,
       "y": 0
+    },
+    "Components.dc.html": {
+      "expand": "fill",
+      "h": 2980,
+      "title": "Showcase: all components",
+      "w": 1440,
+      "x": -1520,
+      "y": 2360
     }
   },
   "createdOnFiles": {
@@ -66,10 +74,10 @@
   "designSystems": [
     {
       "artifact": "https://claude.ai/artifact/LXcG1V8c9C6BmQmtZyW1st",
-      "copiedAt": "2026-12-17T12:45:00Z",
+      "copiedAt": "2026-12-17T13:01:00Z",
       "namespace": "frametimeui",
       "title": "frame_time UI",
-      "version": "1797511447-c0e6"
+      "version": "1797512455-5c02"
     }
   ],
   "launch": {
@@ -84,7 +92,8 @@
     "Open.dc.html",
     "New.dc.html",
     "Build.dc.html",
-    "BuildFailed.dc.html"
+    "BuildFailed.dc.html",
+    "Components.dc.html"
   ],
   "pages": [],
   "title": "Engine editor demo"

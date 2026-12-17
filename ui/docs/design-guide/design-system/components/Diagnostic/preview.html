@@ -1,12 +1,19 @@
-<!-- @dsCard group="Feedback" height=200 -->
+<!-- @dsCard group="Feedback" height=360 -->
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"></head>
 <body style="margin:0;background:var(--desk)"><div class="ft" style="padding:var(--s6);background:var(--desk)">
 <div style="display:flex;flex-direction:column;gap:var(--s6)">
-<div class="ft-diag"><span class="ft-diag__kind">error:</span> <a href="#" style="color:var(--link)">content/posts/a.md:12</a>: duplicate key 'thumbnail'
-<span class="ft-diag__kind">warning:</span> rock_n.png has no mipmaps <span class="ft-diag__flag">[-Wassets]</span>
-<span class="ft-diag__kind is-note">note:</span> the heuristic must never overestimate.
-<span style="color:var(--code_str)">ok</span> player.lua reloaded in 3 ms</div>
-<div class="ft-callout is-warning"><span class="accent">warning:</span> this series is still being written.</div>
+<div style="background: var(--chrome); border: var(--stroke-1) solid var(--line)">
+<div class="ft-diags">
+<div class="ft-diag-row is-cursor"><span class="ft-diag__kind">error:</span><span><a class="ft-diag__where" href="#">grid_overlay.frag:19:16</a> 'uv' undeclared identifier</span><span class="ft-diag__flag"></span><pre class="ft-diag__src"><span class="gutter">19 │ </span>  vec2 g = fract(uv * 8.0);
+<span class="gutter">   │ </span>                 <span class="ft-diag__caret">^~</span></pre></div>
+<div class="ft-diag-row"><span class="ft-diag__kind">warning:</span><span><a class="ft-diag__where" href="#">rock_n.png</a> has no mipmaps</span><span class="ft-diag__flag">[-Wassets]</span></div>
+<div class="ft-diag-row"><span class="ft-diag__kind is-note">note:</span><span><a class="ft-diag__where" href="#">player.lua:11</a> get("animator") may return nil</span><span class="ft-diag__flag">[-Wnil]</span></div>
+<div class="ft-diag-row"><span class="ft-diag__kind is-ok">ok</span><span>player.lua reloaded in 3 ms</span><span class="ft-diag__flag"></span></div>
+<div class="ft-diag-summary"><span>1 error · 1 warning · 1 note</span><span>Enter jump · ]q next</span></div>
+</div>
+</div>
+<div class="ft-callout is-warning small"><span class="accent">warning:</span> this series is still being written.</div>
+<div class="ft-callout is-info small"><span style="color: var(--text)">note:</span> the last good build is still loaded.</div>
 </div>
 </div></body></html>

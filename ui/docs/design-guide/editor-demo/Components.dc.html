@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>frame_time UI: component showcase</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/frametimeui/tokens.css">
+<link rel="stylesheet" href="ds/frametimeui/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--desk)}
+</style>
+</helmet>
+<div class="ft" style="width: 100%; min-height: 2980px; display: flex; flex-direction: column">
+<nav class="ft-menubar" aria-label="Main">
+<span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
+<span class="ft-menubar__items">
+<a class="ft-menubar__item" href="#">Projects</a>
+<a class="ft-menubar__item" href="#">Settings</a>
+<a class="ft-menubar__item" href="#" aria-current="page">Help</a>
+</span>
+<span class="ft-menubar__tagline">frame_time UI · 15 components</span>
+</nav>
+<main style="flex: 1; background: var(--editor); padding: var(--s8) 80px">
+<h1 class="title" style="margin: 0; font-size: 27px; line-height: 1.3; font-weight: 700; letter-spacing: 0.04em"><span class="accent" aria-hidden="true">█ </span>COMPONENTS</h1>
+<p class="small" style="margin: var(--s2) 0 0; color: var(--muted); letter-spacing: 0.2em">EVERY PIECE OF THE frame_time UI, LIVE</p>
+<div style="display: flex; flex-direction: column; gap: var(--s4); margin-top: var(--s4)">
+<h2 class="h2" style="margin: var(--s6) 0 0"><span class="mark" aria-hidden="true">## </span>Layout</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: var(--s6); align-items: stretch; grid-auto-flow: row dense">
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0; grid-column: span 2;">
+<div class="ft-panel__title"><span>MenuBar</span><span style="font-weight: 400">layout</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<nav class="ft-menubar" aria-label="Main">
+<span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
+<span class="ft-menubar__items">
+<a class="ft-menubar__item" href="#" aria-current="page">Scene</a>
+<a class="ft-menubar__item" href="#">Assets</a>
+<a class="ft-menubar__item" href="#">Build</a>
+<a class="ft-menubar__item" href="#">Run</a>
+</span>
+<span class="ft-menubar__tagline">sandbox · vulkan · debug</span>
+</nav>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">The top bar of a window: app name, top-level items and a muted tagline on <span style="color: var(--text)">chrome</span>.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0; grid-column: span 2;">
+<div class="ft-panel__title"><span>TabStrip</span><span style="font-weight: 400">layout</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div class="ft-tabs" role="tablist">
+<button class="ft-tab" role="tab" aria-selected="true">game</button>
+<button class="ft-tab" role="tab" aria-selected="false">player.lua <span class="ft-tab__dirty">[+]</span></button>
+<button class="ft-tab" role="tab" aria-selected="false">shaders/grid_overlay.frag</button>
+</div>
+<div style="background:var(--editor);height:40px;border:var(--stroke-1) solid var(--line);border-top:0"></div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A row of buffer tabs on <span style="color: var(--text)">bar</span>; the active tab joins the content below it.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>Panel</span><span style="font-weight: 400">layout</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div style="display:flex;gap:var(--s6);flex-wrap:wrap">
+<section class="ft-panel" style="width:280px">
+<div class="ft-panel__title"><span>Explorer</span></div>
+<div class="ft-panel__body">side panel content</div>
+</section>
+<section class="ft-panel" style="width:280px">
+<div class="ft-panel__title"><span>[Quickfix List]</span><button class="ft-panel__close" aria-label="Close quickfix">x</button></div>
+<div class="ft-panel__body"><span class="muted">2 errors</span></div>
+</section>
+</div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A section of a side panel or a box inside content: a title bar on <span style="color: var(--text)">bar</span> over a <span style="color: var(--text)">chrome</span> body.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0; grid-column: span 2;">
+<div class="ft-panel__title"><span>StatusLine</span><span style="font-weight: 400">layout</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div style="display:flex;flex-direction:column;gap:var(--s6)">
+<div class="ft-status"><span class="ft-status__cell ft-status__mode">NORMAL</span><span class="ft-status__cell ft-status__file">scripts/player.lua <span class="accent">[+]</span></span><span class="ft-status__cell">lua</span><span class="ft-status__cell">6:5</span><span class="ft-status__cell">54%</span><span class="ft-status__cell">16.6 ms</span></div>
+<div class="ft-status"><span class="ft-status__cell ft-status__mode is-insert">INSERT</span><span class="ft-status__cell ft-status__file">scripts/player.lua <span class="accent">[+]</span></span><span class="ft-status__cell accent">[build failed]</span><span class="ft-status__cell">6:12</span></div>
+<div class="ft-status"><span class="ft-status__cell ft-status__mode is-visual">VISUAL</span><span class="ft-status__cell ft-status__file">scenes/level_01.scene</span><span class="ft-status__cell">scene</span><span class="ft-status__cell">12:1</span></div>
+</div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">The line under the content: mode, file, type, position and other short facts in <span style="color: var(--text)">small</span> <span style="color: var(--text)">muted</span> on <span style="color: var(--text)">chrome</span>.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0; grid-column: span 2;">
+<div class="ft-panel__title"><span>CommandLine</span><span style="font-weight: 400">layout</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div style="display:flex;flex-direction:column;gap:var(--s6)">
+<div class="ft-cmdline"><span><span class="ft-cmdline__prompt" aria-hidden="true">λ </span>saved, built in 6 ms</span><span class="ft-cmdline__pending">&lt;C-w&gt;</span></div>
+<div class="ft-cmdline"><span><span class="ft-cmdline__prompt" aria-hidden="true">λ </span><b style="color:var(--text)">-- INSERT --</b></span></div>
+<div class="ft-console">
+<div class="ft-console__in">map level_01</div>
+<div class="ft-console__log">loaded 31 entities, 9 materials, 1 light</div>
+<div class="ft-console__in">r_vsync 1</div>
+<div class="ft-console__log">r_vsync is "1"</div>
+<div><span class="accent">Host_Error:</span> couldn't load map: no such file</div>
+<div><span class="accent" aria-hidden="true">λ </span><span class="ft-console__cursor" aria-hidden="true">_</span></div>
+</div>
+</div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">The Quake-style prompt line under the status line, and the console log that grows from it.</p>
+</section>
+</div>
+<h2 class="h2" style="margin: var(--s6) 0 0"><span class="mark" aria-hidden="true">## </span>Navigation</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: var(--s6); align-items: stretch; grid-auto-flow: row dense">
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>TreeView</span><span style="font-weight: 400">navigation</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<ul class="ft-tree grid" role="tree" aria-label="Assets" style="max-width: 360px; background: var(--chrome); padding: var(--s3)">
+<li role="treeitem" aria-expanded="true"><a class="ft-tree__row is-dir" href="#"><span class="ft-tree__twist" aria-hidden="true">▾</span><span class="ft-tree__name">scenes/</span><span class="ft-tree__meta"></span></a>
+<ul role="group">
+<li role="treeitem"><a class="ft-tree__row" href="#" aria-current="true"><span class="ft-tree__twist" aria-hidden="true">&gt;</span><span class="ft-tree__name">level_01.scene</span><span class="ft-tree__meta"></span></a></li>
+<li role="treeitem"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">menu.scene</span><span class="ft-tree__meta"></span></a></li>
+</ul></li>
+<li role="treeitem" aria-expanded="true"><a class="ft-tree__row is-dir" href="#"><span class="ft-tree__twist" aria-hidden="true">▾</span><span class="ft-tree__name">scripts/</span><span class="ft-tree__meta"></span></a>
+<ul role="group">
+<li role="treeitem"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">player.lua</span><span class="ft-tree__meta"><span class="ft-tree__dirty">[+]</span></span></a></li>
+<li role="treeitem"><a class="ft-tree__row is-cursor" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">camera.lua</span><span class="ft-tree__meta"></span></a></li>
+</ul></li>
+<li role="treeitem" aria-expanded="false"><a class="ft-tree__row is-dir" href="#"><span class="ft-tree__twist" aria-hidden="true">▸</span><span class="ft-tree__name">shaders/</span><span class="ft-tree__meta">6</span></a></li>
+<li role="treeitem" aria-expanded="false"><a class="ft-tree__row is-dir" href="#"><span class="ft-tree__twist" aria-hidden="true">▸</span><span class="ft-tree__name">textures/</span><span class="ft-tree__meta">14</span></a></li>
+<li role="treeitem" aria-expanded="false"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true">▸</span><span class="ft-tree__name">props</span><span class="ft-tree__meta">24</span></a></li>
+<li role="treeitem"><a class="ft-tree__row" href="#"><span class="ft-tree__twist" aria-hidden="true"></span><span class="ft-tree__name">project.lua</span><span class="ft-tree__meta"></span></a></li>
+</ul>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A file or scene tree in columns: marker, name, meta. Folders in <span style="color: var(--text)">link</span>, the active item <span style="color: var(--text)">&gt;</span> in accent, the cursor row on <span style="color: var(--text)">line</span>.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>PopupMenu</span><span style="font-weight: 400">navigation</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<ul class="ft-popup" role="listbox" aria-label="Completion" style="width: 100%; max-width: 40ch">
+<li class="ft-popup__row" role="option" aria-selected="true"><span>img/<span class="ft-popup__match">ast</span>ar-cover.png</span><span class="ft-popup__kind">[path]</span></li>
+<li class="ft-popup__row" role="option" aria-selected="false"><span>img/<span class="ft-popup__match">ast</span>ar-thumb.png</span><span class="ft-popup__kind">[path]</span></li>
+<li class="ft-popup__row" role="option" aria-selected="false"><span>note</span><span class="ft-popup__kind">[snip]</span></li>
+</ul>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">Completion lists, dropdowns and context menus: a <span style="color: var(--text)">chrome</span> box with a <span style="color: var(--text)">stroke-1</span> <span style="color: var(--text)">line</span> border and no shadow.</p>
+</section>
+</div>
+<h2 class="h2" style="margin: var(--s6) 0 0"><span class="mark" aria-hidden="true">## </span>Controls</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: var(--s6); align-items: stretch; grid-auto-flow: row dense">
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>Button</span><span style="font-weight: 400">controls</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div style="display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap">
+<button class="ft-btn" type="button">Apply</button>
+<button class="ft-btn" type="button" style="outline:var(--stroke-1) solid var(--accent)">Focused</button>
+<button class="ft-btn" type="button" disabled>Disabled</button>
+<button class="ft-textbtn" type="button">Revert</button>
+</div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A square button on <span style="color: var(--text)">raised</span> with a <span style="color: var(--text)">stroke-1</span> <span style="color: var(--text)">line</span> border and a <span style="color: var(--text)">text</span> label.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>TextInput</span><span style="font-weight: 400">controls</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div style="display:flex;flex-direction:column;gap:var(--s4);max-width:360px">
+<label class="ft-label" for="i1">entity name</label>
+<input class="ft-input" id="i1" value="player">
+<label class="ft-label" for="i2">search assets</label>
+<input class="ft-input" id="i2" placeholder="/ pattern">
+</div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A one-line text field on <span style="color: var(--text)">code_bg</span> with a <span style="color: var(--text)">stroke-1</span> <span style="color: var(--text)">line</span> border and a bar cursor.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>Toggle</span><span style="font-weight: 400">controls</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<fieldset style="border:0;margin:0;padding:0;display:flex;gap:var(--s8)">
+<div>
+<label class="ft-toggle"><input type="checkbox" checked><span class="ft-toggle__box">[<b>x</b>]</span> cast shadows</label>
+<label class="ft-toggle"><input type="checkbox"><span class="ft-toggle__box">[ ]</span> god mode</label>
+</div>
+<div>
+<label class="ft-toggle"><input type="radio" name="s" checked><span class="ft-toggle__box">(<b>*</b>)</span> lit</label>
+<label class="ft-toggle"><input type="radio" name="s"><span class="ft-toggle__box">( )</span> unlit</label>
+</div>
+</fieldset>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">Checkboxes and radios drawn as text: <span style="color: var(--text)">[x]</span> / <span style="color: var(--text)">[ ]</span> and <span style="color: var(--text)">(*)</span> / <span style="color: var(--text)">( )</span>.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>Slider</span><span style="font-weight: 400">controls</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div style="display:grid;grid-template-columns:8ch auto;gap:var(--s2) var(--s4);align-items:center">
+<span class="muted">speed</span><span class="ft-slider" role="slider" aria-label="speed" aria-valuenow="4.5" aria-valuemin="0" aria-valuemax="8" tabindex="0"><span class="ft-slider__fill">[======</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">-----]</span> 4.5</span>
+<span class="muted">pos.x</span><span><button class="ft-number__step" type="button" aria-label="Decrease pos.x">◂</button> 2.40 <button class="ft-number__step" type="button" aria-label="Increase pos.x">▸</button></span>
+</div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">Value controls drawn as text: a bracket slider <span style="color: var(--text)">[======|-----] 0.55</span> and a stepper number field <span style="color: var(--text)">◂ 60 ▸</span>.</p>
+</section>
+</div>
+<h2 class="h2" style="margin: var(--s6) 0 0"><span class="mark" aria-hidden="true">## </span>Feedback</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: var(--s6); align-items: stretch; grid-auto-flow: row dense">
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>Progress</span><span style="font-weight: 400">feedback</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div style="display:flex;flex-direction:column;gap:var(--s6);max-width:420px">
+<div class="ft-progress" role="progressbar" aria-valuenow="3" aria-valuemin="0" aria-valuemax="5" aria-label="build"><span class="ft-progress__seg is-done"></span><span class="ft-progress__seg is-done"></span><span class="ft-progress__seg is-current"></span><span class="ft-progress__seg"></span><span class="ft-progress__seg"></span></div>
+<div class="ft-progress" aria-label="series, more to come"><span class="ft-progress__seg is-done"></span><span class="ft-progress__seg is-current"></span><span class="ft-progress__seg"></span><span class="ft-progress__more"></span></div>
+<span class="muted">loading 3/12</span>
+</div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A row of segments with a 4 px gap: done ones filled <span style="color: var(--text)">muted</span>, the current one <span style="color: var(--text)">accent</span>, the rest hollow with a <span style="color: var(--text)">stroke-1</span> <span style="color: var(--text)">muted</span> border.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0; grid-column: span 2;">
+<div class="ft-panel__title"><span>Diagnostic</span><span style="font-weight: 400">feedback</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div style="display:flex;flex-direction:column;gap:var(--s6)">
+<div style="background: var(--chrome); border: var(--stroke-1) solid var(--line)">
+<div class="ft-diags">
+<div class="ft-diag-row is-cursor"><span class="ft-diag__kind">error:</span><span><a class="ft-diag__where" href="#">grid_overlay.frag:19:16</a> 'uv' undeclared identifier</span><span class="ft-diag__flag"></span><pre class="ft-diag__src"><span class="gutter">19 │ </span>  vec2 g = fract(uv * 8.0);
+<span class="gutter">   │ </span>                 <span class="ft-diag__caret">^~</span></pre></div>
+<div class="ft-diag-row"><span class="ft-diag__kind">warning:</span><span><a class="ft-diag__where" href="#">rock_n.png</a> has no mipmaps</span><span class="ft-diag__flag">[-Wassets]</span></div>
+<div class="ft-diag-row"><span class="ft-diag__kind is-note">note:</span><span><a class="ft-diag__where" href="#">player.lua:11</a> get("animator") may return nil</span><span class="ft-diag__flag">[-Wnil]</span></div>
+<div class="ft-diag-row"><span class="ft-diag__kind is-ok">ok</span><span>player.lua reloaded in 3 ms</span><span class="ft-diag__flag"></span></div>
+<div class="ft-diag-summary"><span>1 error · 1 warning · 1 note</span><span>Enter jump · ]q next</span></div>
+</div>
+</div>
+<div class="ft-callout is-warning small"><span class="accent">warning:</span> this series is still being written.</div>
+<div class="ft-callout is-info small"><span style="color: var(--text)">note:</span> the last good build is still loaded.</div>
+</div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">Compiler-style rows: kind, <span style="color: var(--text)">file:line</span> and message, flag at the right, with an optional source excerpt and caret.</p>
+</section>
+</div>
+<h2 class="h2" style="margin: var(--s6) 0 0"><span class="mark" aria-hidden="true">## </span>Text</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: var(--s6); align-items: stretch; grid-auto-flow: row dense">
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0; grid-column: span 2;">
+<div class="ft-panel__title"><span>CodeBlock</span><span style="font-weight: 400">text</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div class="ft-code">
+<span class="ft-code__lang">lua</span>
+<div class="ft-code__lines">
+<div class="ft-code__line"><span class="ft-code__nr">2</span><span><span class="ft-kw">function</span> <span class="ft-ty">Player</span>:<span class="ft-fn">on_update</span>(dt)</span></div>
+<div class="ft-code__line"><span class="ft-code__nr">1</span><span>  <span class="ft-kw">local</span> speed = self.speed * <span class="ft-num">0.5</span></span></div>
+<div class="ft-code__line is-current"><span class="ft-code__nr">3</span><span>  <span class="ft-cursor">i</span>nput.<span class="ft-fn">down</span>(<span class="ft-str">"d"</span>)  <span class="ft-cm">-- move right</span></span></div>
+<div class="ft-code__line"><span class="ft-code__nr">1</span><span><span class="ft-kw">end</span></span></div>
+<div class="ft-code__line ft-code__end" aria-hidden="true"><span class="ft-code__nr" style="text-align:left">~</span></div>
+</div>
+</div>
+<p style="margin:var(--s6) 0 0">cursor: <span class="ft-cursor">n</span>ormal · <span class="ft-cursor is-bar">i</span>nsert · <span class="ft-cursor is-hollow">u</span>nfocused · inline <code class="ft-inline-code">ui::Palette</code></p>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">Code on <span style="color: var(--text)">code_bg</span> with a language tab, a relative-number gutter, syntax colors and the text cursor.</p>
+</section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>Table</span><span style="font-weight: 400">text</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<table class="ft-table">
+<thead><tr><th>asset</th><th>kind</th><th class="is-num">size</th></tr></thead>
+<tbody>
+<tr><td>rock_n.png</td><td>texture</td><td class="is-num">512 KB</td></tr>
+<tr><td>level_01.scene</td><td>scene</td><td class="is-num">38 KB</td></tr>
+<tr><td>player.lua</td><td>script</td><td class="is-num">2 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A data table with a <span style="color: var(--text)">stroke-1</span> <span style="color: var(--text)">line</span> border on every cell.</p>
+</section>
+</div>
+</div>
+</main>
+<div class="ft-status">
+<span class="ft-status__cell ft-status__mode">NORMAL</span>
+<span class="ft-status__cell ft-status__file">[help] components</span>
+<span class="ft-status__cell">15</span>
+<span class="ft-status__cell accent">Ready</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2980}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
