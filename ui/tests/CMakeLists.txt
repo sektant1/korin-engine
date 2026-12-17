@@ -30,7 +30,12 @@ doctest_discover_tests(vimkorin_tests)
 
 if(TARGET vimkorin::neovim)
     add_executable(vimkorin_neovim_tests main.cpp
-        ${PROJECT_SOURCE_DIR}/neovim/tests/test_rpc.cpp)
+        ${PROJECT_SOURCE_DIR}/neovim/tests/test_rpc.cpp
+        ${PROJECT_SOURCE_DIR}/neovim/tests/test_grid.cpp)
+    find_program(VIMKORIN_NVIM_EXECUTABLE nvim)
+    if(VIMKORIN_NVIM_EXECUTABLE)
+        target_sources(vimkorin_neovim_tests PRIVATE ${PROJECT_SOURCE_DIR}/neovim/tests/test_session.cpp)
+    endif()
     target_include_directories(vimkorin_neovim_tests PRIVATE ${PROJECT_SOURCE_DIR}/neovim/src)
     target_include_directories(vimkorin_neovim_tests SYSTEM PRIVATE "${VIMKORIN_MSGPACK_INCLUDE}")
     target_compile_definitions(vimkorin_neovim_tests PRIVATE MSGPACK_NO_BOOST
