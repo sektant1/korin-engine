@@ -42,10 +42,27 @@ void Editor::load_config() {
     lua_.reset();
     lua_ = std::make_unique<lua::Runtime>(input_);
     if (!config_.empty()) show_result(lua_->load_config(config_));
+    map_key_help();
+}
+
+// <leader>? with the leader the config chose; mapped again after every config load.
+void Editor::map_key_help() {
+    if (!help_lhs_.empty()) input_.unmap(Mode::normal, help_lhs_);
+    help_lhs_ = key_notation({input_.options().leader}) + "?";
+    input_.map(Mode::normal, help_lhs_, [this](int) { open_key_help(); return CommandResult{}; },
+               "show all keymaps");
+}
+
+void Editor::open_key_help() {
+    help_.entries = key_help_entries(input_, modal_input_builtin_keys());
+    help_.scroll = 0;
+    help_.pending_g = false;
+    help_.open = true;
 }
 
 void Editor::key(const KeyEvent& key, std::int64_t now) {
     tick(now);
+    if (key_help_key(help_, key, help_layout_)) return;  // the popup is modal
     input_.handle(key, now);
     if (reload_pending_) { reload_pending_ = false; load_config(); }
     tick(now);
@@ -274,6 +291,9 @@ void Editor::add_commands() {
         }
         return with_text([&](TextBuffer& text) { return text.command("set " + arg); });
     }, {.min_abbrev = 2, .help = "set host timeout or editor options"});
+    registry_.add("Keymaps", [this](const CommandArgs&) {
+        open_key_help(); return CommandResult{};
+    }, {.help = "show all keymaps in a popup"});
     registry_.add("ReloadConfig", [this](const CommandArgs&) {
         reload_pending_ = true; return CommandResult{};
     }, {.help = "reload host Lua config"});
@@ -309,7 +329,8 @@ void Editor::build_frame(Canvas& canvas, int width, int height) {
         const auto it = buffers_.find(view.id);
         if (it == buffers_.end()) continue;
         if (session_ && session_->alive()) show_result(it->second->resize(view.cells.cols, view.cells.rows));
-        const bool focused = view.id == focused_ && !input_.console_open() && !input_.host_command_active();
+        const bool focused = view.id == focused_ && !input_.console_open() &&
+                             !input_.host_command_active() && !help_.open;
         draw_text_view(canvas, it->second->state(), view.px, focused,
                        blink_.visible(theme, input_.mode(), focused, now_));
     }
@@ -354,6 +375,11 @@ void Editor::build_frame(Canvas& canvas, int width, int height) {
     if (input_.console_open())
         draw_console(canvas, layout_console(input_.console_log(), input_.console_input(),
                                             {0, 0, width, height}, theme, m));
+    if (help_.open) {
+        help_layout_ = layout_key_help(help_, {0, 0, width, height}, theme, m);
+        help_.scroll = help_layout_.scroll;
+        draw_key_help(canvas, help_layout_);
+    }
 }
 
 }

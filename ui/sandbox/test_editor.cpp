@@ -97,3 +97,23 @@ TEST_CASE("editor: resizing to the window keeps text Neovim does not resend") {
     CHECK(g.cells[static_cast<std::size_t>(3 * g.cols)].text == "~");  // past the end, no number
     fs::remove_all(dir);
 }
+
+TEST_CASE("editor: <leader>? opens the keymap popup, which takes keys until q") {
+    Editor editor("");  // no config: the leader is the default backslash
+    type(editor, "\\?");
+    REQUIRE(editor.key_help().open);
+    bool has_window = false, has_self = false;
+    for (const auto& e : editor.key_help().entries) {
+        has_window = has_window || (e.keys == "<C-h>" && e.desc == "focus window");
+        has_self = has_self || (e.keys == "\\?" && e.desc == "show all keymaps");
+    }
+    CHECK(has_window);
+    CHECK(has_self);
+    type(editor, "ix");  // swallowed by the popup: no INSERT, no text
+    CHECK(editor.input().mode() == Mode::normal);
+    type(editor, "q");
+    CHECK_FALSE(editor.key_help().open);
+    CHECK_FALSE(editor.current_text()->state().modified);
+    REQUIRE(editor.input().execute("Keymaps").ok);
+    CHECK(editor.key_help().open);
+}

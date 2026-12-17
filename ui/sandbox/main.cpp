@@ -13,9 +13,9 @@
 // --screenshot renders one frame, writes it and exits.
 //
 // Keys: text editing as in Neovim · `:` commands · `~` or `` ` `` console (Normal mode)
-// · Ctrl+h/j/k/l and <C-w>h/j/k/l/s/v/c/o for windows.
+// · Ctrl+h/j/k/l and <C-w>h/j/k/l/s/v/c/o for windows · <leader>? lists every keymap.
 // Commands: :e :w :saveas :wq :enew :sp :vsp :close :only :q :qa :wincmd :echo :help
-// :clear :map :set :ReloadConfig :lua :source, :BuildGame and :DebugStart (samples);
+// :clear :map :set :Keymaps :ReloadConfig :lua :source, :BuildGame and :DebugStart (samples);
 // anything else goes to Neovim.
 #include "editor.hpp"
 

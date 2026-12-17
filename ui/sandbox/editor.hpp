@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vimkorin/key_help.hpp"
 #include "vimkorin/layout_tree.hpp"
 #include "vimkorin/lua/runtime.hpp"
 #include "vimkorin/modal_input.hpp"
@@ -25,6 +26,9 @@ public:
     bool cursor_visible(const Theme&, std::int64_t now_ms) const;
     void build_frame(Canvas&, int width, int height);
     CommandResult request_quit(bool force = false);
+    // The keymap popup (<leader>? or :Keymaps).
+    void open_key_help();
+    const KeyHelp& key_help() const { return help_; }
 private:
     CommandResult focus(WindowId);
     CommandResult split(SplitAxis, std::string_view path = {});
@@ -36,6 +40,7 @@ private:
     void load_config();
     void update_cursor(std::int64_t);
     void show_result(const CommandResult&);
+    void map_key_help();
 
     LayoutTree tree_;
     WindowId focused_ = 1;
@@ -54,6 +59,9 @@ private:
     std::int64_t now_ = 0;
     std::string backend_message_;
     bool reload_pending_ = false, quit_ = false;
+    KeyHelp help_;
+    KeyHelpLayout help_layout_;
+    std::string help_lhs_;  // the popup's mapping, leader spelled out
 };
 
 }

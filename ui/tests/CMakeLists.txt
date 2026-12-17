@@ -23,6 +23,7 @@ add_executable(vimkorin_tests
     test_showcase.cpp
     test_tree_view.cpp
     test_file_tree.cpp
+    test_key_help.cpp
     test_text_view.cpp
 )
 target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)

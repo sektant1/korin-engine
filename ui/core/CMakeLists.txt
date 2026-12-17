@@ -35,6 +35,7 @@ vimkorin_module(core SOURCES
     src/showcase.cpp
     src/tree_view.cpp
     src/file_tree.cpp
+    src/key_help.cpp
     src/text_view.cpp
     ${font_incs}
 )
