@@ -51,4 +51,10 @@ int Canvas::text(int x, int y, int box_h, FontRole role, Token color, const std:
     return end;
 }
 
+void Canvas::cluster(Rect cell, Token color, const std::string& utf8, bool bold) {
+    if (!cell.empty() && !utf8.empty())
+        out_.cmds.emplace_back(TextCmd{cell.x, cell.y, cell.h, FontRole::grid,
+                                      bold, color, utf8, cell, true});
+}
+
 }  // namespace vimkorin

@@ -8,6 +8,7 @@
 #include "vimkorin/theme.hpp"
 
 #include <string>
+#include <optional>
 #include <variant>
 #include <vector>
 
@@ -26,6 +27,8 @@ struct TextCmd {
     bool        bold = false;
     Token       color = Token::text;
     std::string utf8;
+    std::optional<Rect> clip;
+    bool cluster = false;
 };
 
 using DrawCmd = std::variant<FillCmd, TextCmd>;

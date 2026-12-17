@@ -35,7 +35,8 @@ public:
 
     // Text on the grid of `role`. Returns the x just past the run.
     int text(int x, int y, int box_h, FontRole role, Token color, const std::string& utf8,
-             bool bold = false);
+              bool bold = false);
+    void cluster(Rect cell, Token color, const std::string& utf8, bool bold = false);
 
 private:
     void line(int x, int y, int length, int width_logical, Token color, LineStyle style,

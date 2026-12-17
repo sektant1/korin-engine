@@ -32,6 +32,7 @@ vimkorin_module(core SOURCES
     src/modal_input.cpp
     src/command_line.cpp
     src/console.cpp
+    src/text_view.cpp
     ${font_incs}
 )
 target_include_directories(vimkorin_core PRIVATE "${gen_dir}")

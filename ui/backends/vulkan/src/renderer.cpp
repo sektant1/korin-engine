@@ -1,6 +1,7 @@
 #include "vimkorin/vulkan/renderer.hpp"
 
 #include <cstring>
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <variant>
@@ -337,7 +338,7 @@ void Renderer::prepare(VkCommandBuffer cmd, std::uint32_t frame_index, const The
             float color[3];
             to_target(theme, t->color, linear_, color);
             int pen = t->x;
-            for (std::size_t i = 0; i < t->utf8.size(); pen += fm.advance) {
+            for (std::size_t i = 0; i < t->utf8.size(); pen += t->cluster ? 0 : fm.advance) {
                 const char32_t cp = next_codepoint(t->utf8, i);
                 const AtlasGlyph* g = atlas_.glyph(fm.px_size, t->bold, cp);
                 if (!g) continue;
@@ -348,6 +349,18 @@ void Renderer::prepare(VkCommandBuffer cmd, std::uint32_t frame_index, const The
                 in.rect[3] = float(g->h);
                 in.uv[0] = float(g->u); in.uv[1] = float(g->v);
                 in.uv[2] = float(g->w); in.uv[3] = float(g->h);
+                if (t->clip) {
+                    const float x = std::max(in.rect[0], float(t->clip->x));
+                    const float y = std::max(in.rect[1], float(t->clip->y));
+                    const float right = std::min(in.rect[0] + in.rect[2], float(t->clip->right()));
+                    const float bottom = std::min(in.rect[1] + in.rect[3], float(t->clip->bottom()));
+                    if (right <= x || bottom <= y) continue;
+                    in.uv[0] += x - in.rect[0];
+                    in.uv[1] += y - in.rect[1];
+                    in.rect[0] = x; in.rect[1] = y;
+                    in.rect[2] = in.uv[2] = right - x;
+                    in.rect[3] = in.uv[3] = bottom - y;
+                }
                 std::memcpy(in.color, color, sizeof color);
                 in.color[3] = 1.0f;
                 scratch_.push_back(in);
