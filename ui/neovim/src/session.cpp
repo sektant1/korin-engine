@@ -103,7 +103,8 @@ vimkorin_ui.snapshot()
     }
 
     explicit Impl(const SessionOptions& options)
-        : rpc({options.executable, "--embed", "--clean", "-u", "NONE", "-i", "NONE", "--noplugin"},
+        : rpc({options.executable, "--embed", "--clean", "-u", "NONE", "-i", "NONE", "--noplugin",
+               "--cmd", "set shortmess+=I"},
               options.timeout_ms), redraw(options.palette) {
         rpc.notification = [this](std::string_view name, const msgpack::object& args) {
             if (name == "redraw") redraw.batch(args);

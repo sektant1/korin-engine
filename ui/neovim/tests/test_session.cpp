@@ -22,10 +22,12 @@ template<class F> bool until(neovim::Session& session, F condition) {
 void keys(TextBuffer& view, std::string_view text) {
     for (auto key : parse_keys(text)) REQUIRE(view.key(key).ok);
 }
+// The bundled config shows a 4-cell number gutter (guide 6.11); text starts after it.
+constexpr int kGutter = 4;
 std::string first_line(const TextBuffer& view) {
     std::string text;
     const auto& grid = view.state().grid;
-    for (int i = 0; i < grid.cols && i < static_cast<int>(grid.cells.size()); ++i)
+    for (int i = kGutter; i < grid.cols && i < static_cast<int>(grid.cells.size()); ++i)
         text += grid.cells[static_cast<std::size_t>(i)].text;
     while (!text.empty() && text.back() == ' ') text.pop_back();
     return text;
@@ -46,13 +48,13 @@ TEST_CASE("session: edit undo redo visual search and shared independent views") 
     keys(*view, "0vll");
     REQUIRE(until(session, [&] { return view->state().mode == Mode::visual; }));
     keys(*view, "<Esc>/world<CR>");
-    REQUIRE(until(session, [&] { return view->state().cursor.col == 6; }));
+    REQUIRE(until(session, [&] { return view->state().cursor.col == kGutter + 6; }));
     auto other = session.split_view(*view);
     REQUIRE(other->resize(15, 4).ok);
     REQUIRE(session.focus(*other).ok);
     keys(*other, "0");
-    REQUIRE(until(session, [&] { return other->state().cursor.col == 0; }));
-    CHECK(view->state().cursor.col == 6);
+    REQUIRE(until(session, [&] { return other->state().cursor.col == kGutter; }));
+    CHECK(view->state().cursor.col == kGutter + 6);
     keys(*other, "iX<Esc>");
     REQUIRE(until(session, [&] { return first_line(*view) == "Xhello world"; }));
     CHECK(view->state().document == other->state().document);

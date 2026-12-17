@@ -20,8 +20,11 @@ vim.o.showtabline = 0
 vim.o.showmode = false
 vim.o.showcmd = true
 vim.o.ruler = false
-vim.o.number = false
-vim.o.relativenumber = false
+-- Guide 6.11: absolute number on the current line, distances elsewhere,
+-- a gutter of max(3, digits) + 1 cells.
+vim.o.number = true
+vim.o.relativenumber = true
+vim.o.numberwidth = 4
 vim.o.signcolumn = 'no'
 vim.o.foldcolumn = '0'
 vim.o.scrolloff = 4
@@ -60,6 +63,8 @@ vim.api.nvim_create_autocmd(
     highlight("NormalFloat", Token::code_text, Token::code_bg);
     highlight("NonText", Token::muted, Token::code_bg);
     highlight("EndOfBuffer", Token::muted, Token::code_bg);
+    highlight("LineNr", Token::muted, Token::code_bg);
+    highlight("CursorLineNr", Token::text, Token::code_bg);
     highlight("Visual", Token::text, Token::line);
     highlight("Search", Token::desk, Token::link);
     highlight("IncSearch", Token::desk, Token::accent);

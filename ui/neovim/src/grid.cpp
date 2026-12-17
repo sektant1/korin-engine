@@ -57,7 +57,14 @@ void Redraw::apply(std::string_view name, const msgpack::object& args) {
         if (cols < 0 || rows < 0 || cols > 16384 || rows > 16384 ||
             static_cast<std::int64_t>(cols) * rows > 4000000)
             throw std::runtime_error("invalid Neovim grid dimensions");
-        pending_[num(0)].grid = {cols, rows, std::vector<TextCell>(static_cast<std::size_t>(cols) * rows)};
+        // Neovim only resends lines that change, so the overlapping part must survive.
+        auto& grid = pending_[num(0)].grid;
+        std::vector<TextCell> cells(static_cast<std::size_t>(cols) * rows);
+        for (int r = 0; r < std::min(rows, grid.rows); ++r)
+            for (int c = 0; c < std::min(cols, grid.cols); ++c)
+                cells[static_cast<std::size_t>(r * cols + c)] =
+                    grid.cells[static_cast<std::size_t>(r * grid.cols + c)];
+        grid = {cols, rows, std::move(cells)};
     } else if (name == "grid_destroy") {
         const int id = num(0);
         pending_.erase(id);
