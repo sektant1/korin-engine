@@ -1,0 +1,42 @@
+-- Example vim-korin config, loaded by the sandbox when you have no
+-- ~/.config/vim-korin/init.lua (or pass --config FILE).
+-- Edit it and run :ReloadConfig to load it again.
+
+vk.g.mapleader = " "    -- <leader> is Space
+vk.o.timeoutlen = 800   -- ms to wait for the rest of a key sequence
+
+-- Host commands (registered by the engine in C++) bound to keys.
+vk.keymap.set("n", "<leader>b", ":BuildGame<CR>", { desc = "build the game" })
+vk.keymap.set("n", "<leader>B", ":BuildGame!<CR>", { desc = "clean build" })
+vk.keymap.set("n", "<leader>d", ":DebugStart<CR>", { desc = "start the debugger" })
+
+-- A user command made in Lua that chains two host commands.
+vk.api.create_user_command("Rebuild", function(opts)
+  vk.cmd("BuildGame! " .. opts.args)
+  vk.cmd("DebugStart")
+end, { nargs = "*", desc = "clean build, then debug" })
+vk.keymap.set("n", "<leader>r", ":Rebuild<CR>", { desc = "rebuild and debug" })
+
+-- A Lua function mapping that uses the count: try 3<leader>c.
+local clicks = 0
+vk.keymap.set("n", "<leader>c", function(count)
+  clicks = clicks + math.max(count, 1)
+  vk.notify("clicked " .. clicks .. " times")
+end, { desc = "count clicks" })
+
+-- Insert mode: jk leaves INSERT, as in many vim configs.
+vk.keymap.set("i", "jk", "<Esc>", { desc = "leave insert" })
+
+-- Command mode: <C-b> types a command for you.
+vk.keymap.set("c", "<C-b>", "BuildGame", { desc = "type BuildGame" })
+
+-- A command with no arguments, and one that fails on purpose.
+vk.api.create_user_command("Hello", function()
+  print("hello from init.lua")   -- print goes to the console (~)
+  vk.notify("said hello in the console")
+end, { nargs = 0, desc = "print to the console" })
+vk.api.create_user_command("Oops", function()
+  error("this command fails on purpose")
+end, { desc = "show how Lua errors look" })
+
+print("init.lua loaded")

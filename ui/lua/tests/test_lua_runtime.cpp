@@ -135,6 +135,7 @@ TEST_CASE("errors in Lua commands and maps become command results, not crashes")
     const auto r = f.reg.run("Boom");
     CHECK_FALSE(r.ok);
     CHECK(r.message.find("kaboom") != std::string::npos);
+    CHECK(r.message.find('\n') == std::string::npos);  // one line, no traceback
     f.type("z");
     CHECK_FALSE(f.in.message().ok);
     CHECK(f.in.message().message.find("map failed") != std::string::npos);

@@ -111,7 +111,9 @@ left-aligned monospace text >= 14 px.
 - `backends/vulkan/` — `vimkorin::vulkan`: renders a DrawList into the host's command
   buffer (dynamic rendering). `backends/sdl3/` — `vimkorin::sdl3`: input and DPI.
 - `app/` — `vimkorin::app`: SDL3 window + Vulkan swapchain helper, PNG screenshots.
-- `sandbox/`, `tools/render_check/`, `tests/` (`vimkorin_tests`, links only core).
+- `lua/` — `vimkorin::lua`: Lua 5.4 + sol2 runtime, the `vk` API, `:lua` / `:source`.
+  Its tests build as `vimkorin_lua_tests`.
+- `sandbox/` (with an example `init.lua`), `tools/render_check/`, `tests/` (`vimkorin_tests`, links only core).
 - Build: `cmake --preset debug && cmake --build --preset debug && ctest --preset debug`.
   `--preset tests-only` builds the tests without SDL/Vulkan.
 

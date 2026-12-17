@@ -21,6 +21,8 @@ CommandResult failed(const sol::protected_function_result& r) {
     // sol2 wraps errors raised from C++ as "lua: error: <message>".
     for (const std::string_view prefix : {"lua: error: "})
         if (msg.starts_with(prefix)) msg.erase(0, prefix.size());
+    // The command line holds one line: keep the message, drop the stack traceback.
+    if (const auto nl = msg.find('\n'); nl != std::string::npos) msg.resize(nl);
     return {false, msg};
 }
 
