@@ -1,14 +1,26 @@
-// sandbox: three empty splits and the status line, on the vim-korin app helper.
+// sandbox: vim-korin running as a library on the app helper. Splits, the status line,
+// the `:` command line and the `~` console, all driven by ModalInput and one
+// CommandRegistry.
 //
-//   sandbox [--scale N] [--size WxH] [--keys "C-l C-j ..."] [--screenshot out.png]
+//   sandbox [--scale N] [--size WxH] [--keys KEYS] [--screenshot out.png]
 //
-// Ctrl+h/j/k/l move focus between windows by geometry. --keys replays key chords
-// before the first frame; --screenshot renders one frame, writes it and exits.
+// KEYS is vim notation, replayed before the first frame: ":vsp<CR><C-w>l~help<CR>".
+// --screenshot renders one frame, writes it and exits.
+//
+// Keys: `:` commands · `~` or `` ` `` console · `i` INSERT · Ctrl+h/j/k/l and
+// <C-w>h/j/k/l/s/v/c/o for windows (counts work: 2<C-w>l).
+// Commands: :sp :vsp :close :only :q :wincmd :echo :help :clear, and the sample
+// host commands :BuildGame and :DebugStart.
 #include "vimkorin/app/image_io.hpp"
 #include "vimkorin/app/vk_context.hpp"
 #include "vimkorin/app/window.hpp"
+#include "vimkorin/command_line.hpp"
+#include "vimkorin/command_registry.hpp"
+#include "vimkorin/console.hpp"
 #include "vimkorin/focus.hpp"
 #include "vimkorin/font_atlas.hpp"
+#include "vimkorin/key_notation.hpp"
+#include "vimkorin/modal_input.hpp"
 #include "vimkorin/sdl3/platform.hpp"
 #include "vimkorin/split_view.hpp"
 #include "vimkorin/status_line.hpp"
@@ -16,10 +28,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <cstdio>
-#include <cstring>
-#include <optional>
-#include <sstream>
 #include <string>
 
 namespace vk = vimkorin;
@@ -47,56 +57,168 @@ Options parse(int argc, char** argv) {
     return o;
 }
 
-// "C-l" -> Ctrl+l, "x" -> x
-std::optional<vk::KeyEvent> parse_chord(const std::string& s) {
-    if (s.size() == 3 && s[0] == 'C' && s[1] == '-') return vk::KeyEvent{char32_t(s[2]), vk::mod_ctrl};
-    if (s.size() == 1) return vk::KeyEvent{char32_t(s[0]), vk::mod_none};
-    return std::nullopt;
-}
-
-struct Editor {
-    vk::LayoutTree tree;
-    vk::WindowId focused = vk::kNoWindow;
-    vk::CellRect grid;
-    vk::Layout layout;
-
-    Editor() {
-        // [a | b / 1], built with the :vsp / :sp equivalents. Like Neovim, focus
-        // follows the newest window.
-        const vk::WindowId a = tree.vsplit(1);
-        focused = tree.hsplit(1);
-        (void)a;
+class Editor {
+public:
+    Editor() : input_(registry_) {
+        // [a | b / 1], like :vsp then :sp. As in Neovim, focus follows the newest window.
+        tree_.vsplit(1);
+        focused_ = tree_.hsplit(1);
+        add_commands();
+        add_mappings();
     }
 
-    void handle(const vk::KeyEvent& ev) {
-        if (auto dir = vk::focus_direction(ev))
-            focused = vk::focus_neighbor(layout, focused, *dir);
+    vk::ModalInput& input() { return input_; }
+    bool quit() const { return quit_; }
+
+    void build_frame(vk::Canvas& c, int w, int h) {
+        const vk::Theme& th = c.theme();
+        const vk::CellMetrics& m = c.metrics();
+        const int cmd_h = vk::command_line_height(m);
+        const int status_h = vk::status_line_height(th, m);
+        const vk::Rect windows_px{0, 0, w, std::max(0, h - status_h - cmd_h)};
+        grid_ = vk::grid_for(windows_px, m);
+        layout_ = tree_.layout(grid_);
+        const auto views = vk::draw_split_view(c, layout_, grid_, windows_px);
+
+        // Empty buffers: line 1 is blank, every row past the end starts with "~" (6.11).
+        for (const auto& v : views)
+            for (int row = 1; row < v.cells.rows; ++row)
+                c.text(v.px.x, v.px.y + row * m.cell_h(), m.cell_h(), vk::FontRole::grid,
+                       vk::Token::muted, "~");
+        if (!input_.console_open()) vk::draw_focus_outline(c, views, focused_);
+
+        vk::StatusLine s;
+        s.mode = input_.mode();
+        s.name = "[No Name]";
+        s.fields = {"win " + std::to_string(focused_), std::to_string(tree_.window_count()) + " windows"};
+        const vk::Rect status_px{0, windows_px.bottom(), w, status_h};
+        vk::draw_status_line(c, vk::layout_status_line(s, status_px, th, m));
+
+        const vk::Rect cmd_px{0, status_px.bottom(), w, h - status_px.bottom()};
+        vk::draw_command_line(c, vk::layout_command_line(vk::command_line_view(input_), cmd_px, th, m));
+
+        if (input_.console_open())
+            vk::draw_console(c, vk::layout_console(input_.console_log(), input_.console_input(),
+                                                   {0, 0, w, h}, th, m));
     }
+
+private:
+    using Result = vk::CommandResult;
+
+    Result wincmd(std::string_view arg, int count) {
+        if (arg.size() != 1) return {false, "E471: Argument required"};
+        const int n = std::max(1, count);
+        auto move = [&](vk::Direction d) {
+            for (int i = 0; i < n; ++i) focused_ = vk::focus_neighbor(layout_, focused_, d);
+            return Result{};
+        };
+        switch (arg[0]) {
+            case 'h': return move(vk::Direction::left);
+            case 'j': return move(vk::Direction::down);
+            case 'k': return move(vk::Direction::up);
+            case 'l': return move(vk::Direction::right);
+            case 's': return split(vk::SplitAxis::horizontal);
+            case 'v': return split(vk::SplitAxis::vertical);
+            case 'c': return close();
+            case 'o': return only();
+            default: return {false, "E474: Invalid argument: " + std::string(arg)};
+        }
+    }
+
+    Result split(vk::SplitAxis axis) {
+        const vk::WindowId id = tree_.split(focused_, axis);
+        if (id == vk::kNoWindow) return {false, "E36: Not enough room"};
+        focused_ = id;
+        relayout();
+        return {};
+    }
+
+    Result close() {
+        if (tree_.window_count() == 1) return {false, "E444: Cannot close last window"};
+        const auto order = tree_.windows();
+        const auto it = std::find(order.begin(), order.end(), focused_);
+        const vk::WindowId next = (it + 1 != order.end()) ? *(it + 1) : *(it - 1);
+        tree_.close(focused_);
+        focused_ = next;
+        relayout();
+        return {};
+    }
+
+    Result only() {
+        for (vk::WindowId id : tree_.windows())
+            if (id != focused_) tree_.close(id);
+        relayout();
+        return {};
+    }
+
+    // Commands that change the tree also need fresh geometry before the next frame,
+    // so a following <C-w>l in the same key replay sees the new layout.
+    void relayout() { layout_ = tree_.layout(grid_); }
+
+    void add_commands() {
+        auto& r = registry_;
+        r.add("split", [this](const vk::CommandArgs&) { return split(vk::SplitAxis::horizontal); },
+              {.min_abbrev = 2, .help = "split the window, new one above"});
+        r.add("vsplit", [this](const vk::CommandArgs&) { return split(vk::SplitAxis::vertical); },
+              {.min_abbrev = 2, .help = "split the window, new one on the left"});
+        r.add("close", [this](const vk::CommandArgs&) { return close(); },
+              {.min_abbrev = 3, .help = "close the window"});
+        r.add("only", [this](const vk::CommandArgs&) { return only(); },
+              {.min_abbrev = 2, .help = "close every other window"});
+        r.add("quit", [this](const vk::CommandArgs&) {
+                  if (tree_.window_count() == 1) quit_ = true;
+                  else close();
+                  return Result{};
+              },
+              {.min_abbrev = 1, .help = "close the window; quit on the last one"});
+        r.add("wincmd", [this](const vk::CommandArgs& a) { return wincmd(a.args, 1); },
+              {.min_abbrev = 4, .help = "window command: h j k l s v c o"});
+        r.add("echo", [](const vk::CommandArgs& a) { return Result{true, std::string(a.args)}; },
+              {.min_abbrev = 2, .help = "show text on the command line"});
+        r.add("help", [this](const vk::CommandArgs&) {
+                  input_.set_console_open(true);
+                  std::size_t w = 0;
+                  for (const auto* c : registry_.list()) w = std::max(w, c->name.size());
+                  for (const auto* c : registry_.list())
+                      input_.print(c->name + std::string(w + 2 - c->name.size(), ' ') + c->help);
+                  return Result{};
+              },
+              {.min_abbrev = 1, .help = "list commands in the console"});
+        r.add("clear", [this](const vk::CommandArgs&) { input_.clear_console(); return Result{}; },
+              {.help = "clear the console"});
+
+        // Sample host commands: what an engine would register (guide 8: feedback is text).
+        r.add("BuildGame", [](const vk::CommandArgs& a) {
+                  return Result{true, std::string("ok build started") + (a.bang ? " (clean)" : "") +
+                                          " (sandbox has no game)"};
+              },
+              {.help = "build the game (sample)"});
+        r.add("DebugStart", [](const vk::CommandArgs&) {
+                  return Result{false, "E9001: DebugStart: sandbox has no debugger"};
+              },
+              {.help = "start the debugger (sample)"});
+    }
+
+    void add_mappings() {
+        auto win = [this](char c) {
+            return [this, c](int count) { return wincmd(std::string(1, c), count); };
+        };
+        for (char c : std::string("hjkl")) {
+            input_.map(vk::Mode::normal, std::string("<C-") + c + ">", win(c), "focus window");
+            input_.map(vk::Mode::normal, std::string("<C-w>") + c, win(c), "focus window");
+        }
+        for (char c : std::string("svco"))
+            input_.map(vk::Mode::normal, std::string("<C-w>") + c, win(c), "window command");
+    }
+
+    vk::LayoutTree tree_;
+    vk::WindowId focused_ = vk::kNoWindow;
+    vk::CellRect grid_;
+    vk::Layout layout_;
+    vk::CommandRegistry registry_;
+    vk::ModalInput input_;
+    bool quit_ = false;
 };
-
-void build_frame(vk::Canvas& c, Editor& ed, int w, int h) {
-    const vk::Theme& th = c.theme();
-    const vk::CellMetrics& m = c.metrics();
-    const int status_h = vk::status_line_height(th, m);
-    const vk::Rect windows_px{0, 0, w, std::max(0, h - status_h)};
-    ed.grid = vk::grid_for(windows_px, m);
-    ed.layout = ed.tree.layout(ed.grid);
-    const auto views = vk::draw_split_view(c, ed.layout, ed.grid, windows_px);
-
-    // Empty buffers: line 1 is blank, every row past the end starts with "~" (6.11).
-    for (const auto& v : views)
-        for (int row = 1; row < v.cells.rows; ++row)
-            c.text(v.px.x, v.px.y + row * m.cell_h(), m.cell_h(), vk::FontRole::grid,
-                   vk::Token::muted, "~");
-    vk::draw_focus_outline(c, views, ed.focused);
-
-    vk::StatusLine s;
-    s.mode = vk::Mode::normal;
-    s.name = "[No Name]";
-    s.fields = {"win " + std::to_string(ed.focused), "0:0", "All"};
-    const vk::Rect status_px{0, windows_px.bottom(), w, h - windows_px.bottom()};
-    vk::draw_status_line(c, vk::layout_status_line(s, status_px, th, m));
-}
 
 }  // namespace
 
@@ -120,26 +242,28 @@ int main(int argc, char** argv) {
         Editor ed;
 
         // Lay out once so replayed keys see real geometry.
-        {
+        auto layout_once = [&] {
             int w, h;
             window.pixel_size(w, h);
             vk::DrawList scratch;
             vk::Canvas c(theme, metrics, scratch);
-            build_frame(c, ed, w, h);
+            ed.build_frame(c, w, h);
+        };
+        layout_once();
+        for (const auto& k : vk::parse_keys(opt.keys)) {
+            ed.input().handle(k, 0);
+            layout_once();
         }
-        std::istringstream keys(opt.keys);
-        for (std::string chord; keys >> chord;)
-            if (auto ev = parse_chord(chord)) ed.handle(*ev);
 
         vk::DrawList dl;
-        bool dirty = true, running = true;
-        while (running) {
+        bool dirty = true;
+        while (!ed.quit()) {
             if (dirty) {
                 int w, h;
                 window.pixel_size(w, h);
                 dl.clear();
                 vk::Canvas c(theme, metrics, dl);
-                build_frame(c, ed, w, h);
+                ed.build_frame(c, w, h);
                 if (auto frame = vkc.begin_frame(w, h)) {
                     renderer.prepare(frame->cmd, frame->frame_index, theme, metrics, dl);
                     vkc.begin_rendering(*frame, vk::vulkan::clear_color(theme, vk::Token::desk,
@@ -154,8 +278,8 @@ int main(int argc, char** argv) {
                             std::fprintf(stderr, "error: cannot write %s\n", opt.screenshot.c_str());
                             return 1;
                         }
-                        std::printf("wrote %s (%dx%d, %dx, focused win %u)\n",
-                                    opt.screenshot.c_str(), rb.width, rb.height, scale, ed.focused);
+                        std::printf("wrote %s (%dx%d, %dx)\n", opt.screenshot.c_str(), rb.width,
+                                    rb.height, scale);
                         return 0;
                     }
                 } else {
@@ -164,12 +288,24 @@ int main(int argc, char** argv) {
                 }
             }
 
-            // Still UI: sleep until something happens (guide 1, "Still").
+            // Still UI: sleep until something happens (guide 1, "Still"). A pending key
+            // sequence wakes us at its timeout.
             SDL_Event e;
-            if (!SDL_WaitEvent(&e)) continue;
+            const std::int64_t deadline = ed.input().next_deadline();
+            const auto now = static_cast<std::int64_t>(SDL_GetTicks());
+            const bool got = deadline < 0
+                ? SDL_WaitEvent(&e)
+                : SDL_WaitEventTimeout(&e, static_cast<Sint32>(std::max<std::int64_t>(0, deadline - now)));
+            if (!got) {
+                if (deadline >= 0) {
+                    ed.input().tick(static_cast<std::int64_t>(SDL_GetTicks()));
+                    dirty = true;
+                }
+                continue;
+            }
             do {
                 switch (e.type) {
-                    case SDL_EVENT_QUIT: running = false; break;
+                    case SDL_EVENT_QUIT: return 0;
                     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
                     case SDL_EVENT_WINDOW_EXPOSED: dirty = true; break;
                     case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
@@ -182,9 +318,8 @@ int main(int argc, char** argv) {
                         break;
                     default:
                         if (auto ev = vk::sdl3::translate_key(e)) {
-                            const vk::WindowId before = ed.focused;
-                            ed.handle(*ev);
-                            dirty |= ed.focused != before;
+                            ed.input().handle(*ev, static_cast<std::int64_t>(SDL_GetTicks()));
+                            dirty = true;
                         }
                 }
             } while (SDL_PollEvent(&e));
