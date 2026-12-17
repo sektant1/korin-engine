@@ -74,9 +74,9 @@ left-aligned monospace text >= 14 px.
 ## Code conventions
 
 - C++20, CMake. Library targets `vimkorin::core`, `vimkorin::vulkan`, `vimkorin::sdl3`,
-  `vimkorin::app`; `sandbox` app; tests and tools only when top-level.
+  `vimkorin::app`, `vimkorin::lua`; `sandbox` app; tests and tools only when top-level.
 - Namespaces: `vimkorin::` for the core, `vimkorin::vulkan`, `vimkorin::sdl3`,
-  `vimkorin::app` for the optional modules. Headers under `<vimkorin/...>`.
+  `vimkorin::app`, `vimkorin::lua` for the optional modules. Headers under `<vimkorin/...>`.
 - The core never includes SDL or Vulkan headers. Backends never own the host's
   device or swapchain; they take handles in an init struct.
 - No widget reads raw pixels or colors directly; go through the theme and the cell renderer.
@@ -98,6 +98,10 @@ left-aligned monospace text >= 14 px.
 - **Window/input:** SDL3. **GPU:** Vulkan (shaders compiled with `glslc`).
 - **Font:** JetBrains Mono NL (Regular + Bold, OFL) vendored in `assets/fonts/`.
 - **Tests:** doctest via CMake `FetchContent`.
+- **Scripting / config:** Lua 5.4 + sol2 (`FetchContent`) in the optional `vimkorin::lua`
+  module. The host loads an `init.lua` with a Neovim-shaped `vk` API (`vk.keymap.set`,
+  `vk.api.create_user_command`, `vk.cmd`). Host and user commands start uppercase
+  (`:BuildGame`), built-ins are lowercase. Nothing outside `vimkorin::lua` includes Lua.
 
 ## Layout of the repo
 
@@ -114,4 +118,3 @@ left-aligned monospace text >= 14 px.
 ## Open decisions (ask before assuming)
 
 - Neovim config: the user's own `~/.config/nvim`, a bundled one, or both?
-- Scripting language (if vim-korin exposes one): Lua (via sol2) to match Neovim?
