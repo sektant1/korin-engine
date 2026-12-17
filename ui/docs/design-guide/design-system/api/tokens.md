@@ -43,7 +43,7 @@ color: #121110;
 | `--bar` | #33302b | Panel title bars, table headers, the tab strip. |
 | `--line` | #45413a | 1 px borders and separators; the selected row in a list. On it use only text, code_text, link or the bright syntax colors. |
 | `--muted` | #a9a294 | Short metadata only: dates, counts, status bar text, hints, disabled labels. On desk through bar; never on line, never paragraphs. |
-| `--accent` | #ff6a61 | Active item, heading markers, ] prompt, cursor, INSERT mode, error: and warning:. Under 5% of pixels; never a background except the block cursor cell. Allowed on desk through bar (4.7:1 on bar is the tightest pair). |
+| `--accent` | #ff6a61 | Active item, heading markers, λ prompt, cursor, INSERT mode, error: and warning:. Under 5% of pixels; never a background except the block cursor cell. Allowed on desk through bar (4.7:1 on bar is the tightest pair). |
 | `--link` | #f4978a | Links and folders, VISUAL mode, secondary emphasis. Links also get an underline. On every surface including line (4.7:1). |
 | `--code_text` | #ddd8cd | Plain text inside code blocks and the console, on code_bg, editor and chrome. |
 | `--code_kw` | #ff7b72 | Keywords and preprocessor, on code_bg, editor or chrome only. |

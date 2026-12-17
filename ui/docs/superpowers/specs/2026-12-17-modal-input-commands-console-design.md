@@ -16,10 +16,10 @@ sandbox.
   but stays unused until there is a buffer to select in).
 - One command registry shared by the `:` command line and the console.
 - A command line widget under the status line (guide 6.10, design system
-  CommandLine): `]` prompt, typed text, static `_` cursor, messages, errors,
+  CommandLine): `λ` prompt, typed text, static `_` cursor, messages, errors,
   `-- INSERT --`, pending keys on the right.
 - A Quake console toggled with backtick or `~`, opening over the top of the screen
-  with no animation, with a `]` prompt and a scrollback log.
+  with no animation, with a `λ` prompt and a scrollback log.
 - A keymap trie per mode: multi-key sequences (`<C-w>h`), counts (`3<C-w>l`),
   leader, timeout. The pending sequence shows on the command line.
 - Sandbox commands that act on the real layout: `:sp`, `:vsp`, `:close`, `:q`,
@@ -50,7 +50,7 @@ sandbox.
 - Theme is data: every color, padding and size from `Theme`; any new value (console
   height, scrollback size, key timeout) becomes a theme or config field.
 - Grid: the command line is one cell row; the console sizes itself in whole rows.
-- Text first: `]` prompt, `_` cursor, `error:` prefix, `ok` for success.
+- Text first: `λ` prompt, `_` cursor, `error:` prefix, `ok` for success.
 - Feedback is text on the command line, no toasts.
 
 ## Approaches
@@ -136,7 +136,7 @@ timeouts). Rules:
 | Command | `Enter` | run the line; back to Normal; result on the command line |
 | Command | `Esc` | back to Normal, nothing run |
 | Console open | printable / editing keys | console line editor |
-| Console open | `Enter` | echo `] line` to the log, run it, append the result |
+| Console open | `Enter` | echo `λ line` to the log, run it, append the result |
 | Console open | `` ` ``, `~` or `Esc` | console closes (guide 8: the toggle key opens and closes it) |
 
 Results: an `ok` result shows its message in `code_text` (nothing if empty); a
@@ -151,10 +151,10 @@ keys and `:` share one path.
 Layout + draw, like the status line. One grid row on `code_bg` under the status
 line. Contents by state:
 
-- Command mode: `]` (`accent`) + typed text (`text`) + `_` (`accent`) after the
+- Command mode: `λ` (`accent`) + typed text (`text`) + `_` (`accent`) after the
   cursor position.
-- Message: `]` + message, `error:` part in `accent`, rest in `text`.
-- Insert: `-- INSERT --` in bold `text`.
+- Message: `λ` + message, `error:` part in `accent`, rest in `text`.
+- Insert: `-- INSERT --` in bold `text`, with no prompt before it.
 - Pending keys (`<C-w>`, `3`) right-aligned in `muted`.
 
 ### Console widget (`console.hpp`)
@@ -162,9 +162,9 @@ line. Contents by state:
 Overlay drawn last, from the top of the window down to a theme-defined fraction of
 the height (`ConsoleStyle::height_ratio`, default 0.4), snapped to whole rows.
 `code_bg` fill, 1 px `line` bottom border. Log lines bottom-up above the prompt:
-input echo `] cmd` in `muted`, output in `code_text`, `ok` in `code_str`,
+input echo `λ cmd` in `muted`, output in `code_text`, `ok` in `code_str`,
 `error:`/`warning:` prefix in `accent`. Scrollback capped
-(`ConsoleStyle::max_lines`, default 500). Prompt row: `]` + text + `_`.
+(`ConsoleStyle::max_lines`, default 500). Prompt row: `λ` + text + `_`.
 
 ### Command names
 

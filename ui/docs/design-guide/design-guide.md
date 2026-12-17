@@ -21,7 +21,7 @@ Four rules decide everything else:
   bars, markers, prompts, cursors. It never makes text harder to read. When the
   look and readability conflict, readability wins.
 - **Text is the interface.** State is shown with characters before color: `>` for
-  the active item, `[+]` for unsaved, `#` before headings, `]` as the prompt, `_` as
+  the active item, `[+]` for unsaved, `#` before headings, `λ` as the prompt, `_` as
   the cursor, `[x]` for checked. Color reinforces the characters and never replaces
   them.
 - **Flat and square.** No shadows, gradients, rounded corners, blur, glow,
@@ -257,7 +257,7 @@ The site and the editor share one window layout:
 │ c++ (4)         │ ~   │                                          │
 ├─────────────────┴────────────────────────────────────────────────┤
 │ NORMAL │ content/posts/astar.md [+] │ markdown │ 4:24 │ 3% │ 834w │  ← status line (chrome, 14 px, muted)
-│ ] saved, built in 6 ms                                           │  ← command line (code_bg), Quake prompt
+│ λ saved, built in 6 ms                                           │  ← command line (code_bg), Quake prompt
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -277,8 +277,8 @@ The site and the editor share one window layout:
   `muted`. Cells are separated by 1 px `line` vertical rules. One cell may stretch,
   usually the file name in `text`. States in `accent` are `Ready`, `[build failed]`
   and `[saving]`.
-- **Command line:** `code_bg`, starting with the Quake prompt `]` in `accent`. It
-  shows the last message, the mode (`-- INSERT --` in bold `text`) or the command
+- **Command line:** `code_bg`, starting with the Quake prompt `λ` in `accent`. It
+  shows the last message, the mode (`-- INSERT --` in bold `text`, with no prompt before it) or the command
   being typed followed by a `_` cursor in `accent`. Errors are in `accent`; a key
   sequence still being typed appears on the right in `muted`.
 - **Narrow screens:** below about 56 rem (≈ 900 px), the side panel moves under the
@@ -363,7 +363,7 @@ The site and the editor share one window layout:
 - **Text button** in a toolbar or menu: plain `text` that gets a `raised` background on hover.
 - **Text input:** `code_bg` background, 1 px `line` border and a bar cursor. A focused
   input turns its border `accent`. Placeholder text is `muted`.
-- **Command / console input:** no border. It starts with the `]` prompt and ends with
+- **Command / console input:** no border. It starts with the `λ` prompt and ends with
   the `_` cursor.
 
 ### 6.6 Toggles, choices and values (extension)
@@ -397,7 +397,7 @@ There are no spinners and no animated progress. Show the work as text instead
 - **Inline code** uses a `raised` background with 0.1 × 0.35 em padding. Inside a
   `raised` box it uses `editor` instead.
 - **Console log (Quake):** `code_bg`, with lines in `code_text` or `muted`. Input
-  lines start with `]` in `accent`. Engine errors read like the Quake host log:
+  lines start with `λ` in `accent`. Engine errors read like the Quake host log:
   `Host_Error: couldn't load page: no such file`.
 - **Boot line:** one line of real counts at startup, in `muted`:
   `loaded 4 posts, 1 series, 4 tags`. Every number in it must be true.
@@ -452,7 +452,7 @@ characters wide so the layout doesn't shift when it changes:
 - 88x31 badges go only outside the main window, in a single row. Each one must say
   something true about the product.
 - A fake visitor counter or a webring line can sit at the bottom as a console line:
-  `] visitors 004217`.
+  `λ visitors 004217`.
 - The app's own badge is animated: its name typed out like a console command, next
   to a small frame-time graph.
 
@@ -499,7 +499,7 @@ never removed.
 - State never depends on color alone; it also has a character (`>`, `[+]`, `[x]`,
   `error:`). `accent` and `link` are both reddish and hard to tell apart for some
   color-blind users, so links also get an underline and active items a `>`.
-- Decorative characters (`#` markers, `]` prompts, `~` lines, the cursor) are hidden
+- Decorative characters (`#` markers, `λ` prompts, `~` lines, the cursor) are hidden
   from screen readers and accessibility labels.
 - Respect a "reduce motion" setting by turning the cursor blink off.
 - Integer UI scaling up to 3x, and 200% zoom in web builds, must leave all text readable.

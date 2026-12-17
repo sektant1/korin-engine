@@ -2,6 +2,22 @@
   "v": 3,
   "attachments": {},
   "boards": {
+    "Build.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Loading: compiling the project",
+      "w": 1440,
+      "x": 1520,
+      "y": 1420
+    },
+    "BuildFailed.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Loading: build failed",
+      "w": 1440,
+      "x": 3040,
+      "y": 1420
+    },
     "Code.dc.html": {
       "expand": "fill",
       "h": 820,
@@ -17,6 +33,30 @@
       "w": 1440,
       "x": 0,
       "y": 0
+    },
+    "New.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "New project: form and files to create",
+      "w": 1440,
+      "x": 0,
+      "y": 1420
+    },
+    "Open.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Open project: oil-style folder picker",
+      "w": 1440,
+      "x": -1520,
+      "y": 1420
+    },
+    "Start.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Home: main menu",
+      "w": 1440,
+      "x": -1520,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -26,19 +66,25 @@
   "designSystems": [
     {
       "artifact": "https://claude.ai/artifact/LXcG1V8c9C6BmQmtZyW1st",
-      "copiedAt": "2026-12-17T12:22:00Z",
+      "copiedAt": "2026-12-17T12:45:00Z",
       "namespace": "frametimeui",
       "title": "frame_time UI",
-      "version": "1797433182-1444"
+      "version": "1797511447-c0e6"
     }
   ],
   "launch": {
     "view": "canvas"
   },
+  "noteOrder": [],
   "notes": {},
   "order": [
     "Main.dc.html",
-    "Code.dc.html"
+    "Code.dc.html",
+    "Start.dc.html",
+    "Open.dc.html",
+    "New.dc.html",
+    "Build.dc.html",
+    "BuildFailed.dc.html"
   ],
   "pages": [],
   "title": "Engine editor demo"

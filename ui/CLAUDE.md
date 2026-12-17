@@ -29,7 +29,7 @@ and the guide disagree on visuals, the guide wins.
    - Game view: GPU texture placed in a cell-aligned rect.
    - Scene / hierarchy: tree, `j`/`k`, `>` marks the active item.
    - Inspector: Dear ImGui, confined to the rect it is given. ImGui never owns layout.
-   - Console (`~`): `]` prompt, runs registered commands.
+   - Console (`~`): `λ` prompt, runs registered commands.
    - Text and file explorer: backed by the embedded Neovim.
 2. **Layout tree**: binary splits like nvim windows. `Ctrl+h/j/k/l` moves focus by
    screen geometry; `Ctrl-w <>+-` and border drag resize. Layouts serialize to a file.
@@ -48,7 +48,7 @@ and the guide disagree on visuals, the guide wins.
 - **Theme is data.** Every color, spacing value, font size and line width comes from
   the theme struct (`vimkorin::Palette` etc.). Never hardcode a color or pixel size in a widget.
 - **Text first.** State is shown with characters before color: `>` active, `[+]` dirty,
-  `[x]` checked, `error:`/`warning:`/`note:` prefixes, `]` prompt, `_` cursor.
+  `[x]` checked, `error:`/`warning:`/`note:` prefixes, `λ` prompt, `_` cursor.
   Color only reinforces.
 - **Flat and square.** No shadows, gradients, rounded corners, blur, transparency,
   icons or icon fonts.

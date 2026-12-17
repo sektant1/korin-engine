@@ -112,7 +112,7 @@
 /* Console */
 .ft-console { background: var(--code_bg); color: var(--code_text); padding: var(--s3) var(--s5); font-size: 16px; line-height: var(--cell-line-height); }
 .ft-console > * { white-space: pre-wrap; }
-.ft-console__in::before { content: "] "; color: var(--accent); }
+.ft-console__in::before { content: "λ "; color: var(--accent); }
 .ft-console__log { color: var(--muted); }
 .ft-console__cursor { color: var(--accent); }
 

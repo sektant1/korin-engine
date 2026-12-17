@@ -1,14 +1,18 @@
 # Engine editor demo
 
 Source of the "Engine editor demo" design, made in Claude Design on top of the
-**frame_time UI** design system. Two boards, 1440 x 820 each:
+**frame_time UI** design system. Seven boards, 1440 x 820 each:
 
-- `Main.dc.html`: game view, Neovim buffer, console and inspector around the
-  selected `player` entity. Spec: [`screen-spec.md`](screen-spec.md).
+- `Start.dc.html`: home, the main menu.
+- `New.dc.html`: new project, a form and the files it will create.
+- `Open.dc.html`: open project, an oil-style folder picker.
+- `Build.dc.html`: loading, compiling the project.
+- `BuildFailed.dc.html`: loading, the build failed.
+- `Main.dc.html`: editor with game view, Neovim buffer, console and inspector
+  around the selected `player` entity. Spec: [`screen-spec.md`](screen-spec.md).
 - `Code.dc.html`: script view. `scripts/player.lua` open in INSERT with a
   completion popup (`[field]`, `[buf]`, `[lsp]`), the console after a hot reload,
-  and side panels `[watch]` (live values), `[docs]` (the field under the cursor)
-  and `[attached to]`.
+  and side panels `[watch]`, `[docs]` and `[attached to]`.
 
 Other files:
 

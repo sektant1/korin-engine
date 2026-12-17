@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engine: open project</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/frametimeui/tokens.css">
+<link rel="stylesheet" href="ds/frametimeui/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--desk)}
+.title{margin:0;font-size:27px;line-height:1.3;font-weight:700;letter-spacing:0.04em}
+.cvar{display:grid;grid-template-columns:11ch 1fr;align-items:baseline;column-gap:var(--s4)}
+.row{display:grid;grid-template-columns:var(--cols);column-gap:var(--s4);padding:0 var(--s5)}
+.row.is-sel{background:var(--line)}
+</style>
+</helmet>
+<div class="ft" style="width: 100%; min-height: 820px; display: flex; flex-direction: column">
+<nav class="ft-menubar" aria-label="Main">
+<span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
+<span class="ft-menubar__items">
+<a class="ft-menubar__item" href="#" aria-current="page">Projects</a>
+<a class="ft-menubar__item" href="#">Settings</a>
+<a class="ft-menubar__item" href="#">Help</a>
+</span>
+<span class="ft-menubar__tagline">no project open</span>
+</nav>
+<div style="flex: 1; background: var(--editor); padding: var(--s8) 80px; display: flex; flex-direction: column; gap: var(--s7)">
+<div><h1 class="title"><span class="accent" aria-hidden="true">█ </span>OPEN PROJECT</h1><p class="small" style="margin: var(--s2) 0 0; color: var(--muted); letter-spacing: 0.2em">PICK A FOLDER THAT HOLDS A project.lua</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--s8); align-items: flex-start">
+<section style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: var(--s4)">
+<div class="cvar grid" style="position: relative"><label class="muted" for="path">path</label>
+<span style="position: relative"><input class="ft-input grid" id="path" value="~/dev/sa" style="width: 100%">
+<ul class="ft-popup grid" role="listbox" aria-label="Path completion" style="position: absolute; top: 100%; left: 6ch; width: 32ch; z-index: 1">
+<li class="ft-popup__row" role="option" aria-selected="true"><span>~/dev/<span class="ft-popup__match">sa</span>ndbox/</span><span class="ft-popup__kind">[project]</span></li>
+</ul></span></div>
+<section class="ft-panel" style="margin-top: var(--s7)">
+<div class="ft-panel__title"><span>[oil] ~/dev/</span><span style="font-weight: 400">7 entries</span></div>
+<div class="grid" style="padding: var(--s3) 0">
+<div class="row" style="--cols: 1fr 10ch 12ch"><span style="color: var(--link)">../</span><span style="color: var(--muted)"></span><span style="color: var(--muted); text-align: right"></span></div>
+<div class="row" style="--cols: 1fr 10ch 12ch"><span style="color: var(--link)">platformer/</span><span style="color: var(--muted)">[project]</span><span style="color: var(--muted); text-align: right">3 days ago</span></div>
+<div class="row is-sel" style="--cols: 1fr 10ch 12ch"><span style="color: var(--text); font-weight: 700"><span aria-hidden="true">&gt; </span>sandbox/</span><span style="color: var(--text)">[project]</span><span style="color: var(--text); text-align: right">today</span></div>
+<div class="row" style="--cols: 1fr 10ch 12ch"><span style="color: var(--link)">shader-lab/</span><span style="color: var(--muted)">[project]</span><span style="color: var(--muted); text-align: right">2 weeks ago</span></div>
+<div class="row" style="--cols: 1fr 10ch 12ch"><span style="color: var(--link)">notes/</span><span style="color: var(--muted)"></span><span style="color: var(--muted); text-align: right"></span></div>
+<div class="row" style="--cols: 1fr 10ch 12ch"><span style="color: var(--link)">tools/</span><span style="color: var(--muted)"></span><span style="color: var(--muted); text-align: right"></span></div>
+<div class="row" style="--cols: 1fr 10ch 12ch"><span style="color: var(--text)">README.md</span><span style="color: var(--muted)"></span><span style="color: var(--muted); text-align: right"></span></div>
+</div>
+</section>
+<p class="small" style="margin: 0; color: var(--muted)"><span style="color: var(--text)">Enter</span> open · <span style="color: var(--text)">-</span> parent folder · <span style="color: var(--text)">Tab</span> complete path · <span style="color: var(--text)">/</span> filter · <span style="color: var(--text)">g.</span> show hidden · <span style="color: var(--text)">Esc</span> back</p>
+</section>
+<section class="ft-panel" style="flex: 1 1 420px; max-width: 520px">
+<div class="ft-panel__title"><span>[preview] sandbox/project.lua</span></div>
+<div class="grid" style="padding: var(--s3) var(--s5); display: grid; grid-template-columns: 12ch 1fr; row-gap: 2px">
+<span class="muted">name</span><span>sandbox</span>
+<span class="muted">renderer</span><span>vulkan</span>
+<span class="muted">scenes</span><span><span class="ft-num">2</span> <span class="muted">level_01, menu</span></span>
+<span class="muted">scripts</span><span><span class="ft-num">3</span> <span class="muted">lua</span></span>
+<span class="muted">entities</span><span class="ft-num">31</span>
+<span class="muted">last build</span><span><span style="color: var(--code_str)">ok</span> <span class="muted">today</span></span>
+</div>
+<div style="display: flex; gap: var(--s4); padding: var(--s3) var(--s5) var(--s5)">
+<button class="ft-btn" type="button" style="outline: var(--stroke-1) solid var(--accent)">Open</button>
+<button class="ft-btn" type="button">Cancel</button>
+</div>
+</section>
+</div>
+</div>
+<div class="ft-status">
+<span class="ft-status__cell ft-status__mode">NORMAL</span>
+<span class="ft-status__cell ft-status__file">[oil] ~/dev/</span>
+<span class="ft-status__cell">3/7</span>
+<span class="ft-status__cell accent">Ready</span>
+</div>
+<div class="ft-cmdline">
+<span><span class="ft-cmdline__prompt" aria-hidden="true">λ </span>cd ~/dev</span>
+<span class="ft-cmdline__pending"></span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

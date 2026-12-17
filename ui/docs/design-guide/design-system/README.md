@@ -3,7 +3,7 @@ A terminal-era UI for game engine tools: editor panels, debug overlays, in-game 
 ## Principles
 
 - **Readability wins over theme.** The theme lives in the frame and the details (bars, markers, prompts, cursors). When the look and readability conflict, readability wins.
-- **Text is the interface.** Show state with a character first, then color: `>` active, `[+]` unsaved, `#` before headings, `]` prompt, `_` cursor, `[x]` checked. Color only reinforces.
+- **Text is the interface.** Show state with a character first, then color: `>` active, `[+]` unsaved, `#` before headings, `λ` prompt, `_` cursor, `[x]` checked. Color only reinforces.
 - **Flat and square.** No shadows, gradients, rounded corners (`radius-0` everywhere), blur, glow, transparency or icons. Surfaces are flat fills separated by `stroke-1` lines in `line`.
 - **Still.** Nothing moves except the text cursor blink (`cursor-blink-ms`). No easing, transitions, fades or spinners. State changes are instant.
 - **Accent is rare.** Keep `accent` under 5% of the pixels on a screen.
@@ -25,7 +25,7 @@ One dark theme, a warm graphite with a red accent. There is no light theme.
 
 - **Surfaces, darkest to lightest:** `desk` (behind every window) → `code_bg` (code, console, command line, inputs) → `editor` (content pane) → `chrome` (menu bar, side panels, status line, popups) → `raised` (hover, buttons, inline code, zebra rows, callouts) → `bar` (title bars, table headers, tab strip) → `line` (borders, separators, selected row).
 - **Text:** body and titles are always `text`. Use `muted` only for short labels (dates, counts, hints, disabled), never for paragraphs. Never dim text to soften it.
-- **Accent:** `accent` marks the active item, heading markers, the `]` prompt, the cursor, INSERT mode and the words `error:` / `warning:`. Never use it as the fill of a panel, a button or a block of text; the block cursor cell is the one exception.
+- **Accent:** `accent` marks the active item, heading markers, the `λ` prompt, the cursor, INSERT mode and the words `error:` / `warning:`. Never use it as the fill of a panel, a button or a block of text; the block cursor cell is the one exception.
 - **Links and folders** use `link` and an underline on hover, so they don't depend on hue alone next to `accent`.
 - **Syntax** (`code_kw`, `code_ty`, `code_fn`, `code_str`, `code_num`, `code_cm`) appears only on `code_bg`, `editor` or `chrome`. Color only, never bold or italic.
 - **Semantic roles reuse tokens:** error and warning = `accent` plus the word; note = `muted` border, `text` label, the word `note:`; success = `code_str` plus a word such as `ok` (no check mark); text selection = `line` behind `text`; focus = `accent` outline.
@@ -68,11 +68,11 @@ Only the cursor blinks: a `cursor-blink-ms` (1.06 s) cycle, half on, half off, h
 
 ## Iconography
 
-There are no icons and no icon fonts. Use characters: `▾` / `▸` to expand, `>` active, `[+]` dirty, `[x]` / `[ ]` checkbox, `(*)` / `( )` radio, `◂` / `▸` number steppers, `~` past the end of a buffer, `]` prompt, `_` cursor, `x` to close a panel that really closes. Decorative characters (`#` markers, `]`, `~`, the cursor) are hidden from screen readers.
+There are no icons and no icon fonts. Use characters: `▾` / `▸` to expand, `>` active, `[+]` dirty, `[x]` / `[ ]` checkbox, `(*)` / `( )` radio, `◂` / `▸` number steppers, `~` past the end of a buffer, `λ` prompt, `_` cursor, `x` to close a panel that really closes. Decorative characters (`#` markers, `λ`, `~`, the cursor) are hidden from screen readers.
 
 ## Layout of a window
 
-Menu bar on `chrome` (app name in bold `text` followed by `_` in `accent`) → tab strip on `bar` → content (`editor` for reading, `code_bg` for editing or console) with a side panel on `chrome` → status line on `chrome` in `small` `muted`, mode name first, at least 9 cells wide → command line on `code_bg` starting with the `]` prompt. Below about 900px the side panel moves under the content.
+Menu bar on `chrome` (app name in bold `text` followed by `_` in `accent`) → tab strip on `bar` → content (`editor` for reading, `code_bg` for editing or console) with a side panel on `chrome` → status line on `chrome` in `small` `muted`, mode name first, at least 9 cells wide → command line on `code_bg` starting with the `λ` prompt. Below about 900px the side panel moves under the content.
 
 ## Input
 
