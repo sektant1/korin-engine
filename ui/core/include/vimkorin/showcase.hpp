@@ -2,7 +2,7 @@
 // ShowDemoWindow(). The live counterpart of docs/design-guide/editor-demo/Components.dc.html.
 // Hosts draw it into any rect; the `showcase` app is a thin window around it.
 //
-//   # components                           frame_time UI · 2 of 15 implemented
+//   # components                           frame_time UI · 3 of 15 implemented
 //
 //   ## Layout
 //

@@ -33,6 +33,8 @@ vimkorin_module(core SOURCES
     src/command_line.cpp
     src/console.cpp
     src/showcase.cpp
+    src/tree_view.cpp
+    src/file_tree.cpp
     src/text_view.cpp
     ${font_incs}
 )

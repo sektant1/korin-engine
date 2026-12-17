@@ -3,6 +3,7 @@
 #include "vimkorin/console.hpp"
 #include "vimkorin/draw_list.hpp"
 #include "vimkorin/status_line.hpp"
+#include "vimkorin/tree_view.hpp"
 
 #include <algorithm>
 #include <array>
@@ -88,6 +89,41 @@ void draw_console_sample(Canvas& c, Rect r) {
     draw_console(c, layout_console(log, input, win, th, c.metrics()));
 }
 
+// --- TreeView: the design system preview, focused, on a chrome side panel ------------
+
+TreeView tree_sample() {
+    TreeView t;
+    t.items = {
+        {"scenes/", 0, true, true},         {"level_01.scene", 1},
+        {"menu.scene", 1},                  {"scripts/", 0, true, true},
+        {"player.lua", 1, false, false, "", true},
+        {"camera.lua", 1},                  {"shaders/", 0, true, false, "6"},
+        {"grid_overlay.frag", 1},           {"textures/", 0, true, false, "14"},
+        {"props", 0, true, false, "24"},    {"project.lua", 0},
+    };
+    t.active = 1;
+    t.cursor = 5;
+    t.focused = true;
+    return t;
+}
+
+constexpr int kTreeSampleRows = 10;   // visible items of tree_sample()
+constexpr int kTreeSampleCols = 36;   // the preview's 360 px side panel
+
+int tree_rows(const Theme& th, const CellMetrics& m) {
+    return kTreeSampleRows + rows_for(2 * m.px(th.spacing.s3), m);
+}
+
+void draw_tree(Canvas& c, Rect r) {
+    const CellMetrics& m = c.metrics();
+    const int pad = m.px(c.theme().spacing.s3);
+    const Rect panel{r.x, r.y, std::min(r.w, kTreeSampleCols * m.cell_w()), r.h};
+    c.fill(panel, Token::chrome);
+    const Rect inner{panel.x + pad, panel.y + pad, std::max(0, panel.w - 2 * pad),
+                     kTreeSampleRows * m.cell_h()};
+    draw_tree_view(c, layout_tree_view(tree_sample(), inner, c.theme(), m));
+}
+
 // --- Catalog ---------------------------------------------------------------------------
 
 using G = ShowcaseGroup;
@@ -107,7 +143,8 @@ constexpr ShowcaseEntry kCatalog[] = {
      "The Quake-style prompt line under the status line, and the console log that grows from it.",
      command_rows, draw_command},
     {"TreeView", G::navigation,
-     "A file or scene tree laid out in three columns: marker, name, meta."},
+     "A file or scene tree laid out in three columns: marker, name, meta.", tree_rows,
+     draw_tree},
     {"PopupMenu", G::navigation,
      "Completion lists, dropdowns and context menus: a chrome box with a stroke-1 line border "
      "and no shadow."},

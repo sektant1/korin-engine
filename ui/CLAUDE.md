@@ -18,7 +18,8 @@ and the guide disagree on visuals, the guide wins.
   (`vimkorin::sdl3`). An optional **app helper** (`vimkorin::app`) creates a window +
   swapchain for standalone tools and the sandbox.
 - **Real Neovim is embedded** (`nvim --embed`, msgpack-RPC) only for text panels
-  (code, shaders, config, notes) and the file explorer (oil.nvim running inside it).
+  (code, shaders, config, notes). The file explorer is vim-korin's own
+  (`vimkorin::FileTree` on the TreeView widget), not oil.nvim (user decision, 2026-12-17).
   vim-korin draws Neovim's grid with its own cell renderer.
 - We do **not** reimplement vim text editing, and we do **not** host the library
   inside a Neovim distro.
@@ -30,7 +31,8 @@ and the guide disagree on visuals, the guide wins.
    - Scene / hierarchy: tree, `j`/`k`, `>` marks the active item.
    - Inspector: Dear ImGui, confined to the rect it is given. ImGui never owns layout.
    - Console (`~`): `λ` prompt, runs registered commands.
-   - Text and file explorer: backed by the embedded Neovim.
+   - Text: backed by the embedded Neovim.
+   - File explorer: `FileTree` (folders read on open) drawn by the TreeView widget.
 2. **Layout tree**: binary splits like nvim windows. `Ctrl+h/j/k/l` moves focus by
    screen geometry; `Ctrl-w <>+-` and border drag resize. Layouts serialize to a file.
 3. **Modal input + command registry**: one global state machine
@@ -89,7 +91,7 @@ left-aligned monospace text >= 14 px.
 1. Cell renderer, theme struct, split tree, `Ctrl+hjkl`, status line
 2. Modal input, keymap trie, `:` commands, `~` console
 3. Game view, hierarchy and inspector buffers
-4. Embedded Neovim text panel, then oil.nvim explorer, then open-asset RPC
+4. Embedded Neovim text panel, then the FileTree explorer, then open-asset RPC
 5. Layouts saved to file, drag-resize, fuzzy asset picker
 
 ## Decided stack

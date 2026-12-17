@@ -45,10 +45,10 @@ TEST_CASE("header counts implemented components from the catalog") {
     int n = 0;
     for (const auto& e : showcase_catalog()) n += e.implemented() ? 1 : 0;
     CHECK(showcase_implemented_count() == n);
-    CHECK(n == 2);  // StatusLine, CommandLine (the console is its log)
+    CHECK(n == 3);  // StatusLine, CommandLine (the console is its log), TreeView
     const auto m = metrics(1);
     const auto L = layout_showcase({}, tall(m), Theme{}, m);
-    CHECK(has_row(L, "frame_time UI · 2 of 15 implemented"));
+    CHECK(has_row(L, "frame_time UI · 3 of 15 implemented"));
     REQUIRE(!L.rows.empty());
     CHECK(L.rows[0].runs.at(0).text == "#");
     CHECK(L.rows[0].runs.at(0).color == Token::accent);
@@ -57,7 +57,7 @@ TEST_CASE("header counts implemented components from the catalog") {
 TEST_CASE("placeholders say not implemented, implemented components get a sample") {
     const auto m = metrics(1);
     const auto L = layout_showcase({}, tall(m), Theme{}, m);
-    CHECK(L.samples.size() == 3);  // status, command line, console
+    CHECK(L.samples.size() == 4);  // status, command line, console, tree
     int placeholders = 0;
     for (const auto& r : L.rows)
         for (const auto& run : r.runs)
@@ -65,7 +65,7 @@ TEST_CASE("placeholders say not implemented, implemented components get a sample
                 ++placeholders;
                 CHECK(run.color == Token::muted);
             }
-    CHECK(placeholders == 13);
+    CHECK(placeholders == 12);
     CHECK(has_row(L, "## Layout") == false);  // marker and name are separate runs
     CHECK(has_row(L, "##|Layout"));
     CHECK(has_row(L, "##|Text"));
@@ -146,7 +146,7 @@ TEST_CASE("a sample is drawn only while all its rows are visible") {
     const Theme th;
     const Rect area{0, 0, 1440, 12 * m.cell_h()};
     const auto full = layout_showcase({}, tall(m), th, m);
-    REQUIRE(full.samples.size() == 3);
+    REQUIRE(full.samples.size() == 4);
     const int first_row = (full.samples[0].rect.y - 0) / m.cell_h();
     // Scroll so the first sample starts one row above the top: cut off, so not drawn.
     const auto L = layout_showcase({first_row + 1, false}, area, th, m);

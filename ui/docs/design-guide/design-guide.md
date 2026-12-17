@@ -340,7 +340,7 @@ Three columns per row: marker (2 cells), name, meta (right-aligned).
 - Meta sits right-aligned in 14 px `muted`: counts like `24` (no parentheses), a
   scene name, or `[+]` in `accent` for unsaved. Long names end in an ellipsis;
   meta never wraps.
-- This is also how the embedded oil.nvim explorer is highlighted.
+- The file explorer (`vimkorin::FileTree`) is drawn with this widget.
 
 ### 6.4 Lists and popup menus (completion, dropdowns, context menus)
 

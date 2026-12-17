@@ -108,6 +108,12 @@ struct ConsoleStyle {
     int min_rows = 3;           // log rows + the prompt row, at least
 };
 
+// Tree view (design system TreeView), in grid cells.
+struct TreeStyle {
+    int marker_cells = 2;  // marker column: `▾` `▸` `>` or blank
+    int indent_cells = 2;  // per nesting level; the guide line sits in its first cell
+};
+
 struct Theme {
     Palette      palette;
     Spacing      spacing;
@@ -116,6 +122,8 @@ struct Theme {
     LineWidths   lines;
     CursorTiming cursor;
     ConsoleStyle console;
+    TreeStyle    tree;
+    int          scrolloff = 4;  // rows kept between the cursor and a scrolling edge
     bool         reduce_motion = false;  // turns the blink off (guide 9)
 
     Rgb8 operator[](Token t) const { return color(palette, t); }
