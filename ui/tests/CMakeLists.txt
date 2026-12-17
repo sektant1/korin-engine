@@ -27,6 +27,17 @@ target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vim
 include(${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake)
 doctest_discover_tests(vimkorin_tests)
 
+if(TARGET vimkorin::neovim)
+    add_executable(vimkorin_neovim_tests main.cpp
+        ${PROJECT_SOURCE_DIR}/neovim/tests/test_rpc.cpp)
+    target_include_directories(vimkorin_neovim_tests PRIVATE ${PROJECT_SOURCE_DIR}/neovim/src)
+    target_include_directories(vimkorin_neovim_tests SYSTEM PRIVATE "${VIMKORIN_MSGPACK_INCLUDE}")
+    target_compile_definitions(vimkorin_neovim_tests PRIVATE MSGPACK_NO_BOOST
+        VIMKORIN_RPC_PEER="${PROJECT_SOURCE_DIR}/neovim/tests/rpc_peer.py")
+    target_link_libraries(vimkorin_neovim_tests PRIVATE vimkorin::neovim doctest::doctest vimkorin_warnings)
+    doctest_discover_tests(vimkorin_neovim_tests TEST_PREFIX "neovim: ")
+endif()
+
 # Lua runtime tests: a separate binary, so vimkorin_tests keeps linking only the core.
 if(TARGET vimkorin::lua)
     add_executable(vimkorin_lua_tests main.cpp ${PROJECT_SOURCE_DIR}/lua/tests/test_lua_runtime.cpp)
