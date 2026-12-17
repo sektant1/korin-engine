@@ -1,0 +1,212 @@
+#include <doctest/doctest.h>
+
+#include "vimkorin/key_notation.hpp"
+#include "vimkorin/lua/runtime.hpp"
+
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+
+using namespace vimkorin;
+
+namespace {
+struct Fixture {
+    CommandRegistry reg;
+    ModalInput in{reg};
+    std::vector<std::string> ran;
+
+    Fixture() {
+        reg.add("echo", [](const CommandArgs& a) { return CommandResult{true, std::string(a.args)}; },
+                {.min_abbrev = 2});
+        reg.add("BuildGame", [this](const CommandArgs& a) {
+            ran.push_back("BuildGame" + std::string(a.bang ? "!" : "") +
+                          (a.args.empty() ? "" : " " + std::string(a.args)));
+            return CommandResult{true, "ok build started"};
+        });
+        reg.add("DebugStart", [this](const CommandArgs&) {
+            ran.push_back("DebugStart");
+            return CommandResult{};
+        });
+    }
+    void type(std::string_view keys, std::int64_t now = 0) {
+        for (const auto& k : parse_keys(keys)) in.handle(k, now);
+    }
+};
+
+std::string temp_file(const std::string& name, const std::string& content) {
+    const auto p = std::filesystem::temp_directory_path() / name;
+    std::ofstream(p) << content;
+    return p.string();
+}
+}  // namespace
+
+TEST_CASE("keymap.set with a key string runs host commands") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    REQUIRE(rt.run(R"(
+        vk.g.mapleader = " "
+        vk.keymap.set("n", "<leader>b", ":BuildGame<CR>", { desc = "build" })
+    )").ok);
+    f.type(" b");
+    CHECK(f.ran == std::vector<std::string>{"BuildGame"});
+    CHECK(f.in.message().message == "ok build started");
+}
+
+TEST_CASE("keymap.set with a function gets called with the count") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    REQUIRE(rt.run(R"(
+        hits = {}
+        vk.keymap.set({ "n" }, "<C-b>", function(count) table.insert(hits, count) end)
+    )").ok);
+    f.type("<C-b>3<C-b>");
+    CHECK(rt.run("assert(#hits == 2 and hits[1] == 0 and hits[2] == 3)").ok);
+}
+
+TEST_CASE("keymap.set in insert and command modes; keymap.del removes") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    REQUIRE(rt.run(R"(
+        vk.keymap.set("i", "jk", "<Esc>")
+        vk.keymap.set("c", "<C-b>", "BuildGame")
+        vk.keymap.set("n", "x", ":BuildGame<CR>")
+        vk.keymap.del("n", "x")
+    )").ok);
+    f.type("ijk");
+    CHECK(f.in.mode() == Mode::normal);
+    f.type(":<C-b><CR>");
+    CHECK(f.ran == std::vector<std::string>{"BuildGame"});
+    f.type("x");
+    CHECK(f.ran.size() == 1);
+}
+
+TEST_CASE("keymap.set rejects unknown modes with a Lua error") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    const auto r = rt.run(R"(vk.keymap.set("q", "x", ":echo<CR>"))");
+    CHECK_FALSE(r.ok);
+    CHECK(r.message.find("unknown mode") != std::string::npos);
+}
+
+TEST_CASE("create_user_command: function gets args, fargs and bang") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    REQUIRE(rt.run(R"(
+        vk.api.create_user_command("Rebuild", function(opts)
+            last = opts
+            vk.cmd("BuildGame! " .. opts.args)
+            vk.cmd("DebugStart")
+        end, { desc = "build and debug", nargs = "*" })
+    )").ok);
+    const auto r = f.reg.run("Rebuild! release fast");
+    CHECK(r.ok);
+    CHECK(f.ran == std::vector<std::string>{"BuildGame! release fast", "DebugStart"});
+    CHECK(rt.run(R"(assert(last.bang == true and last.args == "release fast"
+                          and #last.fargs == 2 and last.fargs[2] == "fast"))").ok);
+    REQUIRE(f.reg.find("Rebuild"));
+    CHECK(f.reg.find("Rebuild")->help == "build and debug");
+}
+
+TEST_CASE("create_user_command: string command, nargs 0, name rules, delete") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    REQUIRE(rt.run(R"(vk.api.create_user_command("B", "BuildGame", { nargs = 0 }))").ok);
+    CHECK(f.reg.run("B").ok);
+    CHECK(f.ran.size() == 1);
+    const auto bad = f.reg.run("B extra");
+    CHECK_FALSE(bad.ok);
+    CHECK(bad.message == "E488: Trailing characters: extra");
+
+    const auto r = rt.run(R"(vk.api.create_user_command("lower", "BuildGame", {}))");
+    CHECK_FALSE(r.ok);
+    CHECK(r.message.find("uppercase") != std::string::npos);
+
+    REQUIRE(rt.run(R"(vk.api.del_user_command("B"))").ok);
+    CHECK_FALSE(f.reg.run("B").ok);
+}
+
+TEST_CASE("errors in Lua commands and maps become command results, not crashes") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    REQUIRE(rt.run(R"(
+        vk.api.create_user_command("Boom", function() error("kaboom") end, {})
+        vk.keymap.set("n", "z", function() error("map failed") end)
+    )").ok);
+    const auto r = f.reg.run("Boom");
+    CHECK_FALSE(r.ok);
+    CHECK(r.message.find("kaboom") != std::string::npos);
+    f.type("z");
+    CHECK_FALSE(f.in.message().ok);
+    CHECK(f.in.message().message.find("map failed") != std::string::npos);
+}
+
+TEST_CASE("vk.cmd raises on failure; vk.notify and print reach the user") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    auto r = rt.run(R"(vk.cmd("Nope"))");
+    CHECK_FALSE(r.ok);
+    CHECK(r.message.find("E492") != std::string::npos);
+
+    REQUIRE(rt.run(R"(vk.notify("saved"))").ok);
+    CHECK(f.in.message().message == "saved");
+    REQUIRE(rt.run(R"(vk.notify("disk full", "error"))").ok);
+    CHECK_FALSE(f.in.message().ok);
+
+    REQUIRE(rt.run(R"(print("a", 1, true))").ok);
+    REQUIRE_FALSE(f.in.console_log().empty());
+    CHECK(f.in.console_log().back().text == "a\t1\ttrue");
+}
+
+TEST_CASE("vk.o.timeoutlen reads and writes the input option") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    REQUIRE(rt.run("vk.o.timeoutlen = 300").ok);
+    CHECK(f.in.options().timeout_ms == 300);
+    CHECK(rt.run("assert(vk.o.timeoutlen == 300)").ok);
+}
+
+TEST_CASE(":lua and :source run through the command registry") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    CHECK(f.reg.run("lua vk.cmd('BuildGame')").ok);
+    CHECK(f.ran.size() == 1);
+    const auto r = f.reg.run("lua =1 + 2");
+    CHECK(r.ok);
+    CHECK(f.in.console_log().back().text == "3");
+
+    const auto path = temp_file("vimkorin_source_test.lua", "vk.cmd('DebugStart')\n");
+    CHECK(f.reg.run("so " + path).ok);
+    CHECK(f.ran.back() == "DebugStart");
+    CHECK_FALSE(f.reg.run("source /no/such/file.lua").ok);
+}
+
+TEST_CASE("load_config: missing file is fine, syntax errors are reported") {
+    Fixture f;
+    lua::Runtime rt(f.in);
+    CHECK(rt.load_config("/no/such/init.lua").ok);
+    const auto path = temp_file("vimkorin_bad_init.lua", "vk.keymap.set(\n");
+    const auto r = rt.load_config(path);
+    CHECK_FALSE(r.ok);
+    CHECK(r.message.find("vimkorin_bad_init.lua") != std::string::npos);
+}
+
+TEST_CASE("destroying the runtime removes its maps and commands") {
+    Fixture f;
+    {
+        lua::Runtime rt(f.in);
+        REQUIRE(rt.run(R"(
+            vk.keymap.set("n", "z", function() end)
+            vk.keymap.set("n", "y", ":BuildGame<CR>")
+            vk.api.create_user_command("Mine", function() end, {})
+        )").ok);
+    }
+    CHECK(f.in.keymap(Mode::normal)->empty());
+    CHECK(f.reg.find("Mine") == nullptr);
+    CHECK(f.reg.find("lua") == nullptr);
+    CHECK(f.reg.find("BuildGame") != nullptr);
+    f.type("z");  // must not touch a closed Lua state
+}
+
+TEST_CASE("default_config_path follows XDG") {
+    CHECK(lua::default_config_path("engine").ends_with("/engine/init.lua"));
+}

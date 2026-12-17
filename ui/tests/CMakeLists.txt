@@ -25,3 +25,10 @@ target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vim
 
 include(${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake)
 doctest_discover_tests(vimkorin_tests)
+
+# Lua runtime tests: a separate binary, so vimkorin_tests keeps linking only the core.
+if(TARGET vimkorin::lua)
+    add_executable(vimkorin_lua_tests main.cpp ${PROJECT_SOURCE_DIR}/lua/tests/test_lua_runtime.cpp)
+    target_link_libraries(vimkorin_lua_tests PRIVATE vimkorin::lua doctest::doctest vimkorin_warnings)
+    doctest_discover_tests(vimkorin_lua_tests TEST_PREFIX "lua: ")
+endif()
