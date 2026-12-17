@@ -2,7 +2,7 @@
 
 A vim-modal, text-grid editor UI library for game engines: split windows, modal keys,
 `:` commands and a Quake-style console, in the frame_time look
-(`docs/design-guide.md`). It is consumed like Dear ImGui: your engine owns the window,
+(`docs/design-guide/design-guide.md`). It is consumed like Dear ImGui: your engine owns the window,
 the GPU device and the swapchain; vim-korin builds draw data and optional backends
 render it.
 

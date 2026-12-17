@@ -1,4 +1,4 @@
-// Status line (design guide 5, 6.10; values from the docs/ visual reference):
+// Status line (design guide 5, 6.10; values from the visual reference in docs/design-guide/):
 //
 //   NORMAL    │ scripts/player.lua [+]               │ lua │ 6:5 │ 54% │ 16.6 ms
 //

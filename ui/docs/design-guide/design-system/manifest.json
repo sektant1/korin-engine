@@ -1,0 +1,103 @@
+{
+  "manifestVersion": 3,
+  "name": "frame_time UI",
+  "namespace": "FrameTimeUI",
+  "files": [
+    "components/Button/README.md",
+    "components/CodeBlock/README.md",
+    "components/CommandLine/README.md",
+    "components/Diagnostic/README.md",
+    "components/MenuBar/README.md",
+    "components/Panel/README.md",
+    "components/PopupMenu/README.md",
+    "components/Progress/README.md",
+    "components/Slider/README.md",
+    "components/StatusLine/README.md",
+    "components/TabStrip/README.md",
+    "components/Table/README.md",
+    "components/TextInput/README.md",
+    "components/Toggle/README.md",
+    "components/TreeView/README.md",
+    "components/bundle.css",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Controls",
+      "summary": "A square button on raised with a stroke-1 line border and a text label."
+    },
+    {
+      "name": "CodeBlock",
+      "group": "Text",
+      "summary": "Code on code_bg with a language tab, a relative-number gutter, syntax colors and the text cursor."
+    },
+    {
+      "name": "CommandLine",
+      "group": "Layout",
+      "summary": "The Quake-style prompt line under the status line, and the console log that grows from it."
+    },
+    {
+      "name": "Diagnostic",
+      "group": "Feedback",
+      "summary": "Compiler-style messages and callout boxes: lowercase, kind first, never color alone."
+    },
+    {
+      "name": "MenuBar",
+      "group": "Layout",
+      "summary": "The top bar of a window: app name, top-level items and a muted tagline on chrome."
+    },
+    {
+      "name": "Panel",
+      "group": "Layout",
+      "summary": "A section of a side panel or a box inside content: a title bar on bar over a chrome body."
+    },
+    {
+      "name": "PopupMenu",
+      "group": "Navigation",
+      "summary": "Completion lists, dropdowns and context menus: a chrome box with a stroke-1 line border and no shadow."
+    },
+    {
+      "name": "Progress",
+      "group": "Feedback",
+      "summary": "A row of segments with a 4 px gap: done ones filled muted, the current one accent, the rest hollow with a stroke-1 muted border."
+    },
+    {
+      "name": "Slider",
+      "group": "Controls",
+      "summary": "Value controls drawn as text: a bracket slider [======|-----] 0.55 and a stepper number field ◂ 60 ▸."
+    },
+    {
+      "name": "StatusLine",
+      "group": "Layout",
+      "summary": "The line under the content: mode, file, type, position and other short facts in small muted on chrome."
+    },
+    {
+      "name": "TabStrip",
+      "group": "Layout",
+      "summary": "A row of buffer tabs on bar; the active tab joins the content below it."
+    },
+    {
+      "name": "Table",
+      "group": "Text",
+      "summary": "A data table with a stroke-1 line border on every cell."
+    },
+    {
+      "name": "TextInput",
+      "group": "Controls",
+      "summary": "A one-line text field on code_bg with a stroke-1 line border and a bar cursor."
+    },
+    {
+      "name": "Toggle",
+      "group": "Controls",
+      "summary": "Checkboxes and radios drawn as text: [x] / [ ] and (*) / ( )."
+    },
+    {
+      "name": "TreeView",
+      "group": "Navigation",
+      "summary": "A file or scene tree: folders in link with a trailing /, the active item marked >."
+    }
+  ],
+  "assetGroups": []
+}

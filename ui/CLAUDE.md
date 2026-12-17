@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository.
 
 **vim-korin**: a C++20 editor UI library for game engines that works like Neovim: a monospace cell grid,
 split windows, modal keys, `:` commands and a Quake-style `~` console. The look
-follows the **frame_time design guide** (`docs/design-guide.md`). When this file
+follows the **frame_time design guide** (`docs/design-guide/design-guide.md`). When this file
 and the guide disagree on visuals, the guide wins.
 
 ## Core decision (do not re-litigate)
