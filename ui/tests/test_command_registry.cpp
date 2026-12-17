@@ -2,6 +2,22 @@
 
 #include "vimkorin/command_registry.hpp"
 
+TEST_CASE("unknown commands delegate without hiding registered command errors") {
+    vimkorin::CommandRegistry registry;
+    std::string delegated;
+    registry.set_fallback([&](std::string_view line) {
+        delegated = line;
+        return vimkorin::CommandResult{true, "backend"};
+    });
+    registry.add("write", [](const vimkorin::CommandArgs&) {
+        return vimkorin::CommandResult{false, "disk full"};
+    }, {.min_abbrev = 1});
+    CHECK(registry.run(":w").message == "disk full");
+    CHECK(delegated.empty());
+    CHECK(registry.run(" %s/old/new/g").ok);
+    CHECK(delegated == "%s/old/new/g");
+}
+
 using namespace vimkorin;
 
 namespace {

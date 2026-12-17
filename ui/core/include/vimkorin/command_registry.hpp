@@ -57,10 +57,12 @@ public:
     // '!', then arguments. An empty line is a no-op. Unknown names fail with
     // "E492: Not an editor command: <line>".
     CommandResult run(std::string_view line) const;
+    void set_fallback(std::function<CommandResult(std::string_view)> fn) { fallback_ = std::move(fn); }
 
     std::vector<const CommandInfo*> list() const;  // sorted by name
 
 private:
+    std::function<CommandResult(std::string_view)> fallback_;
     std::map<std::string, CommandInfo, std::less<>> commands_;
 };
 

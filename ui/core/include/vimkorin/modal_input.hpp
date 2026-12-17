@@ -16,6 +16,7 @@
 #include "vimkorin/keymap.hpp"
 #include "vimkorin/line_editor.hpp"
 #include "vimkorin/mode.hpp"
+#include "vimkorin/text_buffer.hpp"
 
 #include <cstdint>
 #include <deque>
@@ -42,6 +43,9 @@ public:
 
     void handle(const KeyEvent& ev, std::int64_t now_ms);
     void tick(std::int64_t now_ms);           // resolves key sequences that timed out
+    void set_text_buffer(TextBuffer*);
+    void sync_text_mode(Mode);
+    bool host_command_active() const { return host_command_; }
     std::int64_t next_deadline() const;       // when tick() has work; -1 if none
 
     Mode mode() const { return mode_; }
@@ -84,6 +88,8 @@ private:
     CommandRegistry& registry_;
     InputOptions options_;
     Mode mode_ = Mode::normal;
+    TextBuffer* text_ = nullptr;
+    bool host_command_ = false;
     LineEditor cmdline_;
     CommandResult message_;
     Keymap normal_, insert_, command_;

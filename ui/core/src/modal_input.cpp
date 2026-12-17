@@ -27,6 +27,17 @@ void ModalInput::set_mode(Mode m) {
     seq_.reset();
 }
 
+void ModalInput::set_text_buffer(TextBuffer* text) {
+    if (text_ == text) return;
+    seq_.reset();
+    text_ = text;
+    if (text_) sync_text_mode(text_->state().mode);
+}
+
+void ModalInput::sync_text_mode(Mode mode) {
+    if (!host_command_ && !console_open_ && mode_ != mode) set_mode(mode);
+}
+
 void ModalInput::set_console_open(bool open) {
     console_open_ = open;
     seq_.reset();
@@ -34,6 +45,7 @@ void ModalInput::set_console_open(bool open) {
 }
 
 void ModalInput::handle(const KeyEvent& ev, std::int64_t now_ms) {
+    if (text_) sync_text_mode(text_->state().mode);
     if (console_open_) {
         handle_console(ev);
         return;
@@ -43,7 +55,8 @@ void ModalInput::handle(const KeyEvent& ev, std::int64_t now_ms) {
         handle_unmapped(ev);
         return;
     }
-    dispatch(seq_.feed(*map, ev, now_ms, mode_ == Mode::normal));
+    dispatch(seq_.feed(*map, ev, now_ms,
+                      mode_ == Mode::normal && (!text_ || !text_->state().pending)));
 }
 
 void ModalInput::tick(std::int64_t now_ms) {
@@ -57,12 +70,17 @@ void ModalInput::dispatch(const std::vector<KeyFeed>& feeds) {
         switch (f.kind) {
             case KeyFeed::Kind::matched: run_action(f.action, f.count); break;
             case KeyFeed::Kind::unmapped:
+                if (text_ && f.count > 0)
+                    for (char digit : std::to_string(f.count))
+                        handle_unmapped({static_cast<char32_t>(digit)});
                 for (const auto& k : f.keys) {
                     if (console_open_) handle_console(k);
                     else handle_unmapped(k);
                 }
                 break;
-            case KeyFeed::Kind::cancelled: break;
+            case KeyFeed::Kind::cancelled:
+                if (text_) handle_unmapped({key::escape});
+                break;
         }
     }
 }
@@ -81,11 +99,28 @@ void ModalInput::run_action(const KeyAction& action, int count) {
 }
 
 void ModalInput::handle_unmapped(const KeyEvent& ev) {
+    if (text_ && !host_command_) {
+        sync_text_mode(text_->state().mode);
+        if (mode_ == Mode::normal && !text_->state().pending && ev == KeyEvent{U':'}) {
+            cmdline_.clear();
+            host_command_ = true;
+            set_mode(Mode::command);
+        } else if (mode_ == Mode::normal && !text_->state().pending && is_console_toggle(ev)) {
+            set_console_open(true);
+        } else {
+            const auto result = text_->key(ev);
+            if (!result.ok || !result.message.empty()) message_ = result;
+            else message_ = {};
+            sync_text_mode(text_->state().mode);
+        }
+        return;
+    }
     switch (mode_) {
         case Mode::normal:
             if (ev.mods != mod_none) return;
             if (ev.key == U':') {
                 cmdline_.clear();
+                host_command_ = true;
                 set_mode(Mode::command);
             } else if (ev.key == U'i') {
                 message_ = {};
@@ -103,11 +138,13 @@ void ModalInput::handle_unmapped(const KeyEvent& ev) {
             if (ev == KeyEvent{key::enter}) {
                 const std::string line = cmdline_.text();
                 cmdline_.commit();
+                host_command_ = false;
                 set_mode(Mode::normal);
                 execute(line);
             } else if (ev == KeyEvent{key::escape} ||
                        (ev == KeyEvent{key::backspace} && cmdline_.empty())) {
                 cmdline_.clear();
+                host_command_ = false;
                 set_mode(Mode::normal);
             } else {
                 cmdline_.handle(ev);

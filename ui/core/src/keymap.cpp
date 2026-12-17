@@ -77,7 +77,7 @@ std::vector<KeyFeed> KeySequencer::resolve(const Keymap& map, bool final) {
         }
         if (n == 0) {
             n = 1;
-            out.push_back({KeyFeed::Kind::unmapped, {}, 0, {keys_.front()}});
+            out.push_back({KeyFeed::Kind::unmapped, {}, count_, {keys_.front()}});
         }
         count_ = 0;
         keys_.erase(keys_.begin(), keys_.begin() + static_cast<std::ptrdiff_t>(n));

@@ -86,7 +86,10 @@ CommandResult CommandRegistry::run(std::string_view line) const {
     // A name must end at a space, a bang or the end of the line ("vsplitx" is unknown).
     const CommandInfo* cmd = nullptr;
     if (rest.empty() || is_space(rest.front()) || args.bang) cmd = find(name);
-    if (!cmd) return {false, "E492: Not an editor command: " + std::string(s)};
+    if (!cmd) {
+        if (fallback_) return fallback_(s);
+        return {false, "E492: Not an editor command: " + std::string(s)};
+    }
     args.args = trim(rest);
     // A copy: the command may remove or replace itself while it runs.
     const CommandFn fn = cmd->fn;

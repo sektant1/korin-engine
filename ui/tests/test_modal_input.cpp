@@ -2,6 +2,7 @@
 
 #include "vimkorin/key_notation.hpp"
 #include "vimkorin/modal_input.hpp"
+#include "vimkorin/text_buffer.hpp"
 
 using namespace vimkorin;
 
@@ -25,6 +26,75 @@ struct Fixture {
     }
 };
 }  // namespace
+
+namespace {
+struct RecordingText : TextBuffer {
+    TextState value;
+    std::vector<KeyEvent> received;
+    const TextState& state() const override { return value; }
+    CommandResult key(const KeyEvent& ev) override {
+        received.push_back(ev);
+        if (ev.key == U'i') value.mode = Mode::insert;
+        if (ev.key == U'v') value.mode = Mode::visual;
+        if (ev.key == U'd') value.pending = true;
+        if (ev.key == U'w') value.pending = false;
+        if (ev.key == key::escape) { value.mode = Mode::normal; value.pending = false; }
+        return {};
+    }
+    CommandResult resize(int, int) override { return {}; }
+    CommandResult edit(std::string_view, bool) override { return {}; }
+    CommandResult write(std::string_view, bool) override { return {}; }
+    CommandResult command(std::string_view) override { return {}; }
+};
+}
+
+TEST_CASE("text routing: counts operators and literal insert console keys survive") {
+    Fixture f;
+    RecordingText text;
+    f.in.set_text_buffer(&text);
+    f.type("3jd2w0i~`<Esc>vll<Esc>");
+    CHECK(keys_notation(text.received) == "3jd2w0i~`<Esc>vll<Esc>");
+    CHECK_FALSE(f.in.console_open());
+    CHECK(f.in.mode() == Mode::normal);
+    text.received.clear();
+    f.type("~echo hi<CR><Esc>");
+    CHECK(text.received.empty());
+}
+
+TEST_CASE("text routing: host mapping counts and insert escape mapping stay local") {
+    Fixture f;
+    RecordingText text;
+    f.in.set_text_buffer(&text);
+    int count = 0;
+    f.in.map(Mode::normal, "<C-w>l", [&](int n) { count = n; return CommandResult{}; });
+    f.in.map(Mode::insert, "jk", "<Esc>");
+    f.type("3<C-w>lijk");
+    CHECK(count == 3);
+    CHECK(keys_notation(text.received) == "i<Esc>");
+    CHECK(f.in.mode() == Mode::normal);
+}
+
+TEST_CASE("text routing: pending operator owns console characters and Escape cancels") {
+    Fixture f;
+    RecordingText text;
+    f.in.set_text_buffer(&text);
+    f.type("d~<Esc>3<Esc>");
+    CHECK(keys_notation(text.received) == "d~<Esc><Esc>");
+    CHECK_FALSE(f.in.console_open());
+}
+
+TEST_CASE("text routing: host commands and backend command mode are distinct") {
+    Fixture f;
+    RecordingText text;
+    f.in.set_text_buffer(&text);
+    f.type(":echo local<CR>");
+    CHECK(f.in.message().message == "local");
+    CHECK(text.received.empty());
+    text.value.mode = Mode::command;
+    f.in.sync_text_mode(Mode::command);
+    f.type("search<CR>");
+    CHECK(keys_notation(text.received) == "search<CR>");
+}
 
 TEST_CASE("':' enters Command mode; <CR> runs the line and shows the result") {
     Fixture f;
