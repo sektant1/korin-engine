@@ -30,6 +30,7 @@ using CommandFn = std::function<CommandResult(const CommandArgs&)>;
 struct CommandOptions {
     int min_abbrev = 0;  // built-ins only; 0 = full name only
     std::string help;    // one line, for :help
+    const void* owner = nullptr;  // who added it (e.g. a script runtime), for cleanup
 };
 
 struct CommandInfo {
@@ -37,6 +38,7 @@ struct CommandInfo {
     int min_abbrev = 0;
     std::string help;
     CommandFn fn;
+    const void* owner = nullptr;
 };
 
 class CommandRegistry {
@@ -45,6 +47,8 @@ public:
     // min_abbrev is larger than the name.
     bool add(std::string name, CommandFn fn, CommandOptions opts = {});
     bool remove(std::string_view name);
+    // Removes every command added with this owner; returns how many.
+    int remove_owned_by(const void* owner);
 
     // Resolves a typed name (full or abbreviated). Null if unknown.
     const CommandInfo* find(std::string_view typed) const;

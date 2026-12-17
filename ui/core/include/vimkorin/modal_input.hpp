@@ -65,7 +65,10 @@ public:
     void map(Mode mode, std::string_view lhs, std::string_view rhs_keys, std::string desc = {});
     void map(Mode mode, std::string_view lhs, std::function<CommandResult(int)> fn,
              std::string desc = {});
+    void map(Mode mode, std::string_view lhs, KeyAction action);
     bool unmap(Mode mode, std::string_view lhs);
+    // Removes every mapping added with this owner, in every mode.
+    void unmap_owned_by(const void* owner);
     Keymap* keymap(Mode mode);
 
     InputOptions& options() { return options_; }

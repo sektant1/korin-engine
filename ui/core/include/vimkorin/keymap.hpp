@@ -24,6 +24,7 @@ struct KeyAction {
     std::vector<KeyEvent> keys;
     std::function<CommandResult(int count)> fn;
     std::string desc;
+    const void* owner = nullptr;  // who added it (e.g. a script runtime), for cleanup
 };
 
 struct KeyOrder {

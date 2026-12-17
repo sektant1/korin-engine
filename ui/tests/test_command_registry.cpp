@@ -125,3 +125,15 @@ TEST_CASE("a command may run other commands, and failures carry their message") 
     CHECK_FALSE(res.ok);
     CHECK(res.message == "nope");
 }
+
+TEST_CASE("a command may remove itself while it runs") {
+    CommandRegistry r;
+    std::string big(1000, 'x');  // captured state that would dangle without a copy
+    r.add("Once", [&r, big](const CommandArgs&) {
+        r.remove("Once");
+        return CommandResult{true, big.substr(0, 3)};
+    });
+    const auto res = r.run("Once");
+    CHECK(res.message == "xxx");
+    CHECK_FALSE(r.run("Once").ok);
+}

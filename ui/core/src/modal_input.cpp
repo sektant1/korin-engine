@@ -164,6 +164,20 @@ void ModalInput::map(Mode mode, std::string_view lhs, std::function<CommandResul
     }
 }
 
+void ModalInput::map(Mode mode, std::string_view lhs, KeyAction action) {
+    if (Keymap* m = keymap(mode)) m->set(parse_keys(lhs, options_.leader), std::move(action));
+}
+
+void ModalInput::unmap_owned_by(const void* owner) {
+    if (!owner) return;
+    for (Keymap* m : {&normal_, &insert_, &command_}) {
+        std::vector<std::vector<KeyEvent>> doomed;
+        for (const auto& [lhs, action] : m->all())
+            if (action.owner == owner) doomed.push_back(lhs);
+        for (const auto& lhs : doomed) m->del(lhs);
+    }
+}
+
 bool ModalInput::unmap(Mode mode, std::string_view lhs) {
     Keymap* m = keymap(mode);
     return m && m->del(parse_keys(lhs, options_.leader));

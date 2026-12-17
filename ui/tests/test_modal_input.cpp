@@ -183,3 +183,24 @@ TEST_CASE("execute and echo set the command line message") {
     CHECK_FALSE(f.in.message().ok);
     CHECK(f.in.message().message == "E3: custom");
 }
+
+TEST_CASE("owned mappings and commands can be removed together") {
+    CommandRegistry reg;
+    ModalInput in(reg);
+    int tag = 0;
+    KeyAction a;
+    a.fn = [](int) { return CommandResult{}; };
+    a.owner = &tag;
+    in.map(Mode::normal, "x", a);
+    in.map(Mode::insert, "<C-x>", a);
+    in.map(Mode::normal, "y", ":echo<CR>");
+    reg.add("Mine", [](const CommandArgs&) { return CommandResult{}; }, {.owner = &tag});
+    reg.add("Theirs", [](const CommandArgs&) { return CommandResult{}; });
+    in.unmap_owned_by(&tag);
+    CHECK(reg.remove_owned_by(&tag) == 1);
+    CHECK(in.keymap(Mode::normal)->find(parse_keys("x")) == nullptr);
+    CHECK(in.keymap(Mode::insert)->empty());
+    CHECK(in.keymap(Mode::normal)->find(parse_keys("y")) != nullptr);
+    CHECK(reg.find("Theirs") != nullptr);
+    CHECK(reg.find("Mine") == nullptr);
+}

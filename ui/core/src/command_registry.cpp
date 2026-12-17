@@ -32,7 +32,7 @@ bool CommandRegistry::add(std::string name, CommandFn fn, CommandOptions opts) {
     if (!valid_name(name) || !fn) return false;
     if (opts.min_abbrev < 0 || opts.min_abbrev > static_cast<int>(name.size())) return false;
     if (is_upper(name[0])) opts.min_abbrev = 0;
-    CommandInfo info{name, opts.min_abbrev, std::move(opts.help), std::move(fn)};
+    CommandInfo info{name, opts.min_abbrev, std::move(opts.help), std::move(fn), opts.owner};
     commands_.insert_or_assign(std::move(name), std::move(info));
     return true;
 }
@@ -42,6 +42,13 @@ bool CommandRegistry::remove(std::string_view name) {
     if (it == commands_.end()) return false;
     commands_.erase(it);
     return true;
+}
+
+int CommandRegistry::remove_owned_by(const void* owner) {
+    if (!owner) return 0;
+    return static_cast<int>(std::erase_if(commands_, [owner](const auto& kv) {
+        return kv.second.owner == owner;
+    }));
 }
 
 const CommandInfo* CommandRegistry::find(std::string_view typed) const {
@@ -81,7 +88,9 @@ CommandResult CommandRegistry::run(std::string_view line) const {
     if (rest.empty() || is_space(rest.front()) || args.bang) cmd = find(name);
     if (!cmd) return {false, "E492: Not an editor command: " + std::string(s)};
     args.args = trim(rest);
-    return cmd->fn(args);
+    // A copy: the command may remove or replace itself while it runs.
+    const CommandFn fn = cmd->fn;
+    return fn(args);
 }
 
 std::vector<const CommandInfo*> CommandRegistry::list() const {
