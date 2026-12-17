@@ -72,6 +72,7 @@ body{margin:0;background:var(--desk)}
 <div class="ft-tabs" role="tablist">
 <button class="ft-tab" role="tab" aria-selected="true" type="button">game</button>
 <button class="ft-tab" role="tab" aria-selected="false" type="button">scene</button>
+<button class="ft-tab" role="tab" aria-selected="false" type="button">player.lua <span class="ft-tab__dirty">[+]</span></button>
 <button class="ft-tab" role="tab" aria-selected="false" type="button">grid.frag</button>
 </div>
 
@@ -128,29 +129,9 @@ body{margin:0;background:var(--desk)}
 <div class="small" style="position: absolute; bottom: var(--s4); left: var(--s5); padding: 0 var(--s2); background: var(--code_bg); color: var(--muted)">selected: <span style="color: var(--text)">player</span></div>
 </div>
 
-<!-- bottom: neovim buffer + console -->
-<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 260px">
-<section style="flex: 1 1 420px; min-width: 0; background: var(--code_bg); border-right: var(--stroke-1) solid var(--line); display: flex; flex-direction: column">
-<div class="ft-panel__title"><span>scripts/player.lua <span class="accent">[+]</span></span></div>
-<div class="ft-code grid" style="border: 0">
-<div class="ft-code__lines">
-<div class="ft-code__line"><span class="ft-code__nr">5</span><span><span class="ft-kw">local</span> Player = {}</span></div>
-<div class="ft-code__line"><span class="ft-code__nr">4</span><span> </span></div>
-<div class="ft-code__line"><span class="ft-code__nr">3</span><span><span class="ft-kw">function</span> <span class="ft-ty">Player</span>:<span class="ft-fn">on_update</span>(dt)</span></div>
-<div class="ft-code__line"><span class="ft-code__nr">2</span><span>  <span class="ft-kw">local</span> speed = self.speed * dt</span></div>
-<div class="ft-code__line"><span class="ft-code__nr">1</span><span>  <span class="ft-kw">if</span> input.<span class="ft-fn">down</span>(<span class="ft-str">"d"</span>) <span class="ft-kw">then</span></span></div>
-<div class="ft-code__line is-current"><span class="ft-code__nr">6</span><span>    <span class="ft-cursor">s</span>elf.pos.x = self.pos.x + speed</span></div>
-<div class="ft-code__line"><span class="ft-code__nr">1</span><span>  <span class="ft-kw">end</span></span></div>
-<div class="ft-code__line"><span class="ft-code__nr">2</span><span>  self.anim:<span class="ft-fn">step</span>(dt)  <span class="ft-cm">-- advance the walk cycle</span></span></div>
-<div class="ft-code__line"><span class="ft-code__nr">3</span><span><span class="ft-kw">end</span></span></div>
-<div class="ft-code__line"><span class="ft-code__nr">4</span><span> </span></div>
-<div class="ft-code__line"><span class="ft-code__nr">5</span><span><span class="ft-kw">return</span> Player</span></div>
-<div class="ft-code__line ft-code__end" aria-hidden="true"><span class="ft-code__nr" style="text-align: left">~</span></div>
-</div>
-</div>
-</section>
-
-<section style="flex: 1 1 340px; min-width: 0; background: var(--code_bg); display: flex; flex-direction: column">
+<!-- bottom: console -->
+<div style="display: flex; flex: 1; min-height: 260px">
+<section style="flex: 1 1 100%; min-width: 0; background: var(--code_bg); display: flex; flex-direction: column">
 <div class="ft-panel__title"><span>[console]</span></div>
 <div class="ft-console">
 <div class="ft-console__in">map level_01</div>

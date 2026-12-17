@@ -2,6 +2,14 @@
   "v": 3,
   "attachments": {},
   "boards": {
+    "Code.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Editor: script view, player.lua in INSERT",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
     "Main.dc.html": {
       "expand": "fill",
       "h": 820,
@@ -16,15 +24,21 @@
     "v": 1
   },
   "designSystems": [
-    {"title": "frame_time UI", "namespace": "frametimeui", "artifact": "https://claude.ai/artifact/LXcG1V8c9C6BmQmtZyW1st", "version": "1797433182-1444", "copiedAt": "2026-12-17T12:22:00Z"}
+    {
+      "artifact": "https://claude.ai/artifact/LXcG1V8c9C6BmQmtZyW1st",
+      "copiedAt": "2026-12-17T12:22:00Z",
+      "namespace": "frametimeui",
+      "title": "frame_time UI",
+      "version": "1797433182-1444"
+    }
   ],
   "launch": {
-    "file": "Main.dc.html",
-    "view": "focused"
+    "view": "canvas"
   },
   "notes": {},
   "order": [
-    "Main.dc.html"
+    "Main.dc.html",
+    "Code.dc.html"
   ],
   "pages": [],
   "title": "Engine editor demo"
