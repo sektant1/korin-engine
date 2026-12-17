@@ -25,7 +25,7 @@ std::vector<TextRun> line_runs(const ConsoleLine& line, int x, int cols, int adv
     };
     const std::string& t = line.text;
     switch (line.kind) {
-        case ConsoleLine::Kind::input: add("]", Token::accent, t, Token::code_text); break;
+        case ConsoleLine::Kind::input: add(kPromptGlyph, Token::accent, t, Token::code_text); break;
         case ConsoleLine::Kind::error: add("error:", Token::accent, t, Token::code_text); break;
         case ConsoleLine::Kind::output:
             if (t == "ok" || t.starts_with("ok "))

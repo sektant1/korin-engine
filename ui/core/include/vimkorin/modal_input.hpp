@@ -27,7 +27,7 @@ namespace vimkorin {
 struct ConsoleLine {
     enum class Kind : unsigned char { input, output, error };
     Kind kind = Kind::output;
-    std::string text;  // without the `] ` or `error: ` prefix
+    std::string text;  // without the prompt or `error: ` prefix
 };
 
 struct InputOptions {

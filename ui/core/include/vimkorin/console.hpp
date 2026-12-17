@@ -2,11 +2,11 @@
 // screen, opened and closed with `` ` `` or `~`, no animation. `code_bg`, padding
 // s3 x s5, a 1 px `line` bottom border, whole grid rows:
 //
-//   ] map level_01                       <- input: `]` accent, text code_text
+//   λ map level_01                       <- input: `λ` accent, text code_text
 //   loaded 31 entities, 9 materials      <- output: muted
 //   ok player.lua reloaded in 3 ms       <- `ok` in code_str
 //   warning: rock_n.png has no mipmaps   <- `warning:` / `error:` in accent
-//   ] _                                  <- prompt, always the last row
+//   λ _                                  <- prompt, always the last row
 //
 // The newest log lines that fit are shown above the prompt.
 #pragma once

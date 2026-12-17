@@ -38,8 +38,8 @@ int command_line_height(const CellMetrics& m) { return m.cell_h(); }
 void append_prompt(std::vector<TextRun>& runs, int x, int cols, const std::string& text,
                    int cursor, const CellMetrics& m) {
     const int adv = m.cell_w();
-    runs.push_back({x, "]", Token::accent, false});
-    // "] " takes 2 cells; the cursor needs one cell of its own past the end.
+    runs.push_back({x, kPromptGlyph, Token::accent, false});
+    // The prompt and a space take 2 cells; the cursor needs one cell of its own past the end.
     const int room = std::max(1, cols - 2);
     const int first = std::max(0, cursor - room + 1);
     const std::string shown = slice(text, first, room);
@@ -69,10 +69,10 @@ CommandLineLayout layout_command_line(const CommandLineView& v, Rect area, const
     if (v.mode == Mode::command) {
         append_prompt(L.runs, x0, cols, v.text, v.cursor, m);
     } else if (v.mode == Mode::insert) {
-        L.runs.push_back({x0, "]", Token::accent, false});
-        L.runs.push_back({x0 + 2 * adv, "-- INSERT --", Token::text, true});
+        // A mode message, not input: no prompt before it (as in vim).
+        L.runs.push_back({x0, "-- INSERT --", Token::text, true});
     } else if (!v.message.ok || !v.message.message.empty()) {
-        L.runs.push_back({x0, "]", Token::accent, false});
+        L.runs.push_back({x0, kPromptGlyph, Token::accent, false});
         int x = x0 + 2 * adv;
         int room = cols - 2;
         if (!v.message.ok) {

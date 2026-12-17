@@ -28,7 +28,7 @@ TEST_CASE("command line: one grid cell tall, s5 padding, prompt in accent") {
         const Rect area{0, 700, 1440 * s, command_line_height(m)};
         const auto L = layout_command_line(v, area, th, m);
         const int x0 = 14 * s;
-        const auto* prompt = run_with(L.runs, "]");
+        const auto* prompt = run_with(L.runs, "λ");
         REQUIRE(prompt);
         CHECK(prompt->x == x0);
         CHECK(prompt->color == Token::accent);
@@ -89,6 +89,8 @@ TEST_CASE("command line: messages, errors and INSERT") {
     REQUIRE(run_with(L.runs, "-- INSERT --"));
     CHECK(run_with(L.runs, "-- INSERT --")->bold);
     CHECK(run_with(L.runs, "-- INSERT --")->color == Token::text);
+    CHECK(run_with(L.runs, "-- INSERT --")->x == 14);  // no prompt before a mode message
+    CHECK(run_with(L.runs, "λ") == nullptr);
 
     v = {};  // Normal, nothing to say: empty line
     L = layout_command_line(v, area, Theme{}, m);
@@ -126,14 +128,14 @@ TEST_CASE("console: whole rows, s3/s5 padding, bottom border, prompt last") {
     CHECK(L.rows.back().y == 6 + (rows - 1) * m.cell_h());
 
     const auto& prompt = L.rows.back().runs;
-    CHECK(prompt[0].text == "]");
+    CHECK(prompt[0].text == "λ");
     CHECK(prompt[0].color == Token::accent);
     CHECK(prompt[0].x == 14);
     REQUIRE(run_with(prompt, "echo"));
     REQUIRE(run_with(prompt, "_"));
     CHECK(run_with(prompt, "_")->x == 14 + 6 * m.cell_w());
 
-    CHECK(run_with(L.rows[0].runs, "]")->color == Token::accent);
+    CHECK(run_with(L.rows[0].runs, "λ")->color == Token::accent);
     CHECK(run_with(L.rows[0].runs, "map level_01")->color == Token::code_text);
     CHECK(run_with(L.rows[1].runs, "loaded 31 entities")->color == Token::muted);
     CHECK(run_with(L.rows[2].runs, "ok")->color == Token::code_str);
