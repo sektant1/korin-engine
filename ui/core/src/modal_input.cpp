@@ -1,0 +1,172 @@
+#include "vimkorin/modal_input.hpp"
+
+#include "vimkorin/key_notation.hpp"
+
+namespace vimkorin {
+
+namespace {
+bool is_console_toggle(const KeyEvent& ev) {
+    return ev.mods == mod_none && (ev.key == U'`' || ev.key == U'~');
+}
+}  // namespace
+
+ModalInput::ModalInput(CommandRegistry& registry, InputOptions options)
+    : registry_(registry), options_(options) {}
+
+Keymap* ModalInput::keymap(Mode mode) {
+    switch (mode) {
+        case Mode::normal: return &normal_;
+        case Mode::insert: return &insert_;
+        case Mode::command: return &command_;
+        default: return nullptr;
+    }
+}
+
+void ModalInput::set_mode(Mode m) {
+    mode_ = m;
+    seq_.reset();
+}
+
+void ModalInput::set_console_open(bool open) {
+    console_open_ = open;
+    seq_.reset();
+    if (!open) console_in_.clear();
+}
+
+void ModalInput::handle(const KeyEvent& ev, std::int64_t now_ms) {
+    if (console_open_) {
+        handle_console(ev);
+        return;
+    }
+    Keymap* map = keymap(mode_);
+    if (!map) {
+        handle_unmapped(ev);
+        return;
+    }
+    dispatch(seq_.feed(*map, ev, now_ms, mode_ == Mode::normal));
+}
+
+void ModalInput::tick(std::int64_t now_ms) {
+    if (Keymap* map = keymap(mode_)) dispatch(seq_.timeout(*map, now_ms, options_.timeout_ms));
+}
+
+std::int64_t ModalInput::next_deadline() const { return seq_.deadline(options_.timeout_ms); }
+
+void ModalInput::dispatch(const std::vector<KeyFeed>& feeds) {
+    for (const auto& f : feeds) {
+        switch (f.kind) {
+            case KeyFeed::Kind::matched: run_action(f.action, f.count); break;
+            case KeyFeed::Kind::unmapped:
+                for (const auto& k : f.keys) {
+                    if (console_open_) handle_console(k);
+                    else handle_unmapped(k);
+                }
+                break;
+            case KeyFeed::Kind::cancelled: break;
+        }
+    }
+}
+
+void ModalInput::run_action(const KeyAction& action, int count) {
+    if (action.fn) {
+        CommandResult r = action.fn(count);
+        if (!r.ok || !r.message.empty()) message_ = std::move(r);
+        return;
+    }
+    // noremap: the right-hand side never goes through the keymaps again.
+    for (const auto& k : action.keys) {
+        if (console_open_) handle_console(k);
+        else handle_unmapped(k);
+    }
+}
+
+void ModalInput::handle_unmapped(const KeyEvent& ev) {
+    switch (mode_) {
+        case Mode::normal:
+            if (ev.mods != mod_none) return;
+            if (ev.key == U':') {
+                cmdline_.clear();
+                set_mode(Mode::command);
+            } else if (ev.key == U'i') {
+                message_ = {};
+                set_mode(Mode::insert);
+            } else if (is_console_toggle(ev)) {
+                set_console_open(true);
+            }
+            return;
+        case Mode::insert:
+        case Mode::visual:
+        case Mode::visual_line:
+            if (ev == KeyEvent{key::escape}) set_mode(Mode::normal);
+            return;
+        case Mode::command:
+            if (ev == KeyEvent{key::enter}) {
+                const std::string line = cmdline_.text();
+                cmdline_.commit();
+                set_mode(Mode::normal);
+                execute(line);
+            } else if (ev == KeyEvent{key::escape} ||
+                       (ev == KeyEvent{key::backspace} && cmdline_.empty())) {
+                cmdline_.clear();
+                set_mode(Mode::normal);
+            } else {
+                cmdline_.handle(ev);
+            }
+            return;
+    }
+}
+
+void ModalInput::handle_console(const KeyEvent& ev) {
+    if (is_console_toggle(ev) || ev == KeyEvent{key::escape}) {
+        set_console_open(false);
+        return;
+    }
+    if (ev != KeyEvent{key::enter}) {
+        console_in_.handle(ev);
+        return;
+    }
+    const std::string line = console_in_.text();
+    console_in_.commit();
+    if (line.find_first_not_of(" \t") == std::string::npos) return;
+    print(line, ConsoleLine::Kind::input);
+    const CommandResult r = registry_.run(line);
+    if (!r.ok) print(r.message, ConsoleLine::Kind::error);
+    else if (!r.message.empty()) print(r.message);
+}
+
+void ModalInput::print(std::string text, ConsoleLine::Kind kind) {
+    log_.push_back({kind, std::move(text)});
+    while (log_.size() > options_.console_max_lines) log_.pop_front();
+}
+
+CommandResult ModalInput::execute(std::string_view line) {
+    message_ = registry_.run(line);
+    return message_;
+}
+
+void ModalInput::map(Mode mode, std::string_view lhs, std::string_view rhs_keys,
+                     std::string desc) {
+    if (Keymap* m = keymap(mode)) {
+        KeyAction a;
+        a.keys = parse_keys(rhs_keys, options_.leader);
+        a.desc = std::move(desc);
+        m->set(parse_keys(lhs, options_.leader), std::move(a));
+    }
+}
+
+void ModalInput::map(Mode mode, std::string_view lhs, std::function<CommandResult(int)> fn,
+                     std::string desc) {
+    if (Keymap* m = keymap(mode)) {
+        KeyAction a;
+        a.fn = std::move(fn);
+        a.desc = std::move(desc);
+        m->set(parse_keys(lhs, options_.leader), std::move(a));
+    }
+}
+
+bool ModalInput::unmap(Mode mode, std::string_view lhs) {
+    Keymap* m = keymap(mode);
+    return m && m->del(parse_keys(lhs, options_.leader));
+}
+
+}  // namespace vimkorin
