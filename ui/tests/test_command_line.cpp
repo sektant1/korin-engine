@@ -15,7 +15,7 @@ const TextRun* run_with(const std::vector<TextRun>& runs, std::string_view text)
 }
 }  // namespace
 
-TEST_CASE("command line: one grid cell tall, s5 padding, ']' prompt in accent") {
+TEST_CASE("command line: one grid cell tall, s5 padding, prompt in accent") {
     const Theme th;
     for (int s : {1, 2, 3}) {
         CAPTURE(s);
