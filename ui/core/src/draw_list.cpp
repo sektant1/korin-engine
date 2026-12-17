@@ -48,4 +48,17 @@ void append_utf8(std::string& out, char32_t cp) {
     }
 }
 
+std::string ellipsize(const std::string& s, int n) {
+    if (n <= 0) return {};
+    if (codepoint_count(s) <= n) return s;
+    std::string out;
+    std::size_t i = 0;
+    for (int k = 0; k < n - 1; ++k) {
+        const std::size_t start = i;
+        next_codepoint(s, i);
+        out.append(s, start, i - start);
+    }
+    return out + "…";
+}
+
 }  // namespace vimkorin

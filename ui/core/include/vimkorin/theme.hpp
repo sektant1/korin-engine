@@ -102,6 +102,12 @@ struct CursorTiming {
     int first_blink_ms = 500;
 };
 
+// Quake console overlay (guide 8): opens over the top of the screen, no animation.
+struct ConsoleStyle {
+    float height_ratio = 0.4f;  // of the window height, snapped down to whole rows
+    int min_rows = 3;           // log rows + the prompt row, at least
+};
+
 struct Theme {
     Palette      palette;
     Spacing      spacing;
@@ -109,6 +115,7 @@ struct Theme {
     LineHeights  line_heights;
     LineWidths   lines;
     CursorTiming cursor;
+    ConsoleStyle console;
     bool         reduce_motion = false;  // turns the blink off (guide 9)
 
     Rgb8 operator[](Token t) const { return color(palette, t); }

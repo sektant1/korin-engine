@@ -19,6 +19,7 @@ add_executable(vimkorin_tests
     test_line_editor.cpp
     test_keymap.cpp
     test_modal_input.cpp
+    test_command_line.cpp
 )
 target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)
 

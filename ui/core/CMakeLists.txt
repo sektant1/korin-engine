@@ -30,6 +30,8 @@ vimkorin_module(core SOURCES
     src/line_editor.cpp
     src/keymap.cpp
     src/modal_input.cpp
+    src/command_line.cpp
+    src/console.cpp
     ${font_incs}
 )
 target_include_directories(vimkorin_core PRIVATE "${gen_dir}")

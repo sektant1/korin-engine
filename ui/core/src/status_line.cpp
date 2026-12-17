@@ -30,24 +30,6 @@ int status_line_height(const Theme& theme, const CellMetrics& m) {
     return m.px(theme.lines.border) + 2 * m.px(theme.spacing.s1) + m.small.line_h;
 }
 
-namespace {
-
-// Keeps the first `n` code points of `s`; if it had to cut, the last one becomes "…".
-std::string fit(const std::string& s, int n) {
-    if (n <= 0) return {};
-    if (codepoint_count(s) <= n) return s;
-    std::string out;
-    std::size_t i = 0;
-    for (int k = 0; k < n - 1; ++k) {
-        const std::size_t start = i;
-        next_codepoint(s, i);
-        out.append(s, start, i - start);
-    }
-    return out + "…";
-}
-
-}  // namespace
-
 StatusLineLayout layout_status_line(const StatusLine& s, Rect area, const Theme& theme,
                                     const CellMetrics& m) {
     StatusLineLayout L;
@@ -99,7 +81,7 @@ StatusLineLayout layout_status_line(const StatusLine& s, Rect area, const Theme&
     const int name_w = std::max(0, area.right() - x - fields_w);
     StatusCell* nc = add_cell(name_w, name_last);
     const int name_room = (name_w - 2 * pad_x - (name_last ? 0 : border)) / std::max(1, adv);
-    const std::string name = fit(s.name, name_room - dirty_chars);
+    const std::string name = ellipsize(s.name, name_room - dirty_chars);
     int tx = nc->rect.x + pad_x;
     if (!name.empty()) {
         nc->texts.push_back({tx, name, Token::text, false});

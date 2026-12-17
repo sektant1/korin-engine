@@ -41,5 +41,7 @@ char32_t next_codepoint(const std::string& s, std::size_t& i);
 int codepoint_count(const std::string& s);
 // Appends `cp` to `out` as UTF-8.
 void append_utf8(std::string& out, char32_t cp);
+// Keeps the first `n` code points of `s`; if it had to cut, the last one becomes "…".
+std::string ellipsize(const std::string& s, int n);
 
 }  // namespace vimkorin
