@@ -26,6 +26,8 @@ vimkorin_module(core SOURCES
     src/status_line.cpp
     src/split_view.cpp
     src/key_notation.cpp
+    src/command_registry.cpp
+    src/line_editor.cpp
     ${font_incs}
 )
 target_include_directories(vimkorin_core PRIVATE "${gen_dir}")

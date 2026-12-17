@@ -15,6 +15,8 @@ add_executable(vimkorin_tests
     test_status_line.cpp
     test_split_view.cpp
     test_key_notation.cpp
+    test_command_registry.cpp
+    test_line_editor.cpp
 )
 target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)
 
