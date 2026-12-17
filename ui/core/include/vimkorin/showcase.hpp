@@ -2,12 +2,12 @@
 // ShowDemoWindow(). The live counterpart of docs/design-guide/editor-demo/Components.dc.html.
 // Hosts draw it into any rect; the `showcase` app is a thin window around it.
 //
-//   # components                           frame_time UI · 3 of 15 implemented
+//   # components                           frame_time UI · 5 of 17 implemented
 //
 //   ## Layout
 //
-//   MenuBar       not implemented
-//                 The top bar of a window: app name, ...           <- summary, muted
+//   TabStrip      not implemented
+//                 A row of buffer tabs on bar; the active tab ...       <- summary, muted
 //
 //   StatusLine    NORMAL │ scripts/player.lua [+] │ lua │ 6:5 ...  <- the real widget
 //                 ...
@@ -46,7 +46,7 @@ struct ShowcaseEntry {
     bool implemented() const { return draw_sample != nullptr; }
 };
 
-// All 15 components, grouped and ordered as on the Components board.
+// All 17 components, grouped and ordered as on the Components board.
 std::span<const ShowcaseEntry> showcase_catalog();
 int showcase_implemented_count();
 

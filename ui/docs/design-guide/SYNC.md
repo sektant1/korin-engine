@@ -48,5 +48,5 @@ that draws that component in `core/`, when one exists.
 
 | Artifact | Version | Date | What changed |
 |---|---|---|---|
-| frame_time UI | `1797512455-5c02` | 2026-12-17 | TreeView: three-column rows (marker, name, meta), cursor row; Diagnostic: rows with excerpt, caret and summary |
-| Engine editor demo | `1797512490-2a32` | 2026-12-17 | Boards use the new TreeView/Diagnostic markup; new `Components.dc.html` showcase board |
+| frame_time UI | `1797534642-d2cb` | 2026-12-17 | New WhichKey (implemented in core); TreeView keys `-`, `za`, `zM`/`zR`, `/`, `n`/`N`; Button, Slider, Toggle, Panel, ContextPanel, PopupMenu docs |
+| Engine editor demo | `1797534591-534c` | 2026-12-17 | Boards refreshed for the new components (WhichKey on the Components board) |

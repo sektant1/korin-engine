@@ -84,8 +84,24 @@ void FileTree::load_opened() {
 FileTreeKeyResult FileTree::key(const KeyEvent& ev) {
     const TreeKeyResult r = tree_view_key(view_, ev);
     load_opened();
+    // zR: every folder opens, so read them all, depth first, up to a cap (a build
+    // folder can hold more files than anyone wants to scroll). Folders past the cap
+    // stay closed.
+    if (r.expanded_all)
+        for (std::size_t i = 0; i < view_.items.size(); ++i) {
+            auto& item = view_.items[i];
+            if (!item.folder || loaded_[i]) continue;
+            if (view_.items.size() >= kFileTreeExpandCap) {
+                item.open = false;
+                continue;
+            }
+            loaded_[i] = true;
+            read_into(i + 1, paths_[i], item.depth + 1);  // children follow: visited next
+            view_.items[i].open = true;
+        }
     FileTreeKeyResult out;
     out.handled = r.handled;
+    out.not_found = r.not_found;
     if (r.activated >= 0) out.opened = path(r.activated);
     return out;
 }

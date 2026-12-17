@@ -44,7 +44,7 @@ TEST_CASE("key help: lists every mode's mappings plus extras, sorted by mode the
     CHECK(find("n", "<C-h>") == "focus window");
     CHECK(find("i", "jk") == "<Esc>");             // no desc: the right-hand side
     CHECK(find("n", "<C-w>s") == "<function>");    // no desc, a callback
-    CHECK(find("n", ":") == "command line");       // built-in
+    CHECK(find("n", ":") == "open the command line");       // built-in
 }
 
 TEST_CASE("key help: a centered chrome box with a bar title and the mapping count") {

@@ -27,6 +27,7 @@ namespace {
 struct Options {
     int scale = 0;  // 0: from the display
     int width = 1280, height = 800;
+    int scroll = 0;  // first page row, for screenshots
     std::string screenshot;
 };
 
@@ -38,6 +39,7 @@ Options parse(int argc, char** argv) {
         if (a == "--scale" && more) o.scale = std::atoi(argv[++i]);
         else if (a == "--size" && more) std::sscanf(argv[++i], "%dx%d", &o.width, &o.height);
         else if (a == "--screenshot" && more) o.screenshot = argv[++i];
+        else if (a == "--scroll" && more) o.scroll = std::atoi(argv[++i]);
     }
     return o;
 }
@@ -62,6 +64,7 @@ int main(int argc, char** argv) {
         vk::CellMetrics metrics = vk::measure_cell_metrics(atlas, theme, scale);
 
         vk::ShowcaseState state;
+        state.scroll_rows = opt.scroll;
         vk::ShowcaseLayout layout;
         vk::DrawList dl;
         bool dirty = true;

@@ -23,9 +23,9 @@ vim.o.ruler = false
 -- Guide 6.11: absolute number on the current line, distances elsewhere,
 -- a gutter of max(3, digits) + 1 cells.
 vim.o.number = true
-vim.o.relativenumber = true
+vim.o.relativenumber = false
 vim.o.numberwidth = 4
-vim.o.signcolumn = 'no'
+vim.o.signcolumn = 'yes'
 vim.o.foldcolumn = '0'
 vim.o.scrolloff = 4
 vim.o.shortmess = 'atI'

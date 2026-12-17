@@ -92,7 +92,7 @@ struct LineWidths {
     int separator   = 1;  // dashed, `line`
     int dash_on     = 3;
     int dash_off    = 3;
-    int accent_edge = 2;  // active tab top, current menu item
+    int accent_edge = 2;  // state edges (the menu bar and tabs no longer use one)
     int callout     = 3;  // callout left edge
 };
 

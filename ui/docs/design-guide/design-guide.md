@@ -48,8 +48,8 @@ one theme, dark. There is no light theme.
 | `editor`  | `#1B1A18` | 0.106, 0.102, 0.094 | 0.0110, 0.0103, 0.0091 | Main content area of a window (reading or working pane) |
 | `chrome`  | `#262421` | 0.149, 0.141, 0.129 | 0.0194, 0.0176, 0.0152 | Window frame: menu bar, side panels, status bar, popup menus |
 | `raised`  | `#2E2B27` | 0.180, 0.169, 0.153 | 0.0273, 0.0242, 0.0203 | Inline code, zebra rows, hover, callout boxes, buttons |
-| `bar`     | `#33302B` | 0.200, 0.188, 0.169 | 0.0331, 0.0296, 0.0242 | Panel title bars, table headers, the tab strip |
-| `line`    | `#45413A` | 0.271, 0.255, 0.227 | 0.0595, 0.0529, 0.0423 | 1 px borders and separators; the selected item in a list |
+| `bar`     | `#33302B` | 0.200, 0.188, 0.169 | 0.0331, 0.0296, 0.0242 | Panel title bars, table headers |
+| `line`    | `#45413A` | 0.271, 0.255, 0.227 | 0.0595, 0.0529, 0.0423 | 1 px borders and separators; the selected item in a list, the current menu item and tab |
 
 ### 2.2 Foregrounds (text and marks)
 
@@ -207,12 +207,12 @@ These come from the site's paddings, rounded to logical pixels:
 
 | Token | px | Typical uses |
 |-------|---:|--------------|
-| `s1`  | 2  | gap between progress segments, tab overlaps |
+| `s1`  | 2  | gap between progress segments |
 | `s2`  | 4  | gap between badges, tight icon-free gaps |
 | `s3`  | 6  | list item padding, popup row padding (0.6 ch) |
 | `s4`  | 8  | inline gaps |
 | `s5`  | 14 | horizontal padding of bars and panels (0.9 rem) |
-| `s6`  | 16 | tab padding, box padding, minimum screen margin |
+| `s6`  | 16 | box padding, minimum screen margin |
 | `s7`  | 24 | gap between sections |
 | `s8`  | 40 | editor content padding (2.5 rem) |
 
@@ -221,11 +221,10 @@ These come from the site's paddings, rounded to logical pixels:
 - **Borders:** 1 px `line`, solid. They separate panes, frame windows and box tables.
 - **Separators:** 1 px `line`, dashed. They divide content inside a pane: list rows,
   front matter blocks, footnotes. Use a 3 px on, 3 px off pattern.
-- **Accent edges mark state, never decoration:**
-  - 2 px `accent` along the top of the active tab;
-  - 2 px `accent` under the current menu item;
-  - 3 px on the left of a callout box: `muted` for a note, `accent` for a warning,
-    `link` for a series or info box.
+- **Accent edges mark state, never decoration:** 3 px on the left of a callout box:
+  `muted` for a note, `accent` for a warning, `link` for a series or info box. The
+  menu bar and the tab strip have no accent edges: their current item is drawn like a
+  selected popup row (see 5).
 
 Snap every line to whole physical pixels. A 1 px line that falls on a half pixel
 turns into a blurry 2 px gray line and ruins the look.
@@ -245,9 +244,9 @@ The site and the editor share one window layout:
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ frame_time_  Home  Series  Tags  About  RSS      tagline (muted) │  ← menu bar / tabline (chrome)
+│ frame_time_ Home Series Tags About RSS                 [tagline] │  ← menu bar (chrome), one cell tall
 ├─────────────────┬────────────────────────────────────────────────┤
-│ Explorer        │ posts/astar.md │                               │  ← tab strip (bar); active tab: editor bg + 2 px accent top
+│ Explorer        │ 1 posts/astar.md 2 about.md                    │  ← tab strip (chrome); active tab on line
 │ ▾ posts/        ├────────────────────────────────────────────────┤
 │   > astar.md    │   3 │ ---                                      │
 │ ▾ game-engine/  │   2 │ title: A* pathfinding                    │  ← editor (editor / code_bg)
@@ -261,16 +260,25 @@ The site and the editor share one window layout:
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-- **Menu bar / tabline:** `chrome` background with a 1 px `line` bottom border. The
-  app name is bold `text` followed by a `_` in `accent`. Items are plain `text`; the
-  current one has a `raised` background and a 2 px `accent` underline, and hovering
-  gives `raised`. The tagline sits at the right in `muted` at 14 px.
+- **Menu bar:** drawn like a PopupMenu laid on its side. One grid cell tall (1 px of
+  padding above and below the row), `chrome` background with a 1 px `line` bottom
+  border and `s2` side padding. The app name is bold `text` followed by a `_` in
+  `accent`, then `s4` of space. Items sit side by side with `s3` side padding and no
+  gaps. Each item's key letter is `accent`, like a matched letter in a popup, and
+  `Alt` plus that letter opens it. The current item is `text` on `line`, like the
+  selected popup row, with its key letter in `text` and underlined; hovering gives
+  `raised`. The context label sits at the right in brackets, in `muted`, like a popup
+  row's kind: `[sandbox · vulkan · debug]`. No accent underlines or second row.
 - **Side panel (explorer):** `chrome` background with a 1 px `line` border on the
   side facing the content. It holds stacked sections, each with a title bar (see 6.2).
-- **Tab strip:** `bar` background. The active tab has the content background, a
-  2 px `accent` top border and a 1 px `line` right border, and overlaps the strip's
-  bottom border by 1 px so it joins the content. Long names end in an ellipsis.
-  Unsaved files show `[+]` in `accent`.
+- **Tab strip:** drawn like the menu bar: one cell tall on `chrome` with a 1 px
+  `line` bottom border, tabs side by side with `s3` side padding and no gaps. Each tab
+  starts with its number in `accent` (`1gt`…`9gt` or `Alt` plus the number jumps
+  there). The selected tab is `text` on `line` with its number underlined in `text`
+  and its `[+]` in `text`; hovering gives `raised`. Unsaved files show `[+]` in
+  `accent` after the name. Long names end in an ellipsis. No close icons, top accent
+  edges or a fill that joins the content.
+- **Context panel (inspector):** the right side panel; see 6.14.
 - **Content area:** `editor` for reading and `code_bg` for editing or console text.
   Generous padding (`s8`) for reading, tight padding (`s5`) for editing.
 - **Status line:** `chrome` background with a 1 px `line` top border, in 14 px
@@ -486,6 +494,46 @@ characters wide so the layout doesn't shift when it changes:
 - The app's own badge is animated: its name typed out like a console command, next
   to a small frame-time graph.
 
+### 6.14 Context panel (inspector)
+
+```
+┌ player                         [follows selection] ┐  ← head on `bar`: title bold,
+│ Inspector · level_01 › player · #12                │    crumbs 14 px `muted`, links `link`
+│ / filter fields                                    │  ← TextInput, `/` jumps here
+│ ▾ ## Transform                              engine │  ← group: source link at the right
+│ * pos.x                          ◂ 2.75 ▸        m │  ← cursor row: `line`, all `text`
+│   pos.y                          ◂ 0.00 ▸        m │
+│ ▾ ## Player                           player.lua:7 │
+│ * speed              [=====|--] 5.0            m/s │  ← `*` in `accent`: changed, not applied
+│   vel.x                              0.00     live │  ← live values: `live` in `code_str`
+├────────────────────────────────────────────────────┤
+│ λ player.transform.pos.x = 2.75 -- was 2.40        │  ← `code_bg`, 14 px: the command
+│ 2 changes  Apply :w  Revert u                      │  ← dashed top edge, count in `accent`
+│ j k move · Enter edit · h l step · / filter · p pin│  ← keys 14 px `muted`, keys in `text`
+└────────────────────────────────────────────────────┘
+```
+
+- **It follows the selection.** The head names what is shown and the path to it as
+  links. `[follows selection]` turns into `[pinned]` when `p` pins it.
+- **Filter first.** `/` jumps to the filter; typing narrows the rows across all
+  groups and opens the groups that still match.
+- **Groups know their source.** Each `##` group header links to where its fields are
+  defined (`player.lua:7`, or `engine` for built-in ones); `gd` on a row goes there.
+  Folded groups show how many fields they hold.
+- **Rows are four columns:** a marker (`*` in `accent` when changed but not applied),
+  the name in `muted`, the value control right-aligned so values line up down the
+  panel, and the unit or type right-aligned in 14 px `muted` (`m`, `deg`, `m/s`,
+  `bool`). Live runtime values read `live` in `code_str` and can't be edited.
+- **The cursor row** is `line` with everything in `text`. `Enter` edits it, `h`/`l`
+  steps a number or slider, `u` resets it.
+- **Show the command:** under the rows, the expression for the cursor row as a
+  console line. `yy` copies the field path.
+- **Changes wait to be applied:** the change bar counts unapplied edits in `accent`,
+  with Apply (`:w`) and Revert (`u`). Hot reload applies on save.
+- **Keys are always shown** at the bottom in 14 px `muted`, keys in `text`.
+- Don't apply edits on every keystroke, hide where a value comes from, use icons for
+  types, or show more than one selection.
+
 ---
 
 ## 7. Interaction states
@@ -494,7 +542,8 @@ characters wide so the layout doesn't shift when it changes:
 |--------------------|--------------------------------------|--------------------------|--------|
 | default            | as the component                     | `text`                   | — |
 | hover              | `raised` (items) / `bar` (buttons)   | `text` or `link`         | underline on links and tree items |
-| active / current   | `raised`                             | `accent`                 | `>` prefix, 2 px `accent` edge |
+| active / current   | `raised`                             | `accent`                 | `>` prefix |
+| current menu item / tab | `line`                          | `text`                   | key letter or number underlined |
 | pressed            | `bar`                                | `text`                   | label 1 px down |
 | focused (keyboard) | unchanged                            | unchanged                | 2 px `accent` outline, 2 px offset (1 px inside dense editors) |
 | selected (list)    | `line`                               | `text`                   | — |

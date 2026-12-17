@@ -24,6 +24,7 @@ vimkorin_module(core SOURCES
     src/layout_tree.cpp
     src/focus.cpp
     src/status_line.cpp
+    src/menu_bar.cpp
     src/split_view.cpp
     src/key_notation.cpp
     src/command_registry.cpp
@@ -36,6 +37,7 @@ vimkorin_module(core SOURCES
     src/tree_view.cpp
     src/file_tree.cpp
     src/key_help.cpp
+    src/which_key.cpp
     src/text_view.cpp
     ${font_incs}
 )

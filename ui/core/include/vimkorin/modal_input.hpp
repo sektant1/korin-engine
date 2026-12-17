@@ -52,6 +52,12 @@ public:
     const LineEditor& command_line() const { return cmdline_; }
     const CommandResult& message() const { return message_; }
     std::string pending_keys() const { return seq_.pending(); }
+    // The pending sequence apart from its count, and when its last key came in.
+    const std::vector<KeyEvent>& pending_sequence() const { return seq_.pending_sequence(); }
+    int pending_count() const { return seq_.pending_count(); }
+    std::int64_t pending_since() const { return seq_.last_key_ms(); }
+    // Drops the pending keys without running anything (a which-key popup takes over).
+    void cancel_pending() { seq_.reset(); }
 
     bool console_open() const { return console_open_; }
     void set_console_open(bool open);

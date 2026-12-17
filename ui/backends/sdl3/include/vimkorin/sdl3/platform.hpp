@@ -18,4 +18,8 @@ int integer_scale(SDL_Window* window);
 // give nullopt. Letters are reported lowercase; Shift is in `mods`.
 std::optional<KeyEvent> translate_key(const SDL_Event& event);
 
+// Mouse motion, button and wheel events -> MouseEvent, in physical pixels (the window
+// position times its pixel density). Other events give nullopt.
+std::optional<MouseEvent> translate_mouse(const SDL_Event& event, SDL_Window* window);
+
 }  // namespace vimkorin::sdl3

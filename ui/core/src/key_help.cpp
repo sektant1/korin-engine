@@ -4,18 +4,18 @@
 #include "vimkorin/key_notation.hpp"
 
 #include <algorithm>
+#include <cctype>
 
 namespace vimkorin {
 
 std::vector<KeyHelpEntry> modal_input_builtin_keys() {
     return {
-        {"n", ":", "command line"},
-        {"n", "i", "INSERT"},
-        {"n", "~", "console"},
-        {"n", "`", "console"},
-        {"i", "<Esc>", "back to NORMAL"},
-        {"c", "<CR>", "run the command"},
-        {"c", "<Esc>", "cancel"},
+        {"n", ":", "open the command line"},
+        {"n", "i", "insert mode"},
+        {"n", "~ `", "toggle the console"},
+        {"i", "<Esc>", "back to normal mode"},
+        {"c", "<CR>", "run the command line"},
+        {"c", "<Esc>", "cancel the command line"},
     };
 }
 
@@ -30,9 +30,26 @@ std::vector<KeyHelpEntry> key_help_entries(ModalInput& input, std::vector<KeyHel
             out.push_back({tag, keys_notation(lhs), std::move(desc)});
         }
     auto rank = [](const std::string& m) { return m == "n" ? 0 : m == "i" ? 1 : 2; };
+    // Within a mode: plain keys, then <C-x>, then <C-w> window keys, then the rest
+    // (<leader> ones, <CR>...). Letters ignore case, lowercase first.
+    const std::string leader = key_notation({input.options().leader});
+    auto family = [&](const std::string& k) {
+        if (k.empty() || k[0] != '<' || k == "<lt>") return 0;
+        if (k.starts_with("<C-w>")) return 2;
+        if (k.starts_with("<C-") && k.find('>') == k.size() - 1) return 1;
+        if (k.starts_with(leader)) return 3;
+        return 4;
+    };
+    auto fold = [](std::string k) {
+        for (auto& c : k) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return k;
+    };
     std::stable_sort(out.begin(), out.end(), [&](const KeyHelpEntry& a, const KeyHelpEntry& b) {
         if (rank(a.mode) != rank(b.mode)) return rank(a.mode) < rank(b.mode);
-        return a.keys < b.keys;
+        if (family(a.keys) != family(b.keys)) return family(a.keys) < family(b.keys);
+        const auto fa = fold(a.keys), fb = fold(b.keys);
+        if (fa != fb) return fa < fb;
+        return a.keys > b.keys;  // lowercase first
     });
     return out;
 }

@@ -10,6 +10,17 @@ vk.keymap.set("n", "<leader>b", ":BuildGame<CR>", { desc = "build the game" })
 vk.keymap.set("n", "<leader>B", ":BuildGame!<CR>", { desc = "clean build" })
 vk.keymap.set("n", "<leader>d", ":DebugStart<CR>", { desc = "start the debugger" })
 
+-- Menus are data too: F10 / Alt+letter, the mouse, and :Menu Build>Build game.
+-- The host made the Build menu; the config extends it. A `checked` function makes
+-- a toggle, drawn [x] / [ ].
+local grid = true
+vk.api.create_user_command("ToggleGrid", function()
+  grid = not grid
+  vk.notify("grid " .. (grid and "on" or "off"))
+end, { nargs = 0, desc = "show or hide the scene grid" })
+vk.menu.rule("Build")
+vk.menu.add("Build", { label = "Show grid", cmd = "ToggleGrid", checked = function() return grid end })
+
 -- A user command made in Lua that chains two host commands.
 vk.api.create_user_command("Rebuild", function(opts)
   vk.cmd("BuildGame! " .. opts.args)

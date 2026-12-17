@@ -2,8 +2,10 @@
 
 #include "vimkorin/console.hpp"
 #include "vimkorin/draw_list.hpp"
+#include "vimkorin/menu_bar.hpp"
 #include "vimkorin/status_line.hpp"
 #include "vimkorin/tree_view.hpp"
+#include "vimkorin/which_key.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,6 +19,50 @@ namespace {
 int rows_for(int px, const CellMetrics& m) {
     const int h = std::max(1, m.cell_h());
     return (px + h - 1) / h;
+}
+
+// --- MenuBar: the editor demo's bar, Scene current ----------------------------------
+
+MenuBar menu_sample() {
+    MenuBar b;
+    b.name = "engine";
+    b.tagline = "sandbox · vulkan · debug";
+    b.menu("Scene");
+    b.menu("Assets");
+    b.add("Build", {.label = "Build game", .command = "BuildGame", .keys = "<leader>b"});
+    b.add("Build", {.label = "Clean build", .command = "BuildGame!", .keys = "<leader>B"});
+    b.add_separator("Build");
+    b.add("Build", {.label = "Show grid", .command = "ToggleGrid", .checked = [] { return true; }});
+    b.add("Build", {.label = "Start debugger", .command = "DebugStart", .keys = "<F5>",
+                    .enabled = false});
+    b.menu("Run");
+    b.menu("Help");
+    b.current = 0;
+    return b;
+}
+
+// The bar with its Build menu open, so the sample shows the dropdown too.
+MenuBarState menu_sample_state(const MenuBar& b) {
+    MenuBarState st;
+    menu_bar_open(b, st, 2);
+    st.selected = 1;
+    return st;
+}
+
+int menu_rows(const Theme& th, const CellMetrics& m) {
+    const MenuBar b = menu_sample();
+    const Rect big{0, 0, 1 << 16, 1 << 16};
+    const auto L = layout_menu_bar(b, menu_sample_state(b), {0, 0, big.w, menu_bar_height(th, m)},
+                                   big, th, m);
+    return rows_for(L.popup.bottom(), m);
+}
+
+void draw_menu(Canvas& c, Rect r) {
+    const MenuBar b = menu_sample();
+    const Rect bar{r.x, r.y, r.w, menu_bar_height(c.theme(), c.metrics())};
+    const auto L = layout_menu_bar(b, menu_sample_state(b), bar, r, c.theme(), c.metrics());
+    draw_menu_bar(c, L);
+    draw_menu_popup(c, L);
 }
 
 // --- StatusLine: the board's three rows, stacked -------------------------------------
@@ -124,17 +170,59 @@ void draw_tree(Canvas& c, Rect r) {
     draw_tree_view(c, layout_tree_view(tree_sample(), inner, c.theme(), m));
 }
 
+// --- WhichKey: the keys after <leader>, at the bottom right of a panel ---------------
+
+WhichKey which_key_sample() {
+    WhichKey wk;
+    wk.open = true;
+    wk.title = "scene.lua";
+    wk.prefix_text = "Space";
+    wk.items = {{"b", "build the game"}, {"B", "clean build"},  {"d", "start the debugger"},
+                {"e", "toggle explorer"}, {"f", "+find", true}, {"w", "+windows", true},
+                {"?", "which key"}};
+    return wk;
+}
+
+constexpr int kWhichKeySampleCols = 60;
+
+WhichKeyLayout which_key_sample_layout(Rect r, const Theme& th, const CellMetrics& m) {
+    const Rect panel{r.x, r.y, std::min(r.w, kWhichKeySampleCols * m.cell_w()), r.h};
+    return layout_which_key(which_key_sample(), panel, panel, th, m);
+}
+
+int which_key_rows(const Theme& th, const CellMetrics& m) {
+    const Rect big{0, 0, 200 * m.cell_w(), 200 * m.cell_h()};
+    return rows_for(which_key_sample_layout(big, th, m).box.h, m);
+}
+
+void draw_which_key_sample(Canvas& c, Rect r) {
+    const Rect big{r.x, r.y, r.w, 200 * c.metrics().cell_h()};
+    auto L = which_key_sample_layout(big, c.theme(), c.metrics());
+    // Laid out against a tall panel, then moved to the top left of the sample rect.
+    const int dx = r.x - L.box.x, dy = r.y - L.box.y;
+    for (Rect* b : {&L.box, &L.title_bar, &L.foot}) b->x += dx, b->y += dy;
+    for (auto& t : L.title) t.x += dx;
+    for (auto& t : L.foot_runs) t.x += dx;
+    for (auto& cell : L.cells) cell.y += dy, cell.key.x += dx, cell.label.x += dx;
+    draw_which_key(c, L);
+}
+
 // --- Catalog ---------------------------------------------------------------------------
 
 using G = ShowcaseGroup;
 
 constexpr ShowcaseEntry kCatalog[] = {
     {"MenuBar", G::layout,
-     "The top bar of a window: app name, top-level items and a muted tagline on chrome."},
+     "The top bar, drawn like a PopupMenu on its side: one row of items, key letters in accent, "
+     "the current item on line.",
+     menu_rows, draw_menu},
     {"TabStrip", G::layout,
-     "A row of buffer tabs on bar; the active tab joins the content below it."},
+     "A row of buffer tabs drawn like the MenuBar: number keys in accent, the active tab on line."},
     {"Panel", G::layout,
      "A section of a side panel or a box inside content: a title bar on bar over a chrome body."},
+    {"ContextPanel", G::layout,
+     "The right side panel: follows the selection, filters with /, links every group to its "
+     "source and shows the console command for the field you edit."},
     {"StatusLine", G::layout,
      "The line under the content: mode, file, type, position and other short facts in small "
      "muted on chrome.",
@@ -148,6 +236,10 @@ constexpr ShowcaseEntry kCatalog[] = {
     {"PopupMenu", G::navigation,
      "Completion lists, dropdowns and context menus: a chrome box with a stroke-1 line border "
      "and no shadow."},
+    {"WhichKey", G::navigation,
+     "The keys you can press next, after a prefix such as the leader: keys in accent, groups "
+     "in link with a +.",
+     which_key_rows, draw_which_key_sample},
     {"Button", G::controls,
      "A square button on raised with a stroke-1 line border and a text label."},
     {"TextInput", G::controls,

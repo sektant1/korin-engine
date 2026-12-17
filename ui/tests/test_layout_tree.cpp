@@ -2,6 +2,7 @@
 
 #include "vimkorin/layout_tree.hpp"
 
+#include <cstdlib>
 #include <set>
 
 using namespace vimkorin;
@@ -155,4 +156,166 @@ TEST_CASE("split_root puts a full-height window at the left of everything") {
     CHECK(M.find(top)->rect.cols == 100);
     CHECK(t.close(top));  // the old root's parent pointers are still right
     CHECK(t.window_count() == 1);
+}
+
+// --- Pinned side window --------------------------------------------------------------
+
+namespace {
+const CellRect& rect_of(const Layout& l, WindowId id) {
+    const WindowRect* w = l.find(id);
+    REQUIRE(w);
+    return w->rect;
+}
+
+// The pinned window is the full-height leftmost column, `cols` wide.
+void check_pinned(const LayoutTree& t, WindowId pin, int cols) {
+    const Layout l = t.layout(kArea);
+    const CellRect& r = rect_of(l, pin);
+    CHECK(r == CellRect{0, 0, cols, kArea.rows});
+    check_tiles(l, kArea);
+}
+}  // namespace
+
+TEST_CASE("pinned: splits, split_root and move_to_edge never move the pinned window") {
+    LayoutTree t;
+    const WindowId pin = t.pin_left(20);
+    CHECK(t.pinned() == pin);
+    CHECK(t.pin_left(30) == pin);  // only one
+    check_pinned(t, pin, 20);
+    CHECK(t.split(pin, SplitAxis::vertical) == kNoWindow);
+    CHECK(t.split(pin, SplitAxis::horizontal) == kNoWindow);
+    const WindowId a = t.split(1, SplitAxis::vertical);
+    const WindowId b = t.split(a, SplitAxis::horizontal);
+    check_pinned(t, pin, 20);
+    const WindowId top = t.split_root(SplitAxis::horizontal);
+    check_pinned(t, pin, 20);
+    CHECK(rect_of(t.layout(kArea), top).col == 21);  // right of the pin, full width of the rest
+    CHECK(rect_of(t.layout(kArea), top).cols == kArea.cols - 21);
+    const WindowId left = t.split_root(SplitAxis::vertical);
+    check_pinned(t, pin, 20);
+    CHECK(rect_of(t.layout(kArea), left).col == 21);
+    for (bool first : {true, false})
+        for (SplitAxis ax : {SplitAxis::vertical, SplitAxis::horizontal}) {
+            CHECK(t.move_to_edge(b, ax, first));
+            check_pinned(t, pin, 20);
+        }
+    CHECK_FALSE(t.move_to_edge(pin, SplitAxis::vertical, false));
+    CHECK(t.exchange(pin) == kNoWindow);
+    t.equalize();
+    check_pinned(t, pin, 20);
+}
+
+TEST_CASE("pinned: the last unpinned window can't be exchanged with it; closing unpins") {
+    LayoutTree t;
+    const WindowId pin = t.pin_left(20);
+    CHECK(t.exchange(1) == kNoWindow);
+    CHECK_FALSE(t.move_to_edge(1, SplitAxis::vertical, true));
+    CHECK(t.close(1));
+    CHECK(t.windows() == std::vector<WindowId>{pin});
+    // A new window comes back to the right of it.
+    const WindowId w = t.split_root(SplitAxis::vertical);
+    check_pinned(t, pin, 20);
+    CHECK(rect_of(t.layout(kArea), w).col == 21);
+    CHECK(t.close(pin));
+    CHECK(t.pinned() == kNoWindow);
+    CHECK(t.windows() == std::vector<WindowId>{w});
+}
+
+TEST_CASE("pinned: resizing it keeps a fixed width that follows window resizes") {
+    LayoutTree t;
+    const WindowId pin = t.pin_left(20);
+    CHECK(t.resize(pin, SplitAxis::vertical, 5, kArea));
+    check_pinned(t, pin, 25);
+    const CellRect wide{0, 0, 161, 40};
+    CHECK(rect_of(t.layout(wide), pin).cols == 25);
+}
+
+// --- Sizes ---------------------------------------------------------------------------
+
+TEST_CASE("resize grows or shrinks a window by moving the nearest separator") {
+    LayoutTree t;
+    const WindowId left = t.split(1, SplitAxis::vertical);  // [left | 1], 40 + 1 + 40
+    CHECK(rect_of(t.layout(kArea), left).cols == 40);
+    CHECK(t.resize(left, SplitAxis::vertical, 5, kArea));
+    CHECK(rect_of(t.layout(kArea), left).cols == 45);
+    CHECK(rect_of(t.layout(kArea), 1).cols == 35);
+    CHECK(t.resize(1, SplitAxis::vertical, 10, kArea));  // second child: the separator moves left
+    CHECK(rect_of(t.layout(kArea), 1).cols == 45);
+    CHECK_FALSE(t.resize(1, SplitAxis::horizontal, 3, kArea));  // no horizontal split
+    // A share, not a fixed size: it scales with the area.
+    CHECK(std::abs(rect_of(t.layout({0, 0, 161, 40}), 1).cols - 90) <= 1);
+    check_tiles(t.layout(kArea), kArea);
+}
+
+TEST_CASE("resize takes what the nearest split can't give from the next one up") {
+    LayoutTree t;
+    const WindowId a = t.split(1, SplitAxis::vertical);  // [a | 1]
+    const WindowId b = t.split(1, SplitAxis::vertical);  // [a | [b | 1]]
+    CHECK(t.set_size(1, SplitAxis::vertical, 1000, kArea));  // maximize, like <C-w>|
+    CHECK(rect_of(t.layout(kArea), 1).cols == kArea.cols - 4);  // a and b keep one column
+    CHECK(rect_of(t.layout(kArea), a).cols == 1);
+    CHECK(rect_of(t.layout(kArea), b).cols == 1);
+    CHECK(t.set_size(1, SplitAxis::vertical, 10, kArea));
+    CHECK(rect_of(t.layout(kArea), 1).cols == 10);
+    check_tiles(t.layout(kArea), kArea);
+}
+
+TEST_CASE("equalize counts windows along each axis") {
+    LayoutTree t;
+    const WindowId a = t.split(1, SplitAxis::vertical);
+    t.split(1, SplitAxis::vertical);  // [a | [b | 1]]: a gets half by default
+    CHECK(rect_of(t.layout(kArea), a).cols == 40);
+    t.equalize();
+    const Layout l = t.layout(kArea);  // 81 = 3 windows + 2 separators: 26 or 27 each
+    for (const auto& w : l.windows) CHECK(std::abs(w.rect.cols - 26) <= 1);
+}
+
+TEST_CASE("drag_separator moves the separator in Layout::separators order") {
+    LayoutTree t;
+    const WindowId top = t.split(1, SplitAxis::horizontal);  // [top / 1], 20 + 1 + 19
+    const Layout before = t.layout(kArea);
+    REQUIRE(before.separators.size() == 1);
+    CHECK(before.separators[0].split == kArea);
+    CHECK(t.drag_separator(0, -5, kArea));
+    CHECK(rect_of(t.layout(kArea), top).rows == rect_of(before, top).rows - 5);
+    CHECK_FALSE(t.drag_separator(3, 1, kArea));
+    t.drag_separator(0, -100, kArea);
+    CHECK(rect_of(t.layout(kArea), top).rows == 1);  // never below one row
+}
+
+// --- Moving windows ------------------------------------------------------------------
+
+TEST_CASE("exchange swaps places with the sibling window") {
+    LayoutTree t;
+    const WindowId left = t.split(1, SplitAxis::vertical);
+    const CellRect where = rect_of(t.layout(kArea), left);
+    CHECK(t.exchange(left) == 1);
+    CHECK(rect_of(t.layout(kArea), 1) == where);
+    CHECK(t.windows() == std::vector<WindowId>{1, left});
+}
+
+TEST_CASE("move_to_edge puts a window along a whole side") {
+    LayoutTree t;
+    const WindowId a = t.split(1, SplitAxis::vertical);
+    const WindowId b = t.split(1, SplitAxis::horizontal);  // [a | [b / 1]]
+    CHECK(t.move_to_edge(b, SplitAxis::horizontal, false));  // <C-w>J: bottom, full width
+    const CellRect r = rect_of(t.layout(kArea), b);
+    CHECK(r.col == 0);
+    CHECK(r.cols == kArea.cols);
+    CHECK(r.bottom() == kArea.bottom());
+    CHECK(t.move_to_edge(a, SplitAxis::vertical, false));  // <C-w>L
+    CHECK(rect_of(t.layout(kArea), a).right() == kArea.right());
+    CHECK(rect_of(t.layout(kArea), a).rows == kArea.rows);
+    check_tiles(t.layout(kArea), kArea);
+}
+
+TEST_CASE("pinned: maximizing another window never squeezes the pinned one") {
+    LayoutTree t;
+    const WindowId pin = t.pin_left(20);
+    const WindowId a = t.split(1, SplitAxis::vertical);
+    CHECK(t.set_size(a, SplitAxis::vertical, 1000, kArea));
+    check_pinned(t, pin, 20);
+    CHECK(rect_of(t.layout(kArea), 1).cols == 1);
+    CHECK_FALSE(t.resize(1, SplitAxis::vertical, -5, kArea));  // only the pinned split is left
+    check_pinned(t, pin, 20);
 }

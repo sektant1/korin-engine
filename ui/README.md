@@ -72,6 +72,46 @@ Insert (the user's override of guide 6.1), a hollow block when unfocused.
 folder read when it opens) into a `TreeView`, drawn by `draw_tree_view`. Keys:
 `j`/`k`, `gg`/`G`, `l`/`h` open and close, `<CR>` returns the file to open.
 
+## Windows
+
+`LayoutTree` holds the splits. Beyond `split`/`close` it has Vim's window moves as
+plain functions on cells: `resize`, `set_size`, `equalize` (`<C-w>< > + - _ | =`),
+`exchange` (`<C-w>x`), `move_to_edge` (`<C-w>H J K L`) and `drag_separator` for border
+drags (`Layout::separators[i].split` is the area that separator divides).
+
+`pin_left(cols)` adds a side window that nothing moves: it can't be split, exchanged or
+moved, `split_root` and `move_to_edge` work right of it, and resizing other windows
+keeps its width. The sandbox pins the file explorer this way, routes every `<C-w>` key
+to its own windows (unknown ones are `E474`, never passed to Neovim), keeps one
+window besides the explorer open, and focuses a window on click.
+
+## Menu bar
+
+`MenuBar` is data, and its actions are command lines:
+
+```cpp
+vimkorin::MenuBar bar;
+bar.name = "engine";
+bar.add("Build", {.label = "Build game", .command = "BuildGame", .keys = "<leader>b"});
+bar.add("Build", {.label = "Show grid", .command = "ToggleGrid", .checked = [&] { return grid; }});
+vimkorin::sync_menu_bar(bar, registry);          // disables entries whose command is unknown
+
+vimkorin::MenuBarState menu;
+const auto layout = vimkorin::layout_menu_bar(bar, menu, bar_rect, screen, theme, metrics);
+auto action = vimkorin::menu_bar_key(bar, menu, key);          // F10, Alt+letter, arrows...
+action = vimkorin::menu_bar_mouse(bar, menu, layout, mouse);   // titles, hover, drag-release
+if (!action.command.empty()) input.execute(action.command);   // same registry as : and keys
+vimkorin::draw_menu_bar(canvas, layout);
+// ... draw panes ...
+vimkorin::draw_menu_popup(canvas, layout);                   // last, covers the panes
+```
+
+From Lua, `vk.menu.add(menu, { label, cmd, keys, checked })`, `vk.menu.rule(menu)` and
+`vk.menu.remove(menu, label)` add entries owned by the script; reloading the config
+removes them. `:Menu Build` opens a menu, `:Menu Build>Build game` runs an entry.
+`sandbox/init.lua` extends the host's Build menu that way (a `Show grid` toggle); `vimkorin::sdl3::translate_mouse`
+converts SDL mouse events to `MouseEvent`.
+
 ## Build this repo
 
 ```sh

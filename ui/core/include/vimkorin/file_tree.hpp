@@ -21,6 +21,9 @@
 
 namespace vimkorin {
 
+// zR reads folders until the tree holds this many items.
+inline constexpr std::size_t kFileTreeExpandCap = 5000;
+
 struct FileTreeOptions {
     bool show_hidden = false;
 };
@@ -28,6 +31,7 @@ struct FileTreeOptions {
 struct FileTreeKeyResult {
     bool handled = false;
     std::optional<std::filesystem::path> opened;  // a file <CR> activated
+    bool not_found = false;                       // a search or n/N found nothing
 };
 
 class FileTree {

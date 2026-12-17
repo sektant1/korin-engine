@@ -16,10 +16,16 @@
 // --screenshot renders one frame, writes it and exits.
 //
 // Keys: text editing as in Neovim · `:` commands · `~` or `` ` `` console (Normal mode)
-// · Ctrl+h/j/k/l and <C-w>h/j/k/l/s/v/c/o for windows · <leader>? lists every keymap
-// · <leader>e explorer (Space is the leader).
+// · Ctrl+h/j/k/l and Vim's <C-w> keys for windows (w W p t b, s v n c q o, x H J K L,
+//   = < > + - _ |, with counts), :resize, :vertical resize; click a window to focus it,
+//   drag a separator to resize · the explorer stays at the left, full height
+// · a key sequence held 300 ms (or <leader>?) shows which keys follow; ? there or
+//   :Keymaps lists every keymap
+// · <leader>e explorer (Space is the leader) · F10 or Alt+letter opens the menu bar,
+// with the mouse opening titles and choosing entries.
 // Commands: :e :w :saveas :wq :enew :sp :vsp :close :only :q :qa :wincmd :echo :help
-// :clear :map :set :Keymaps :Explore :Showcase :ReloadConfig :lua :source, :BuildGame and :DebugStart (samples);
+// :clear :map :set :Keymaps :Explore :Showcase :ReloadConfig :Menu :lua :source,
+// :BuildGame and :DebugStart (samples);
 // anything else goes to Neovim.
 #include "editor.hpp"
 
@@ -192,6 +198,9 @@ int main(int argc, char** argv) {
                     default:
                         if (auto ev = vk::sdl3::translate_key(e)) {
                             ed.key(*ev, static_cast<std::int64_t>(SDL_GetTicks()));
+                            dirty = true;
+                        } else if (auto mev = vk::sdl3::translate_mouse(e, window.sdl())) {
+                            ed.mouse(*mev, static_cast<std::int64_t>(SDL_GetTicks()));
                             dirty = true;
                         }
                 }

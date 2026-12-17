@@ -22,11 +22,11 @@ body{margin:0;background:var(--desk)}
 <nav class="ft-menubar" aria-label="Main">
 <span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
 <span class="ft-menubar__items">
-<a class="ft-menubar__item" href="#" aria-current="page">Projects</a>
-<a class="ft-menubar__item" href="#">Settings</a>
-<a class="ft-menubar__item" href="#">Help</a>
+<a class="ft-menubar__item" href="#" aria-current="page"><span class="ft-menubar__key">P</span>rojects</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">S</span>ettings</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">H</span>elp</a>
 </span>
-<span class="ft-menubar__tagline">no project open</span>
+<span class="ft-menubar__tagline">[no project open]</span>
 </nav>
 <div style="flex: 1; background: var(--editor); padding: var(--s8) 80px; display: flex; flex-direction: column; gap: var(--s7)">
 <div><h1 class="title"><span class="accent" aria-hidden="true">█ </span>OPEN PROJECT</h1><p class="small" style="margin: var(--s2) 0 0; color: var(--muted); letter-spacing: 0.2em">PICK A FOLDER THAT HOLDS A project.lua</p></div>
@@ -38,7 +38,7 @@ body{margin:0;background:var(--desk)}
 <li class="ft-popup__row" role="option" aria-selected="true"><span>~/dev/<span class="ft-popup__match">sa</span>ndbox/</span><span class="ft-popup__kind">[project]</span></li>
 </ul></span></div>
 <section class="ft-panel" style="margin-top: var(--s7)">
-<div class="ft-panel__title"><span>[oil] ~/dev/</span><span style="font-weight: 400">7 entries</span></div>
+<div class="ft-panel__title is-focused"><span>[oil] ~/dev/</span><span style="font-weight: 400">7 entries</span></div>
 <div class="grid" style="padding: var(--s3) 0">
 <div class="row" style="--cols: 1fr 10ch 12ch"><span style="color: var(--link)">../</span><span style="color: var(--muted)"></span><span style="color: var(--muted); text-align: right"></span></div>
 <div class="row" style="--cols: 1fr 10ch 12ch"><span style="color: var(--link)">platformer/</span><span style="color: var(--muted)">[project]</span><span style="color: var(--muted); text-align: right">3 days ago</span></div>
@@ -62,8 +62,8 @@ body{margin:0;background:var(--desk)}
 <span class="muted">last build</span><span><span style="color: var(--code_str)">ok</span> <span class="muted">today</span></span>
 </div>
 <div style="display: flex; gap: var(--s4); padding: var(--s3) var(--s5) var(--s5)">
-<button class="ft-btn" type="button" style="outline: var(--stroke-1) solid var(--accent)">Open</button>
-<button class="ft-btn" type="button">Cancel</button>
+<button class="ft-btn" type="button">Open<kbd>Enter</kbd></button>
+<button class="ft-btn" type="button">Cancel<kbd>Esc</kbd></button>
 </div>
 </section>
 </div>

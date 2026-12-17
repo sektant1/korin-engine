@@ -3,6 +3,7 @@
 #include "vimkorin/draw_list.hpp"
 
 #include <algorithm>
+#include <cctype>
 
 namespace vimkorin {
 
@@ -137,20 +138,124 @@ void draw_tree_view(Canvas& c, const TreeLayout& L) {
     }
 }
 
+namespace {
+
+std::string lower_ascii(std::string s) {
+    for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+// Opens every folder around item `i` so it shows.
+void reveal(TreeView& t, int i) {
+    for (int p = parent_of(t, i); p >= 0; p = parent_of(t, p)) t.items[static_cast<std::size_t>(p)].open = true;
+}
+
+// The next match after `from` (or before it, backwards), wrapping; -1 if none.
+int next_match(const TreeView& t, int from, bool forward, bool include_from) {
+    const auto hits = tree_search(t, t.search);
+    if (hits.empty()) return -1;
+    if (forward) {
+        for (int h : hits)
+            if (h > from || (include_from && h == from)) return h;
+        return hits.front();
+    }
+    for (auto it = hits.rbegin(); it != hits.rend(); ++it)
+        if (*it < from || (include_from && *it == from)) return *it;
+    return hits.back();
+}
+
+}  // namespace
+
+std::vector<int> tree_search(const TreeView& t, const std::string& pattern) {
+    std::vector<int> out;
+    if (pattern.empty()) return out;
+    const std::string p = lower_ascii(pattern);
+    for (int i = 0; i < count(t); ++i)
+        if (lower_ascii(t.items[static_cast<std::size_t>(i)].name).find(p) != std::string::npos) out.push_back(i);
+    return out;
+}
+
 TreeKeyResult tree_view_key(TreeView& t, const KeyEvent& ev) {
     TreeKeyResult res;
     if (t.items.empty()) return res;
-    const bool g = t.pending_g;
-    t.pending_g = false;
+    const bool plain = ev.mods == mod_none;
+    if (t.searching) {  // typing the pattern: the cursor follows the first match
+        res.handled = true;
+        if (ev.mods == mod_none && ev.key == key::escape) {
+            t.searching = false;
+            t.cursor = t.search_from;
+            return res;
+        }
+        if (ev.mods == mod_none && ev.key == key::enter) {
+            t.searching = false;
+            res.not_found = !t.search.empty() && tree_search(t, t.search).empty();
+            return res;
+        }
+        if (ev.mods == mod_none && ev.key == key::backspace) {
+            if (t.search.empty()) {
+                t.searching = false;
+                t.cursor = t.search_from;
+                return res;
+            }
+            while (!t.search.empty() && (static_cast<unsigned char>(t.search.back()) & 0xC0) == 0x80) t.search.pop_back();
+            if (!t.search.empty()) t.search.pop_back();
+        } else if (plain && ev.key >= 0x20 && ev.key < key::named) {
+            append_utf8(t.search, ev.key);
+        } else {
+            return res;
+        }
+        const int hit = t.search.empty() ? -1 : next_match(t, t.search_from, true, true);
+        if (hit >= 0) {
+            reveal(t, hit);
+            t.cursor = hit;
+        } else {
+            t.cursor = t.search_from;
+        }
+        return res;
+    }
+    const bool g = t.pending_g, z = t.pending_z;
+    t.pending_g = t.pending_z = false;
     const auto vis = tree_visible_items(t);
     const int cur = visible_anchor(t, t.cursor);
     const auto pos = static_cast<int>(std::find(vis.begin(), vis.end(), cur) - vis.begin());
     const int last = static_cast<int>(vis.size()) - 1;
     auto& item = t.items[static_cast<std::size_t>(cur)];
-    const bool plain = ev.mods == mod_none;
     res.handled = true;
 
-    if (plain && (ev.key == U'j' || ev.key == key::down)) t.cursor = vis[static_cast<std::size_t>(std::min(pos + 1, last))];
+    if (z) {
+        if (plain && ev.key == U'a') {
+            const int f = item.folder ? cur : parent_of(t, cur);
+            if (f >= 0) {
+                auto& folder = t.items[static_cast<std::size_t>(f)];
+                folder.open = !folder.open;
+                t.cursor = f;
+            }
+        } else if (plain && ev.key == U'M') {
+            for (auto& it : t.items) if (it.folder) it.open = false;
+            int top = cur;
+            while (parent_of(t, top) >= 0) top = parent_of(t, top);
+            t.cursor = top;
+        } else if (plain && ev.key == U'R') {
+            for (auto& it : t.items) if (it.folder) it.open = true;
+            res.expanded_all = true;
+        }
+        return res;  // z then anything else: both keys are taken
+    }
+    if (plain && ev.key == U'z') t.pending_z = true;
+    else if (plain && ev.key == U'/') {
+        t.searching = true;
+        t.search.clear();
+        t.search_from = cur;
+    } else if (plain && (ev.key == U'n' || ev.key == U'N')) {
+        const int hit = t.search.empty() ? -1 : next_match(t, cur, ev.key == U'n', false);
+        if (hit < 0) res.not_found = true;
+        else {
+            reveal(t, hit);
+            t.cursor = hit;
+        }
+    } else if (plain && ev.key == U'-') {
+        if (const int p = parent_of(t, cur); p >= 0) t.cursor = p;
+    } else if (plain && (ev.key == U'j' || ev.key == key::down)) t.cursor = vis[static_cast<std::size_t>(std::min(pos + 1, last))];
     else if (plain && (ev.key == U'k' || ev.key == key::up)) t.cursor = vis[static_cast<std::size_t>(std::max(pos - 1, 0))];
     else if (plain && ev.key == U'G') t.cursor = vis.back();
     else if (plain && ev.key == U'g') {

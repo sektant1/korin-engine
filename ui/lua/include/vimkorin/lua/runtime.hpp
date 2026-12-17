@@ -16,6 +16,14 @@
 //                                         opts.args, opts.fargs, opts.bang; opts.desc,
 //                                         opts.nargs ("0" rejects arguments)
 //   vk.api.del_user_command(name)
+//   vk.menu.add(menu, { label, cmd, keys, checked })
+//                                         menu is created if needed; cmd is a command
+//                                         line, checked a function returning a bool for
+//                                         [x]/[ ] toggles. Also accepts
+//                                         (menu, label, cmd, opts). The runtime removes
+//                                         its entries when destroyed.
+//   vk.menu.rule(menu)                    dashed separator
+//   vk.menu.remove(menu, label)
 //   vk.cmd(line)                          runs a command line; raises on failure
 //   vk.notify(msg, level)                 command line message; level "error" fails it
 //   vk.g.mapleader                        leader, read when a mapping is set
@@ -24,11 +32,12 @@
 //
 // The runtime also adds the commands :lua {code} (`:lua =expr` prints the value),
 // :source {file} and :luafile {file}. Lua errors never escape: they come back as a
-// failed CommandResult. Destroying the runtime removes every command and mapping it
-// added. Nothing outside this module includes Lua or sol2 headers.
+// failed CommandResult. Destroying the runtime removes every command, mapping and menu
+// item it added. Nothing outside this module includes Lua or sol2 headers.
 #pragma once
 
 #include "vimkorin/command_registry.hpp"
+#include "vimkorin/menu_bar.hpp"
 #include "vimkorin/modal_input.hpp"
 
 #include <memory>
@@ -39,7 +48,8 @@ namespace vimkorin::lua {
 
 class Runtime {
 public:
-    explicit Runtime(ModalInput& input);  // commands go to input.registry()
+    // Commands go to input.registry(); menus (when given) receive vk.menu entries.
+    explicit Runtime(ModalInput& input, MenuBar* menu = nullptr);
     ~Runtime();
     Runtime(const Runtime&) = delete;
     Runtime& operator=(const Runtime&) = delete;

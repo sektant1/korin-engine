@@ -22,11 +22,11 @@ body{margin:0;background:var(--desk)}
 <nav class="ft-menubar" aria-label="Main">
 <span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
 <span class="ft-menubar__items">
-<a class="ft-menubar__item" href="#" aria-current="page">Projects</a>
-<a class="ft-menubar__item" href="#">Settings</a>
-<a class="ft-menubar__item" href="#">Help</a>
+<a class="ft-menubar__item" href="#" aria-current="page"><span class="ft-menubar__key">P</span>rojects</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">S</span>ettings</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">H</span>elp</a>
 </span>
-<span class="ft-menubar__tagline">no project open</span>
+<span class="ft-menubar__tagline">[no project open]</span>
 </nav>
 <div style="flex: 1; background: var(--editor); padding: var(--s8) 80px; display: flex; flex-direction: column; gap: var(--s7)">
 <div><h1 class="title"><span class="accent" aria-hidden="true">█ </span>NEW PROJECT</h1><p class="small" style="margin: var(--s2) 0 0; color: var(--muted); letter-spacing: 0.2em">NAME IT, PICK A TEMPLATE, GO</p></div>
@@ -46,7 +46,7 @@ body{margin:0;background:var(--desk)}
 <label class="ft-toggle" style="display: inline-block"><input type="checkbox" checked><span class="ft-toggle__box">[<b>x</b>]</span> lua scripting</label>
 <label class="ft-toggle" style="display: inline-block"><input type="checkbox"><span class="ft-toggle__box">[ ]</span> open after create</label></span></div>
 <div class="small" style="border-top: var(--stroke-1) dashed var(--line); padding-top: var(--s3); color: var(--muted)"><span class="accent" aria-hidden="true">λ </span>project_new arena ~/dev/arena <span style="white-space: nowrap">--template 3d</span> <span style="white-space: nowrap">--renderer vulkan</span> <span style="white-space: nowrap">--git --lua</span></div>
-<div style="display: flex; gap: var(--s4)"><button class="ft-btn" type="button" style="outline: var(--stroke-1) solid var(--accent)">Create</button><button class="ft-btn" type="button">Cancel</button></div>
+<div style="display: flex; gap: var(--s4)"><button class="ft-btn" type="button">Create<kbd>Enter</kbd></button><button class="ft-btn" type="button">Cancel<kbd>Esc</kbd></button></div>
 </section>
 <section class="ft-panel" style="flex: 1 1 380px; max-width: 480px">
 <div class="ft-panel__title"><span>[will create] ~/dev/arena/</span></div>

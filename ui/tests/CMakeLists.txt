@@ -13,6 +13,7 @@ add_executable(vimkorin_tests
     test_layout_tree.cpp
     test_focus.cpp
     test_status_line.cpp
+    test_menu_bar.cpp
     test_split_view.cpp
     test_key_notation.cpp
     test_command_registry.cpp
@@ -24,6 +25,7 @@ add_executable(vimkorin_tests
     test_tree_view.cpp
     test_file_tree.cpp
     test_key_help.cpp
+    test_which_key.cpp
     test_text_view.cpp
 )
 target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)

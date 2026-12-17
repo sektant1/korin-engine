@@ -12,6 +12,13 @@
 <helmet>
 <style>
 body{margin:0;background:var(--desk)}
+.irow{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--s3);padding:0 var(--s5)}
+.irow>.muted:first-child{flex:1 1 auto;min-width:6ch}
+.igrp{margin-left:auto;display:flex;align-items:baseline;column-gap:var(--s3);white-space:nowrap}
+.ival{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.iunit{color:var(--muted);font-size:14px;width:4ch;text-align:right}
+.irow.is-cursor{background:var(--line)}
+.irow.is-cursor>*,.irow.is-cursor .muted{color:var(--text)}
 </style>
 </helmet>
 <div class="ft" style="width: 100%; min-height: 820px; display: flex; flex-direction: column">
@@ -20,16 +27,19 @@ body{margin:0;background:var(--desk)}
 <nav class="ft-menubar" aria-label="Main">
 <span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
 <span class="ft-menubar__items">
-<a class="ft-menubar__item" href="#" aria-current="page">Scene</a>
-<a class="ft-menubar__item" href="#">Assets</a>
-<a class="ft-menubar__item" href="#">Build</a>
-<a class="ft-menubar__item" href="#">Run</a>
-<a class="ft-menubar__item" href="#">Help</a>
+<a class="ft-menubar__item" href="#" aria-current="page"><span class="ft-menubar__key">S</span>cene</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">A</span>ssets</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">B</span>uild</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">R</span>un</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">H</span>elp</a>
 </span>
-<span class="ft-menubar__tagline">sandbox · vulkan · debug</span>
+<span class="ft-menubar__tagline">[sandbox · vulkan · debug]</span>
 </nav>
 
 <!-- main split -->
+
+
+<!-- status line -->
 <div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0; justify-content: flex-start">
 
 <!-- left: asset tree + scene tree -->
@@ -68,10 +78,10 @@ body{margin:0;background:var(--desk)}
 <!-- center: tabs + neovim buffer + console -->
 <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--editor)">
 <div class="ft-tabs" role="tablist">
-<button class="ft-tab" role="tab" aria-selected="false" type="button">game</button>
-<button class="ft-tab" role="tab" aria-selected="false" type="button">scene</button>
-<button class="ft-tab" role="tab" aria-selected="true" type="button" style="background: var(--code_bg)">player.lua <span class="ft-tab__dirty">[+]</span></button>
-<button class="ft-tab" role="tab" aria-selected="false" type="button">grid.frag</button>
+<button class="ft-tab" role="tab" aria-selected="false" type="button"><span class="ft-tab__key">1</span> game</button>
+<button class="ft-tab" role="tab" aria-selected="false" type="button"><span class="ft-tab__key">2</span> scene</button>
+<button class="ft-tab" role="tab" aria-selected="true" type="button"><span class="ft-tab__key">3</span> player.lua <span class="ft-tab__dirty">[+]</span></button>
+<button class="ft-tab" role="tab" aria-selected="false" type="button"><span class="ft-tab__key">4</span> grid.frag</button>
 </div>
 
 <div style="position: relative; flex: 1; background: var(--code_bg); border-bottom: var(--stroke-1) solid var(--line)">
@@ -127,17 +137,21 @@ body{margin:0;background:var(--desk)}
 <aside style="flex: 1 1 300px; max-width: 100%; background: var(--chrome); border-left: var(--stroke-1) solid var(--line); display: flex; flex-direction: column; width: 465px">
 <div class="ft-panel__title"><span>[watch] player</span><span style="font-weight: 400">live · frame 4182</span></div>
 <div class="grid" style="padding: var(--s3) 0 var(--s4); color: var(--code_text)">
-<div style="display: grid; grid-template-columns: 12ch 1fr; padding: 0 var(--s5)"><span class="muted">self.pos</span><span>{ <span class="ft-num">2.40</span>, <span class="ft-num">0.00</span>, <span class="ft-num">-1.20</span> }</span></div>
-<div style="display: grid; grid-template-columns: 12ch 1fr; padding: 0 var(--s5)"><span class="muted">self.vel</span><span>{ x = <span class="ft-num">0</span>, y = <span class="ft-num">0</span> }</span></div>
-<div style="display: grid; grid-template-columns: 12ch 1fr; padding: 0 var(--s5)"><span class="muted">self.speed</span><span class="ft-num">4.5</span></div>
-<div style="display: grid; grid-template-columns: 12ch 1fr; padding: 0 var(--s5); background: var(--line); color: var(--text)"><span>self.jump</span><span class="ft-num">0.55</span></div>
-<div style="display: grid; grid-template-columns: 12ch 1fr; padding: 0 var(--s5)"><span class="muted">self.anim</span><span>animator <span class="muted">(walk, 0.42 s)</span></span></div>
-<div style="display: grid; grid-template-columns: 12ch 1fr; padding: 0 var(--s5)"><span class="muted">dt</span><span class="ft-num">0.0166</span></div>
+<div class="irow"><span class="muted">self.pos</span><span class="igrp"><span class="ival">{<span class="ft-num">2.40</span>, <span class="ft-num">0.00</span>, <span class="ft-num">-1.20</span>}</span><span class="iunit">vec3</span></span></div>
+<div class="irow"><span class="muted">self.vel</span><span class="igrp"><span class="ival">{<span class="ft-num">0</span>, <span class="ft-num">0</span>}</span><span class="iunit">vec2</span></span></div>
+<div class="irow"><span class="muted">self.speed</span><span class="igrp"><span class="ival"><span class="ft-num">4.5</span></span><span class="iunit">num</span></span></div>
+<div class="irow is-cursor"><span class="muted">self.jump</span><span class="igrp"><span class="ival"><span class="ft-num">0.55</span></span><span class="iunit">num</span></span></div>
+<div class="irow"><span class="muted">self.anim</span><span class="igrp"><span class="ival">walk <span class="muted">0.42 s</span></span><span class="iunit">obj</span></span></div>
+<div class="irow"><span class="muted">dt</span><span class="igrp"><span class="ival"><span class="ft-num">0.0166</span></span><span class="iunit">num</span></span></div>
 </div>
 <div class="ft-panel__title" style="border-top: var(--stroke-1) solid var(--line)"><span>[docs] self.jump</span></div>
-<div class="ui" style="padding: var(--s3) var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s2)">
-<span><span class="ft-ty">number</span> <span class="muted">· field of</span> <span class="ft-ty">Player</span></span>
-<span>Set to <span class="ft-num">0.55</span> in <a href="#" style="color: var(--link)">player.lua:8</a>. Shown in the Inspector as the <code class="ft-inline-code">jump</code> slider, range <span class="ft-num">0</span> to <span class="ft-num">2</span>.</span>
+<div class="grid" style="padding: var(--s3) 0 var(--s4); color: var(--code_text)">
+<div class="irow"><span class="muted">type</span><span class="igrp"><span class="ival"><span class="ft-ty">number</span></span><span class="iunit"></span></span></div>
+<div class="irow"><span class="muted">field of</span><span class="igrp"><span class="ival"><span class="ft-ty">Player</span></span><span class="iunit"></span></span></div>
+<div class="irow"><span class="muted">set in</span><span class="igrp"><span class="ival"><a href="#" style="color: var(--link)">player.lua:8</a></span><span class="iunit"></span></span></div>
+<div class="irow"><span class="muted">default</span><span class="igrp"><span class="ival"><span class="ft-num">0.55</span></span><span class="iunit">s</span></span></div>
+<div class="irow"><span class="muted">inspector</span><span class="igrp"><span class="ival"><code class="ft-inline-code">jump</code> slider</span><span class="iunit"></span></span></div>
+<div class="irow"><span class="muted">range</span><span class="igrp"><span class="ival"><span class="ft-num">0</span> – <span class="ft-num">2</span></span><span class="iunit">s</span></span></div>
 </div>
 <div class="ft-panel__title" style="border-top: var(--stroke-1) solid var(--line)"><span>[attached to]</span><span style="font-weight: 400">1 entity</span></div>
 <ul class="ft-tree grid" role="tree" aria-label="Entities running player.lua" style="padding: var(--s3) var(--s3) var(--s4)">
@@ -146,12 +160,10 @@ body{margin:0;background:var(--desk)}
 <div style="flex: 1"></div>
 <div class="small" style="border-top: var(--stroke-1) dashed var(--line); padding: var(--s3) var(--s5); color: var(--muted)">hot reload on <span style="color: var(--text)">:w</span> · last reload 3 ms</div>
 </aside>
-</div>
-
-<!-- status line -->
-<div class="ft-status">
+</div><div class="ft-status">
 <span class="ft-status__cell ft-status__mode is-insert">INSERT</span>
 <span class="ft-status__cell ft-status__file">scripts/player.lua <span class="accent">[+]</span></span>
+<span class="ft-status__cell ft-status__hints"><kbd>^n</kbd>/<kbd>^p</kbd> choose · <kbd>^y</kbd> accept · <kbd>Esc</kbd> normal</span>
 <span class="ft-status__cell">lua</span>
 <span class="ft-status__cell">21:25</span>
 <span class="ft-status__cell">80%</span>
@@ -160,10 +172,10 @@ body{margin:0;background:var(--desk)}
 
 <!-- command line -->
 <div class="ft-cmdline">
-<span><span class="ft-cmdline__prompt" aria-hidden="true">λ </span><b style="color: var(--text)">-- INSERT --</b></span>
+<span><b style="color: var(--text)">-- INSERT --</b></span><p style="margin: 0">λ</p><p style="margin: 0">λ</p><p style="margin: 0">λ</p>
 <span class="ft-cmdline__pending"></span>
 </div>
-<p style="margin: 0; position: absolute; left: 1035px; top: 485px">./build/debug/sandbox/sandbox --scale 2 --size 1280x720</p></div>
+<p style="margin: 0; position: absolute; left: 674px; top: 590px">?</p></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
 class Component extends DCLogic {

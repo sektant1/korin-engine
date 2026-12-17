@@ -15,8 +15,11 @@
 // either edge.
 //
 // Keys (TreeKeys): j/k and the arrows move, gg/G jump, l/<Right> opens a folder (or
-// steps into it), h/<Left> closes one (or steps to the parent), <CR> toggles a folder
-// or activates an item.
+// steps into it), h/<Left> closes one (or steps to the parent), - goes to the parent
+// folder, za toggles a folder (on a file: its folder), zM/zR collapse/expand every
+// folder, <CR> toggles a folder or activates an item. / searches names (ignoring
+// case) as you type, <CR> keeps the match, <Esc> goes back; n/N jump to the next and
+// previous match, opening the folders around it.
 #pragma once
 
 #include "vimkorin/canvas.hpp"
@@ -46,7 +49,14 @@ struct TreeView {
     int scroll = 0;       // first visible row; store TreeLayout::scroll back here
     bool focused = false; // the cursor row shows only while focused
     bool pending_g = false;
+    bool pending_z = false;
+    bool searching = false;  // typing after `/`; the host shows "/" + search
+    std::string search;      // the last pattern, kept for n/N
+    int search_from = 0;     // cursor when `/` was pressed
 };
+
+// Item indices whose name holds `pattern`, ignoring ASCII case; all items, open or not.
+std::vector<int> tree_search(const TreeView& tree, const std::string& pattern);
 
 // Indices of the items that are not inside a closed folder, top to bottom.
 std::vector<int> tree_visible_items(const TreeView& tree);
@@ -87,7 +97,9 @@ void draw_tree_view(Canvas& canvas, const TreeLayout& layout);
 
 struct TreeKeyResult {
     bool handled = false;
-    int activated = -1;  // item index <CR> activated (not a folder), else -1
+    int activated = -1;          // item index <CR> activated (not a folder), else -1
+    bool expanded_all = false;   // zR: hosts that read folders lazily load them now
+    bool not_found = false;      // a search or n/N found nothing
 };
 
 // Moves the cursor and opens and closes folders. The next layout scrolls to the cursor.

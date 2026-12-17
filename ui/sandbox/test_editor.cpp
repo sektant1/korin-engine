@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 #include "editor.hpp"
 #include "vimkorin/key_notation.hpp"
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <unistd.h>
@@ -15,6 +16,53 @@ void type(Editor& editor, std::string_view keys) {
     editor.tick(0);
 }
 }
+
+namespace {
+struct Frame {
+    Theme theme;
+    CellMetrics m = make_cell_metrics(theme, 1, 0.6f, 1.02f, 0.3f);
+    DrawList dl;
+    void draw(Editor& e) {
+        dl.clear();
+        Canvas c(theme, m, dl);
+        e.build_frame(c, 1280, 600);
+    }
+};
+
+void keys(Editor& e, Frame& f, std::string_view k) {
+    for (auto key : parse_keys(k)) {
+        e.key(key, 0);
+        f.draw(e);
+    }
+    e.tick(0);
+}
+
+WindowId explorer_of(const Editor& e) {
+    for (const auto& w : e.layout().windows)
+        if (e.is_explorer(w.id)) return w.id;
+    return kNoWindow;
+}
+
+// The explorer is the full-height leftmost column, 30 cells wide.
+void check_explorer(const Editor& e) {
+    const WindowId id = explorer_of(e);
+    REQUIRE(id != kNoWindow);
+    const WindowRect* w = e.layout().find(id);
+    REQUIRE(w);
+    CHECK(w->rect.col == 0);
+    CHECK(w->rect.row == 0);
+    CHECK(w->rect.cols == 30);
+    int bottom = 0;
+    for (const auto& o : e.layout().windows) bottom = std::max(bottom, o.rect.bottom());
+    CHECK(w->rect.bottom() == bottom);
+}
+
+CellRect rect(const Editor& e, WindowId id) {
+    const WindowRect* w = e.layout().find(id);
+    REQUIRE(w);
+    return w->rect;
+}
+}  // namespace
 
 TEST_CASE("editor: dirty quit and only preflight leave layout intact") {
     Editor editor("");
@@ -99,14 +147,21 @@ TEST_CASE("editor: resizing to the window keeps text Neovim does not resend") {
     fs::remove_all(dir);
 }
 
-TEST_CASE("editor: <leader>? opens the keymap popup, which takes keys until q") {
+TEST_CASE("editor: <leader>? opens which key, ? there the keymap popup, which takes keys until q") {
     Editor editor("");  // no config: the default leader, Space
     type(editor, "<Space>?");
+    REQUIRE(editor.which_key().open);
+    CHECK(editor.which_key().prefix_text == "Space");
+    bool has_e = false;
+    for (const auto& i : editor.which_key().items) has_e = has_e || (i.key == "e" && !i.group);
+    CHECK(has_e);
+    type(editor, "?");
+    CHECK_FALSE(editor.which_key().open);
     REQUIRE(editor.key_help().open);
     bool has_window = false, has_self = false;
     for (const auto& e : editor.key_help().entries) {
-        has_window = has_window || (e.keys == "<C-h>" && e.desc == "focus window");
-        has_self = has_self || (e.keys == "<Space>?" && e.desc == "show all keymaps");
+        has_window = has_window || (e.keys == "<C-h>" && e.desc == "focus the window to the left");
+        has_self = has_self || (e.keys == "<Space>?" && e.desc == "show the keys after the leader");
     }
     CHECK(has_window);
     CHECK(has_self);
@@ -160,13 +215,69 @@ TEST_CASE("editor: the explorer opens files in the last text window") {
 TEST_CASE("editor: with every text window closed, the explorer makes one") {
     TempDir d;
     Editor editor("");
-    REQUIRE(editor.explore(d.root.string()).ok);
-    REQUIRE(editor.input().execute("only!").ok);  // from the explorer: the text window goes
-    CHECK(editor.window_count() == 1);
-    type(editor, "G<CR>");
+    REQUIRE(editor.explore(d.root.string(), false).ok);
+    REQUIRE(editor.input().execute("Showcase").ok);
+    type(editor, "<C-w>p");  // back to the text window
+    REQUIRE(editor.current_text());
+    REQUIRE(editor.input().execute("close").ok);  // explorer + showcase: no text window
     CHECK(editor.window_count() == 2);
+    REQUIRE(editor.input().execute("Explore").ok);
+    type(editor, "G<CR>");
+    CHECK(editor.window_count() == 3);
     REQUIRE(editor.current_text());
     CHECK(editor.current_text()->state().path.ends_with("player.lua"));
+    Frame f;
+    f.draw(editor);
+    check_explorer(editor);
+}
+
+TEST_CASE("editor: menu bar keys, :Menu and mouse run registered commands") {
+    Editor editor("");
+    CHECK(editor.menu_bar().menus.size() == 5);
+    editor.key({key::f(10)}, 0);
+    REQUIRE(editor.menu_state().is_open());
+    CHECK(editor.menu_bar().menus[static_cast<std::size_t>(editor.menu_state().open)].label == "Edit");
+    editor.key({key::enter}, 0);
+    CHECK(editor.window_count() == 2);
+    CHECK_FALSE(editor.menu_state().is_open());
+
+    editor.key({U'f', mod_alt}, 0);
+    REQUIRE(editor.menu_state().is_open());
+    CHECK(editor.menu_bar().menus[static_cast<std::size_t>(editor.menu_state().open)].label == "Files");
+    editor.key({key::escape}, 0);
+    CHECK_FALSE(editor.menu_state().is_open());
+
+    REQUIRE(editor.input().execute("Menu Edit>Split vertically").ok);
+    CHECK(editor.window_count() == 3);
+    REQUIRE(editor.input().execute("Menu Files").ok);
+    CHECK(editor.menu_state().is_open());
+    CHECK(editor.menu_bar().menus[static_cast<std::size_t>(editor.menu_state().open)].label == "Files");
+    editor.key({key::escape}, 0);
+
+    const Theme th;
+    const auto m = make_cell_metrics(th, 1, 0.6f, 1.02f, 0.3f);
+    auto frame = [&] {
+        DrawList dl;
+        Canvas c(th, m, dl);
+        editor.build_frame(c, 1280, 600);
+    };
+    frame();
+    const int h = menu_bar_height(th, m);
+    auto L = layout_menu_bar(editor.menu_bar(), editor.menu_state(), {0, 0, 1280, h},
+                             {0, 0, 1280, 600}, th, m);
+    const Rect edit = L.items[0].rect;
+    editor.mouse({MouseEvent::Kind::down, edit.x + edit.w / 2, edit.y + edit.h / 2,
+                  MouseButton::left, 0, 0}, 0);
+    REQUIRE(editor.menu_state().is_open());
+    frame();
+    L = layout_menu_bar(editor.menu_bar(), editor.menu_state(), {0, 0, 1280, h},
+                        {0, 0, 1280, 600}, th, m);
+    REQUIRE(!L.rows.empty());
+    const Rect row = L.rows[0].rect;
+    editor.mouse({MouseEvent::Kind::up, row.x + row.w / 2, row.y + row.h / 2,
+                  MouseButton::left, 0, 0}, 0);
+    CHECK(editor.window_count() == 4);
+    CHECK_FALSE(editor.menu_state().is_open());
 }
 
 TEST_CASE("editor: :Showcase opens the component page in a window that scrolls") {
@@ -183,4 +294,177 @@ TEST_CASE("editor: :Showcase opens the component page in a window that scrolls")
     type(editor, ":q<CR>");
     CHECK(editor.window_count() == 1);
     CHECK(editor.current_text());
+}
+
+TEST_CASE("editor: the explorer stays at the left through every window command") {
+    Editor editor("");
+    Frame f;
+    f.draw(editor);
+    REQUIRE(editor.explore().ok);
+    f.draw(editor);
+    check_explorer(editor);
+    for (const char* k : {"<C-w>l", "<C-w>v", "<C-w>s", "<C-w>H", "<C-w>J", "<C-w>K", "<C-w>L",
+                          "<C-w>x", "<C-w>=", "<C-w>|", "<C-w>_", "<C-w>o", "<C-w>n", ":Showcase<CR>",
+                          "<C-w>t<C-w>v", "<C-w>t<C-w>s", "<C-w>t<C-w>L", "<C-w>t<C-w>x"}) {
+        CAPTURE(std::string(k));
+        keys(editor, f, k);
+        check_explorer(editor);
+    }
+    keys(editor, f, "<C-w>t");
+    CHECK(editor.is_explorer(editor.focused_window()));
+    keys(editor, f, "<C-w>H");
+    CHECK(editor.input().message().message.starts_with("E443"));
+}
+
+TEST_CASE("editor: a split from the explorer splits the last text window") {
+    Editor editor("");
+    Frame f;
+    f.draw(editor);
+    REQUIRE(editor.explore().ok);  // takes focus
+    f.draw(editor);
+    const WindowId text = 1;
+    keys(editor, f, "<C-w>v");
+    REQUIRE(editor.window_count() == 3);
+    CHECK_FALSE(editor.is_explorer(editor.focused_window()));
+    CHECK(editor.current_text());
+    check_explorer(editor);
+    CHECK(rect(editor, editor.focused_window()).rows == rect(editor, text).rows);  // side by side
+}
+
+TEST_CASE("editor: one window besides the explorer always stays") {
+    Editor editor("");
+    Frame f;
+    f.draw(editor);
+    REQUIRE(editor.explore(std::string{}, false).ok);
+    f.draw(editor);
+    keys(editor, f, "<C-w>c");
+    CHECK(editor.window_count() == 2);
+    CHECK(editor.input().message().message.starts_with("E444"));
+    keys(editor, f, "<C-w>h<C-w>o");  // from the explorer: keeps it and the text window
+    CHECK(editor.window_count() == 2);
+    keys(editor, f, "<C-w>c");          // closing the explorer is fine
+    CHECK(editor.window_count() == 1);
+    CHECK(editor.current_text());
+    REQUIRE(editor.explore(std::string{}, false).ok);
+    f.draw(editor);
+    keys(editor, f, "<C-w>q");          // the last text window quits, like Vim
+    CHECK(editor.quit());
+}
+
+TEST_CASE("editor: closing goes back to the previous window; <C-w>w p t b") {
+    Editor editor("");
+    Frame f;
+    f.draw(editor);
+    keys(editor, f, "<C-w>v<C-w>v");  // [3 | 2 | 1], focus 3
+    const auto order = editor.layout().windows;
+    REQUIRE(order.size() == 3);
+    CHECK(editor.focused_window() == order[0].id);
+    keys(editor, f, "<C-w>b");
+    CHECK(editor.focused_window() == order[2].id);
+    keys(editor, f, "<C-w>p");
+    CHECK(editor.focused_window() == order[0].id);
+    keys(editor, f, "<C-w>w");
+    CHECK(editor.focused_window() == order[1].id);
+    keys(editor, f, "3<C-w>w");
+    CHECK(editor.focused_window() == order[2].id);
+    keys(editor, f, "<C-w>W<C-w>t<C-w>b");  // previous is order[0] now... then t, b
+    keys(editor, f, "<C-w>t");              // previous = order[2]
+    keys(editor, f, "<C-w>c");              // back to the previous window, not a neighbour
+    CHECK(editor.focused_window() == order[2].id);
+}
+
+TEST_CASE("editor: unknown <C-w> keys are errors and never reach Neovim") {
+    Editor editor("");
+    Frame f;
+    f.draw(editor);
+    keys(editor, f, "itext<Esc>");
+    keys(editor, f, "<C-w>z");
+    CHECK(editor.input().message().message == "E474: Invalid argument: <C-w>z");
+    CHECK_FALSE(editor.input().message().ok);
+    keys(editor, f, "<C-w>v<C-w><C-l>");  // <C-w><C-l> is <C-w>l
+    CHECK(editor.focused_window() == 1);
+    CHECK(editor.window_count() == 2);
+}
+
+TEST_CASE("editor: resize with <C-w> < > + - | _ = and :resize / :vertical resize") {
+    Editor editor("");
+    Frame f;
+    f.draw(editor);
+    keys(editor, f, "<C-w>v");
+    const WindowId w = editor.focused_window();
+    const int cols = rect(editor, w).cols;
+    keys(editor, f, "5<C-w>>");
+    CHECK(rect(editor, w).cols == cols + 5);
+    keys(editor, f, "<C-w><");
+    CHECK(rect(editor, w).cols == cols + 4);
+    keys(editor, f, ":vertical resize 20<CR>");
+    CHECK(rect(editor, w).cols == 20);
+    keys(editor, f, "<C-w>=");
+    CHECK(std::abs(rect(editor, w).cols - cols) <= 1);
+    keys(editor, f, "<C-w>s");
+    const WindowId top = editor.focused_window();
+    const int rows = rect(editor, top).rows;
+    keys(editor, f, ":resize +2<CR>");
+    CHECK(rect(editor, top).rows == rows + 2);
+    keys(editor, f, "3<C-w>_");
+    CHECK(rect(editor, top).rows == 3);
+}
+
+TEST_CASE("editor: the mouse focuses windows and drags separators") {
+    Editor editor("");
+    Frame f;
+    f.draw(editor);
+    keys(editor, f, "<C-w>v");  // [new | 1], focus on the new one
+    const WindowId right = 1;
+    const int cw = f.m.cell_w(), ch = f.m.cell_h();
+    const int top = menu_bar_height(f.theme, f.m);
+    const CellRect r = rect(editor, right);
+    MouseEvent click{MouseEvent::Kind::down, (r.col + 2) * cw, top + (r.row + 2) * ch, MouseButton::left};
+    editor.mouse(click, 0);
+    CHECK(editor.focused_window() == right);
+    // Drag the separator 6 columns left: the right window grows by 6.
+    const auto& sep = editor.layout().separators.at(0).rect;
+    const int y = top + 3 * ch;
+    editor.mouse({MouseEvent::Kind::down, sep.col * cw + 1, y, MouseButton::left}, 0);
+    editor.mouse({MouseEvent::Kind::move, (sep.col - 6) * cw + 1, y}, 0);
+    f.draw(editor);
+    editor.mouse({MouseEvent::Kind::up, (sep.col - 6) * cw + 1, y, MouseButton::left}, 0);
+    CHECK(rect(editor, right).cols == r.cols + 6);
+    CHECK(editor.focused_window() == right);  // a drag doesn't change focus
+}
+
+TEST_CASE("editor: a leader held past the which-key delay opens the popup; keys run mappings") {
+    Editor editor("");
+    editor.key(KeyEvent{U' '}, 1000);
+    CHECK_FALSE(editor.which_key().open);
+    CHECK(editor.next_deadline(Theme{}, 1000) <= 1000 + kWhichKeyDelayMs);
+    editor.tick(1000 + kWhichKeyDelayMs);
+    REQUIRE(editor.which_key().open);
+    CHECK(editor.input().pending_keys().empty());  // the timeout no longer runs
+    editor.tick(5000);
+    CHECK(editor.which_key().open);
+    // A quick typist never sees it.
+    editor.key(KeyEvent{key::escape}, 5000);
+    CHECK_FALSE(editor.which_key().open);
+    editor.key(KeyEvent{U' '}, 6000);
+    editor.key(KeyEvent{U'e'}, 6100);  // <leader>e: the explorer
+    CHECK_FALSE(editor.which_key().open);
+    CHECK(editor.files() != nullptr);
+    // Running a key from the popup.
+    editor.key(KeyEvent{U' '}, 7000);
+    editor.tick(7000 + kWhichKeyDelayMs);
+    REQUIRE(editor.which_key().open);
+    editor.key(KeyEvent{U'e'}, 7400);
+    CHECK_FALSE(editor.which_key().open);
+}
+
+TEST_CASE("editor: which key walks into <C-w> and back up with <BS>") {
+    Editor editor("");
+    REQUIRE(editor.input().execute("WhichKey <C-w>").ok);
+    REQUIRE(editor.which_key().open);
+    bool has_split = false;
+    for (const auto& i : editor.which_key().items) has_split = has_split || i.key == "s";
+    CHECK(has_split);
+    editor.key(KeyEvent{key::backspace}, 0);
+    CHECK_FALSE(editor.which_key().open);
 }

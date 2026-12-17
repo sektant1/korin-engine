@@ -30,6 +30,11 @@ std::optional<KeyEvent> translate_key(const SDL_Event& event) {
         case SDLK_RIGHT:     ev.key = key::right; return ev;
         case SDLK_UP:        ev.key = key::up; return ev;
         case SDLK_DOWN:      ev.key = key::down; return ev;
+        case SDLK_F1:  case SDLK_F2:  case SDLK_F3:  case SDLK_F4:
+        case SDLK_F5:  case SDLK_F6:  case SDLK_F7:  case SDLK_F8:
+        case SDLK_F9:  case SDLK_F10: case SDLK_F11: case SDLK_F12:
+            ev.key = key::f(static_cast<int>(k - SDLK_F1) + 1);
+            return ev;
         default: break;
     }
     // Printable keys: the code point the key types with Shift applied, from the
@@ -46,6 +51,51 @@ std::optional<KeyEvent> translate_key(const SDL_Event& event) {
         return ev;
     }
     return std::nullopt;
+}
+
+std::optional<MouseEvent> translate_mouse(const SDL_Event& event, SDL_Window* window) {
+    const float density = window ? SDL_GetWindowPixelDensity(window) : 1.0f;
+    auto px = [&](float v) { return static_cast<int>(std::floor(v * (density > 0.0f ? density : 1.0f))); };
+    auto button = [](Uint8 b) {
+        switch (b) {
+            case SDL_BUTTON_LEFT:   return MouseButton::left;
+            case SDL_BUTTON_MIDDLE: return MouseButton::middle;
+            case SDL_BUTTON_RIGHT:  return MouseButton::right;
+            default:                return MouseButton::none;
+        }
+    };
+    MouseEvent ev;
+    const SDL_Keymod m = SDL_GetModState();
+    if (m & SDL_KMOD_CTRL)  ev.mods |= mod_ctrl;
+    if (m & SDL_KMOD_SHIFT) ev.mods |= mod_shift;
+    if (m & SDL_KMOD_ALT)   ev.mods |= mod_alt;
+    if (m & SDL_KMOD_GUI)   ev.mods |= mod_super;
+    switch (event.type) {
+        case SDL_EVENT_MOUSE_MOTION:
+            ev.kind = MouseEvent::Kind::move;
+            ev.x = px(event.motion.x);
+            ev.y = px(event.motion.y);
+            return ev;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            ev.kind = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? MouseEvent::Kind::down
+                                                                : MouseEvent::Kind::up;
+            ev.x = px(event.button.x);
+            ev.y = px(event.button.y);
+            ev.button = button(event.button.button);
+            if (ev.button == MouseButton::none) return std::nullopt;
+            return ev;
+        case SDL_EVENT_MOUSE_WHEEL: {
+            ev.kind = MouseEvent::Kind::wheel;
+            ev.x = px(event.wheel.mouse_x);
+            ev.y = px(event.wheel.mouse_y);
+            const float dy = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.y : event.wheel.y;
+            ev.wheel = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+            if (ev.wheel == 0) return std::nullopt;
+            return ev;
+        }
+        default: return std::nullopt;
+    }
 }
 
 }  // namespace vimkorin::sdl3

@@ -22,11 +22,11 @@ body{margin:0;background:var(--desk)}
 <nav class="ft-menubar" aria-label="Main">
 <span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
 <span class="ft-menubar__items">
-<a class="ft-menubar__item" href="#" aria-current="page">Projects</a>
-<a class="ft-menubar__item" href="#">Settings</a>
-<a class="ft-menubar__item" href="#">Help</a>
+<a class="ft-menubar__item" href="#" aria-current="page"><span class="ft-menubar__key">P</span>rojects</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">S</span>ettings</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">H</span>elp</a>
 </span>
-<span class="ft-menubar__tagline">sandbox · build failed</span>
+<span class="ft-menubar__tagline">[sandbox · build failed]</span>
 </nav>
 <div style="flex: 1; background: var(--editor); padding: var(--s8) 80px; display: flex; flex-direction: column; gap: var(--s7)">
 <div><h1 class="title"><span class="accent" aria-hidden="true">█ </span>BUILD FAILED sandbox</h1><p class="small" style="margin: var(--s2) 0 0; color: var(--muted); letter-spacing: 0.2em">~/dev/sandbox · 1 ERROR · 1 WARNING</p></div>
@@ -43,16 +43,16 @@ body{margin:0;background:var(--desk)}
 <div class="ft-callout is-info small"><span style="color: var(--text)">note:</span> the last good build of sandbox (today) is still loaded. Press <span style="color: var(--text)">o</span> to open it and fix the shader there.</div>
 </section>
 <section class="ft-panel" style="flex: 1 1 420px; max-width: 520px">
-<div class="ft-panel__title"><span>[Quickfix List]</span><span style="font-weight: 400">2</span></div>
+<div class="ft-panel__title is-focused"><span>[Quickfix List]</span><span style="font-weight: 400">2</span></div>
 <div class="ft-diags">
 <div class="ft-diag-row is-cursor"><span class="ft-diag__kind">error:</span><span><a class="ft-diag__where" href="#">grid_overlay.frag:19:16</a> 'uv' undeclared identifier</span><span class="ft-diag__flag"></span></div>
 <div class="ft-diag-row"><span class="ft-diag__kind">warning:</span><span><a class="ft-diag__where" href="#">rock_n.png</a> has no mipmaps</span><span class="ft-diag__flag">[-Wassets]</span></div>
 <div class="ft-diag-summary"><span>1 error · 1 warning</span><span></span></div>
 </div>
 <div style="display: flex; gap: var(--s4); padding: var(--s3) var(--s5) var(--s5)">
-<button class="ft-btn" type="button" style="outline: var(--stroke-1) solid var(--accent)">Retry</button>
-<button class="ft-btn" type="button">Open last good</button>
-<button class="ft-btn" type="button">Back</button>
+<button class="ft-btn" type="button">Retry<kbd>r</kbd></button>
+<button class="ft-btn" type="button">Open last good<kbd>o</kbd></button>
+<button class="ft-btn" type="button">Back<kbd>Esc</kbd></button>
 </div>
 </section>
 </div>

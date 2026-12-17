@@ -60,7 +60,8 @@ and the guide disagree on visuals, the guide wins.
 - **Grid.** Text widgets size and place themselves in whole cells
   (cell = advance × 1.2 × font size). Every metric derives from that one constant.
 - **Lines** snap to whole physical pixels: 1 px solid borders, 1 px dashed (3 on / 3 off)
-  separators, 2-3 px accent edges only to mark state.
+  separators, 3 px accent edges only to mark state (callouts). The menu bar and tab strip
+  are drawn like popup rows: key letter/number in `accent`, current item on `line`.
 - **Accent** (`#FF6A61`) under ~5% of screen pixels; never a background except the
   block cursor cell.
 - **Feedback is text** on the command line or status line. No toasts.

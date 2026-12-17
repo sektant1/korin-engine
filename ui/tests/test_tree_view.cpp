@@ -257,3 +257,61 @@ TEST_CASE("tree: draw emits fills before text, guides in line") {
     CHECK(small_meta);
     CHECK(guide);
 }
+
+TEST_CASE("tree keys: - goes to the parent, za toggles, zM/zR collapse/expand all") {
+    auto t = sample();
+    tree_view_key(t, k(U'-'));
+    CHECK(t.cursor == 3);              // camera.lua -> scripts/
+    tree_view_key(t, k(U'-'));
+    CHECK(t.cursor == 3);              // top level: stays
+    t.cursor = 5;
+    tree_view_key(t, k(U'z'));
+    CHECK(t.pending_z);
+    tree_view_key(t, k(U'a'));         // on a file: its folder closes
+    CHECK_FALSE(t.items[3].open);
+    CHECK(t.cursor == 3);
+    tree_view_key(t, k(U'z'));
+    tree_view_key(t, k(U'a'));
+    CHECK(t.items[3].open);
+    tree_view_key(t, k(U'z'));
+    const auto r = tree_view_key(t, k(U'R'));
+    CHECK(r.expanded_all);
+    CHECK(t.items[6].open);
+    CHECK(t.items[8].open);
+    t.cursor = 4;
+    tree_view_key(t, k(U'z'));
+    tree_view_key(t, k(U'M'));
+    for (const auto& i : t.items) CHECK_FALSE(i.open);
+    CHECK(t.cursor == 3);
+}
+
+TEST_CASE("tree keys: / searches as you type, n/N jump and reveal, <Esc> goes back") {
+    auto t = sample();
+    t.cursor = 0;
+    tree_view_key(t, k(U'/'));
+    CHECK(t.searching);
+    tree_view_key(t, k(U'G'));         // ignores case: grid.frag, inside closed shaders/
+    CHECK(t.cursor == 7);
+    CHECK(t.items[6].open);
+    tree_view_key(t, k(key::escape));
+    CHECK_FALSE(t.searching);
+    CHECK(t.cursor == 0);
+
+    tree_view_key(t, k(U'/'));
+    for (char32_t c : std::u32string(U".lua")) tree_view_key(t, k(c));
+    CHECK(t.cursor == 4);              // player.lua
+    tree_view_key(t, k(key::enter));
+    CHECK_FALSE(t.searching);
+    tree_view_key(t, k(U'n'));
+    CHECK(t.cursor == 5);
+    tree_view_key(t, k(U'n'));
+    CHECK(t.cursor == 10);             // project.lua
+    tree_view_key(t, k(U'n'));
+    CHECK(t.cursor == 4);              // wraps
+    tree_view_key(t, k(U'N'));
+    CHECK(t.cursor == 10);
+
+    tree_view_key(t, k(U'/'));
+    for (char32_t c : std::u32string(U"zzz")) tree_view_key(t, k(c));
+    CHECK(tree_view_key(t, k(key::enter)).not_found);
+}

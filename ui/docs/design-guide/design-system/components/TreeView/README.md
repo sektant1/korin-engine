@@ -14,4 +14,6 @@ A file or scene tree laid out in three columns: marker, name, meta.
 - Meta sits right-aligned in `small` `muted`: counts like `24`, a scene name, or `[+]` in `accent` for unsaved.
 - Long names end in an ellipsis; meta never wraps.
 
+**Keys:** `j`/`k` move the cursor row, `l` expands a folder or opens a file, `h` collapses or goes to the parent, `-` goes to the parent folder, `za` toggles a folder, `zM`/`zR` collapse or expand everything, `/` filters and `n`/`N` jump between matches. The cursor row and the active row stay distinct: the cursor is the `line` row, the active item only its `accent` `>`.
+
 **Don't:** use file-type icons, color folders other than `link`, or animate expand and collapse.

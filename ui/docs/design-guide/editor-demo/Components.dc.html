@@ -14,15 +14,15 @@
 body{margin:0;background:var(--desk)}
 </style>
 </helmet>
-<div class="ft" style="width: 100%; min-height: 2980px; display: flex; flex-direction: column">
+<div class="ft" style="width: 100%; min-height: 3180px; display: flex; flex-direction: column">
 <nav class="ft-menubar" aria-label="Main">
 <span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
 <span class="ft-menubar__items">
-<a class="ft-menubar__item" href="#">Projects</a>
-<a class="ft-menubar__item" href="#">Settings</a>
-<a class="ft-menubar__item" href="#" aria-current="page">Help</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">P</span>rojects</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">S</span>ettings</a>
+<a class="ft-menubar__item" href="#" aria-current="page"><span class="ft-menubar__key">H</span>elp</a>
 </span>
-<span class="ft-menubar__tagline">frame_time UI · 15 components</span>
+<span class="ft-menubar__tagline">[frame_time UI · 17 components]</span>
 </nav>
 <main style="flex: 1; background: var(--editor); padding: var(--s8) 80px">
 <h1 class="title" style="margin: 0; font-size: 27px; line-height: 1.3; font-weight: 700; letter-spacing: 0.04em"><span class="accent" aria-hidden="true">█ </span>COMPONENTS</h1>
@@ -36,44 +36,75 @@ body{margin:0;background:var(--desk)}
 <nav class="ft-menubar" aria-label="Main">
 <span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
 <span class="ft-menubar__items">
-<a class="ft-menubar__item" href="#" aria-current="page">Scene</a>
-<a class="ft-menubar__item" href="#">Assets</a>
-<a class="ft-menubar__item" href="#">Build</a>
-<a class="ft-menubar__item" href="#">Run</a>
+<a class="ft-menubar__item" href="#" aria-current="page"><span class="ft-menubar__key">S</span>cene</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">A</span>ssets</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">B</span>uild</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">R</span>un</a>
 </span>
-<span class="ft-menubar__tagline">sandbox · vulkan · debug</span>
+<span class="ft-menubar__tagline">[sandbox · vulkan · debug]</span>
 </nav>
 </div>
-<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">The top bar of a window: app name, top-level items and a muted tagline on <span style="color: var(--text)">chrome</span>.</p>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">The top bar, drawn like a PopupMenu on its side: one row of items, key letters in accent, the current item on <span style="color: var(--text)">line</span>.</p>
 </section>
 <section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0; grid-column: span 2;">
 <div class="ft-panel__title"><span>TabStrip</span><span style="font-weight: 400">layout</span></div>
 <div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
 <div class="ft-tabs" role="tablist">
-<button class="ft-tab" role="tab" aria-selected="true">game</button>
-<button class="ft-tab" role="tab" aria-selected="false">player.lua <span class="ft-tab__dirty">[+]</span></button>
-<button class="ft-tab" role="tab" aria-selected="false">shaders/grid_overlay.frag</button>
+<button class="ft-tab" role="tab" aria-selected="true"><span class="ft-tab__key">1</span> game</button>
+<button class="ft-tab" role="tab" aria-selected="false"><span class="ft-tab__key">2</span> player.lua <span class="ft-tab__dirty">[+]</span></button>
+<button class="ft-tab" role="tab" aria-selected="false"><span class="ft-tab__key">3</span> shaders/grid_overlay.frag</button>
 </div>
 <div style="background:var(--editor);height:40px;border:var(--stroke-1) solid var(--line);border-top:0"></div>
 </div>
-<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A row of buffer tabs on <span style="color: var(--text)">bar</span>; the active tab joins the content below it.</p>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A row of buffer tabs drawn like the MenuBar: number keys in accent, the active tab on <span style="color: var(--text)">line</span>.</p>
 </section>
 <section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
 <div class="ft-panel__title"><span>Panel</span><span style="font-weight: 400">layout</span></div>
 <div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
 <div style="display:flex;gap:var(--s6);flex-wrap:wrap">
 <section class="ft-panel" style="width:280px">
-<div class="ft-panel__title"><span>Explorer</span></div>
+<div class="ft-panel__title is-focused"><span><span class="ft-panel__key">1</span> Explorer</span><span style="font-weight:400">focused</span></div>
 <div class="ft-panel__body">side panel content</div>
 </section>
 <section class="ft-panel" style="width:280px">
-<div class="ft-panel__title"><span>[Quickfix List]</span><button class="ft-panel__close" aria-label="Close quickfix">x</button></div>
+<div class="ft-panel__title"><span><span class="ft-panel__key">2</span> [Quickfix List]</span><button class="ft-panel__close" aria-label="Close quickfix">x</button></div>
 <div class="ft-panel__body"><span class="muted">2 errors</span></div>
 </section>
 </div>
 </div>
 <p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A section of a side panel or a box inside content: a title bar on <span style="color: var(--text)">bar</span> over a <span style="color: var(--text)">chrome</span> body.</p>
 </section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0; grid-row: span 3;">
+<div class="ft-panel__title"><span>ContextPanel</span><span style="font-weight: 400">layout</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<aside class="ft-ctx" aria-label="Inspector" style="width: 100%; max-width: 420px; border: var(--stroke-1) solid var(--line)">
+<div class="ft-ctx__head">
+<div class="ft-ctx__title"><span>player</span><span class="ft-ctx__badge">[follows selection]</span></div>
+<div class="ft-ctx__crumbs">Inspector · <a href="#">level_01</a> › <a href="#">player</a> · #12</div>
+</div>
+<div class="ft-ctx__filter"><label for="ctxf" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter fields</label><input class="ft-input grid" id="ctxf" placeholder="/ filter fields"></div>
+<div class="ft-ctx__body grid">
+<div class="ft-ctx__section"><span class="twist" aria-hidden="true">▾</span><span><span class="mark" aria-hidden="true">## </span>Transform</span><a class="ft-ctx__src" href="#">engine</a></div>
+<div class="ft-ctx__row is-cursor"><span class="dirty" aria-label="changed">*</span><span class="ft-ctx__name">pos.x</span><span class="ft-ctx__value"><button class="ft-number__step" type="button" aria-label="Decrease pos.x">◂</button> 2.75 <button class="ft-number__step" type="button" aria-label="Increase pos.x">▸</button></span><span class="ft-ctx__meta">m</span></div>
+<div class="ft-ctx__row"><span></span><span class="ft-ctx__name">pos.y</span><span class="ft-ctx__value"><button class="ft-number__step" type="button" aria-label="Decrease pos.y">◂</button> 0.00 <button class="ft-number__step" type="button" aria-label="Increase pos.y">▸</button></span><span class="ft-ctx__meta">m</span></div>
+<div class="ft-ctx__row"><span></span><span class="ft-ctx__name">pos.z</span><span class="ft-ctx__value"><button class="ft-number__step" type="button" aria-label="Decrease pos.z">◂</button> -1.20 <button class="ft-number__step" type="button" aria-label="Increase pos.z">▸</button></span><span class="ft-ctx__meta">m</span></div>
+<div class="ft-ctx__row"><span></span><span class="ft-ctx__name">rot.y</span><span class="ft-ctx__value"><button class="ft-number__step" type="button" aria-label="Decrease rot.y">◂</button> 90 <button class="ft-number__step" type="button" aria-label="Increase rot.y">▸</button></span><span class="ft-ctx__meta">deg</span></div>
+<div class="ft-ctx__section"><span class="twist" aria-hidden="true">▾</span><span><span class="mark" aria-hidden="true">## </span>Player</span><a class="ft-ctx__src" href="#">player.lua:7</a></div>
+<div class="ft-ctx__row"><span class="dirty" aria-label="changed">*</span><span class="ft-ctx__name">speed</span><span class="ft-ctx__value ft-slider"><span class="ft-slider__fill">[=====</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">--]</span> 5.0</span><span class="ft-ctx__meta">m/s</span></div>
+<div class="ft-ctx__row"><span></span><span class="ft-ctx__name">jump</span><span class="ft-ctx__value ft-slider"><span class="ft-slider__fill">[==</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">-----]</span> 0.55</span><span class="ft-ctx__meta">s</span></div>
+<div class="ft-ctx__row is-live"><span></span><span class="ft-ctx__name">vel</span><span class="ft-ctx__value">{ x = <span class="ft-num">1.2</span>, y = <span class="ft-num">0</span> }</span><span class="ft-ctx__meta">live</span></div>
+<div class="ft-ctx__row"><span></span><span class="ft-ctx__name">shadows</span><span class="ft-ctx__value"><label class="ft-toggle" style="display: inline"><input type="checkbox" checked><span class="ft-toggle__box">[<b>x</b>]</span> cast</label></span><span class="ft-ctx__meta">bool</span></div>
+<div class="ft-ctx__section"><span class="twist" aria-hidden="true">▸</span><span><span class="mark" aria-hidden="true">## </span>Render</span><span class="ft-ctx__count">3 fields</span></div>
+<div class="ft-ctx__section"><span class="twist" aria-hidden="true">▸</span><span><span class="mark" aria-hidden="true">## </span>Physics</span><span class="ft-ctx__count">5 fields</span></div>
+</div>
+<pre class="ft-ctx__expr"><span class="p" aria-hidden="true">λ </span>player.transform.pos.x = 2.75  <span class="muted">-- was 2.40</span></pre>
+<div class="ft-ctx__changes"><span><b>2</b> unapplied</span><button class="ft-btn" type="button">Apply :w</button><button class="ft-btn" type="button">Revert u</button></div>
+<div class="ft-ctx__keys"><kbd>j</kbd>/<kbd>k</kbd> move · <kbd>Enter</kbd> edit · <kbd>h</kbd>/<kbd>l</kbd> step · <kbd>gd</kbd> source · <kbd>yy</kbd> copy path · <kbd>za</kbd> fold · <kbd>p</kbd> pin</div>
+</aside>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">The right side panel: follows the selection, filters with <span style="color: var(--text)">/</span>, links every group to its source and shows the console command for the field you edit.</p>
+</section>
+
 <section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0; grid-column: span 2;">
 <div class="ft-panel__title"><span>StatusLine</span><span style="font-weight: 400">layout</span></div>
 <div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
@@ -139,6 +170,32 @@ body{margin:0;background:var(--desk)}
 </div>
 <p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">Completion lists, dropdowns and context menus: a <span style="color: var(--text)">chrome</span> box with a <span style="color: var(--text)">stroke-1</span> <span style="color: var(--text)">line</span> border and no shadow.</p>
 </section>
+<section class="ft-panel" style="display: flex; flex-direction: column; min-width: 0;">
+<div class="ft-panel__title"><span>WhichKey</span><span style="font-weight: 400">navigation</span></div>
+<div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
+<div style="max-width:560px">
+<div class="ft-whichkey grid" role="dialog" aria-label="Keys for inspector">
+<div class="ft-whichkey__title"><span><b>inspector</b></span><span>Space · keys here</span></div>
+<div class="ft-whichkey__grid">
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">h/l</span><span class="ft-whichkey__label">step value</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">H/L</span><span class="ft-whichkey__label">step ×10</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">^a/^x</span><span class="ft-whichkey__label">+1 / −1</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">Enter</span><span class="ft-whichkey__label">type a value</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">u</span><span class="ft-whichkey__label">reset field</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">.</span><span class="ft-whichkey__label">repeat on next</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">yy</span><span class="ft-whichkey__label">copy path</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">gd</span><span class="ft-whichkey__label">go to source</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">/</span><span class="ft-whichkey__label">filter fields</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">za</span><span class="ft-whichkey__label">fold group</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">p</span><span class="ft-whichkey__label">pin panel</span></div>
+<div class="ft-whichkey__item is-group"><span class="ft-whichkey__key">f</span><span class="ft-whichkey__label">+fold…</span></div>
+</div>
+<div class="ft-whichkey__foot"><kbd>Esc</kbd> close · <kbd>Backspace</kbd> up a level · <kbd>Space</kbd> global keys</div>
+</div>
+</div>
+</div>
+<p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">Hold <span style="color: var(--text)">Space</span> to list the keys of the focused panel, drawn like a popup; replaces long hint lines.</p>
+</section>
 </div>
 <h2 class="h2" style="margin: var(--s6) 0 0"><span class="mark" aria-hidden="true">## </span>Controls</h2>
 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: var(--s6); align-items: stretch; grid-auto-flow: row dense">
@@ -146,10 +203,10 @@ body{margin:0;background:var(--desk)}
 <div class="ft-panel__title"><span>Button</span><span style="font-weight: 400">controls</span></div>
 <div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
 <div style="display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap">
-<button class="ft-btn" type="button">Apply</button>
-<button class="ft-btn" type="button" style="outline:var(--stroke-1) solid var(--accent)">Focused</button>
+<button class="ft-btn" type="button">Apply<kbd>:w</kbd></button>
+<button class="ft-btn" type="button" style="outline:var(--stroke-1) solid var(--accent)">Focused<kbd>r</kbd></button>
 <button class="ft-btn" type="button" disabled>Disabled</button>
-<button class="ft-textbtn" type="button">Revert</button>
+<button class="ft-textbtn" type="button">Revert<kbd>u</kbd></button>
 </div>
 </div>
 <p class="small" style="margin: 0; padding: var(--s3) var(--s5); border-top: var(--stroke-1) dashed var(--line); color: var(--muted)">A square button on <span style="color: var(--text)">raised</span> with a <span style="color: var(--text)">stroke-1</span> <span style="color: var(--text)">line</span> border and a <span style="color: var(--text)">text</span> label.</p>
@@ -171,11 +228,11 @@ body{margin:0;background:var(--desk)}
 <div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
 <fieldset style="border:0;margin:0;padding:0;display:flex;gap:var(--s8)">
 <div>
-<label class="ft-toggle"><input type="checkbox" checked><span class="ft-toggle__box">[<b>x</b>]</span> cast shadows</label>
+<label class="ft-toggle"><input type="checkbox" checked=""><span class="ft-toggle__box">[<b>x</b>]</span> cast shadows</label>
 <label class="ft-toggle"><input type="checkbox"><span class="ft-toggle__box">[ ]</span> god mode</label>
 </div>
 <div>
-<label class="ft-toggle"><input type="radio" name="s" checked><span class="ft-toggle__box">(<b>*</b>)</span> lit</label>
+<label class="ft-toggle"><input type="radio" name="s" checked=""><span class="ft-toggle__box">(<b>*</b>)</span> lit</label>
 <label class="ft-toggle"><input type="radio" name="s"><span class="ft-toggle__box">( )</span> unlit</label>
 </div>
 </fieldset>
@@ -186,7 +243,7 @@ body{margin:0;background:var(--desk)}
 <div class="ft-panel__title"><span>Slider</span><span style="font-weight: 400">controls</span></div>
 <div style="background: var(--desk); padding: var(--s6); flex: 1; min-width: 0; overflow-x: auto">
 <div style="display:grid;grid-template-columns:8ch auto;gap:var(--s2) var(--s4);align-items:center">
-<span class="muted">speed</span><span class="ft-slider" role="slider" aria-label="speed" aria-valuenow="4.5" aria-valuemin="0" aria-valuemax="8" tabindex="0"><span class="ft-slider__fill">[======</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">-----]</span> 4.5</span>
+<span style="color:var(--text)">speed</span><span class="ft-slider" role="slider" aria-label="speed" aria-valuenow="4.5" aria-valuemin="0" aria-valuemax="8" tabindex="0"><span class="ft-slider__fill">[======</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">-----]</span> <span class="ft-rev">4.5</span></span>
 <span class="muted">pos.x</span><span><button class="ft-number__step" type="button" aria-label="Decrease pos.x">◂</button> 2.40 <button class="ft-number__step" type="button" aria-label="Increase pos.x">▸</button></span>
 </div>
 </div>
@@ -266,12 +323,12 @@ body{margin:0;background:var(--desk)}
 <div class="ft-status">
 <span class="ft-status__cell ft-status__mode">NORMAL</span>
 <span class="ft-status__cell ft-status__file">[help] components</span>
-<span class="ft-status__cell">15</span>
+<span class="ft-status__cell">17</span>
 <span class="ft-status__cell accent">Ready</span>
 </div>
-</div>
+<p style="margin: 0; position: absolute; left: 499px; top: 2466px">opus</p><p style="margin: 0; position: absolute; left: 807px; top: 211px">opus</p><p style="margin: 0; position: absolute; left: 1084px; top: 1200px">opus</p><p style="margin: 0">Reinicia em 4 h e 37 min</p><p style="margin: 0">Reinicia em 4 h e 37 min</p><p style="margin: 0">Reinicia em 4 h e 37 min</p><p style="margin: 0">Reinicia em 4 h e 37 min</p><p style="margin: 0">Reinicia em 4 h e 37 min</p></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2980}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3180}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};

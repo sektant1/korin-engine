@@ -125,6 +125,46 @@ TEST_CASE("create_user_command: string command, nargs 0, name rules, delete") {
     CHECK_FALSE(f.reg.run("B").ok);
 }
 
+TEST_CASE("vk.menu adds entries and separators, reads checked and cleans up on destroy") {
+    Fixture f;
+    MenuBar bar;
+    bar.add("Build", {.label = "Host", .command = "BuildGame"});
+    {
+        lua::Runtime rt(f.in, &bar);
+        REQUIRE(rt.run(R"(
+            vk.menu.add("Build", { label = "Build game", cmd = "BuildGame", keys = "<leader>b" })
+            vk.menu.add("Build", "Clean build", "BuildGame!", { keys = "<leader>B" })
+            local on = false
+            vk.menu.add("Build", { label = "Toggle", cmd = "BuildGame",
+                                   checked = function() return on end })
+            vk.menu.rule("Build")
+            vk.menu.add("Tools", { label = "Run", cmd = "DebugStart" })
+            on = true
+        )").ok);
+        REQUIRE(bar.menus.size() == 2);
+        const auto& entries = bar.menus[0].entries;
+        REQUIRE(entries.size() == 5);
+        CHECK(entries[1].label == "Build game");
+        CHECK(entries[1].command == "BuildGame");
+        CHECK(entries[1].keys == "<leader>b");
+        CHECK(entries[1].owner != nullptr);
+        CHECK(entries[2].label == "Clean build");
+        CHECK(entries[2].command == "BuildGame!");
+        REQUIRE(entries[3].checked);
+        CHECK(entries[3].checked());
+        CHECK(entries[4].separator);
+        CHECK(bar.menus[1].entries[0].label == "Run");
+        CHECK_FALSE(rt.run(R"(vk.menu.add("Build", { label = "", cmd = "BuildGame" }))").ok);
+        CHECK_FALSE(rt.run(R"(vk.menu.add("Build", { label = "Bad", cmd = "x", checked = 1 }))").ok);
+        REQUIRE(rt.run(R"(assert(vk.menu.remove("Tools", "Run")))").ok);
+        CHECK(bar.menus[1].entries.empty());
+        REQUIRE(rt.run(R"(vk.menu.add("Tools", { label = "Run", cmd = "DebugStart" }))").ok);
+    }
+    CHECK(bar.menus.size() == 1);
+    REQUIRE(bar.menus[0].entries.size() == 1);
+    CHECK(bar.menus[0].entries[0].label == "Host");
+}
+
 TEST_CASE("errors in Lua commands and maps become command results, not crashes") {
     Fixture f;
     lua::Runtime rt(f.in);

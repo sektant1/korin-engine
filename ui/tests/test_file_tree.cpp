@@ -99,3 +99,24 @@ TEST_CASE("file tree: a missing root is an empty tree, not an error") {
     CHECK(t.view().items.empty());
     CHECK_FALSE(t.key(k(U'j')).handled);
 }
+
+TEST_CASE("file tree: zR reads every folder, zM closes them, / finds read files") {
+    TempProject p;
+    FileTree t(p.root);
+    t.key(k(U'z'));
+    t.key(k(U'R'));
+    CHECK(names(t) == std::vector<std::string>{"assets/", "  ground.png", "scripts/", "  sub/",
+                                               "    x.lua", "  camera.lua", "  Player.lua",
+                                               "project.lua", "README.md"});
+    for (const auto& i : t.view().items) CHECK((!i.folder || i.open));
+    t.view().cursor = 4;  // x.lua
+    t.key(k(U'z'));
+    t.key(k(U'M'));
+    CHECK(t.view().cursor == 2);  // scripts/, its top-level folder
+    for (const auto& i : t.view().items) CHECK_FALSE(i.open);
+    for (char32_t c : std::u32string(U"/x.l")) t.key(k(c));
+    CHECK(t.path(t.view().cursor) == p.root / "scripts" / "sub" / "x.lua");
+    t.key(k(key::enter));
+    CHECK(t.view().items[2].open);  // revealed
+    CHECK(t.view().items[3].open);
+}

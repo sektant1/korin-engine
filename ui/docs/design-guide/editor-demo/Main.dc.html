@@ -13,6 +13,15 @@
 <style>
 body{margin:0;background:var(--desk)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.irow{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--s3);padding:1px 0}
+.irow>.muted:first-child{flex:1 1 auto;min-width:6ch}
+.ival{margin-left:auto;white-space:nowrap;text-align:right}
+.ival .num{display:inline-block;min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
+.iunit{color:var(--muted);font-size:14px;width:4ch;text-align:right}
+.ihead{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;margin-top:var(--s2)}
+.ihead .iunit{font-weight:400;width:auto}
+.irow.is-cursor{background:var(--line);margin:0 calc(-1 * var(--s5));padding:1px var(--s5)}
+.irow.is-cursor>*,.irow.is-cursor .muted,.irow.is-cursor .iunit,.irow.is-cursor .ft-number__step{color:var(--text)}
 </style>
 </helmet>
 <div class="ft" style="width: 100%; min-height: 820px; display: flex; flex-direction: column">
@@ -21,13 +30,13 @@ body{margin:0;background:var(--desk)}
 <nav class="ft-menubar" aria-label="Main">
 <span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
 <span class="ft-menubar__items">
-<a class="ft-menubar__item" href="#" aria-current="page">Scene</a>
-<a class="ft-menubar__item" href="#">Assets</a>
-<a class="ft-menubar__item" href="#">Build</a>
-<a class="ft-menubar__item" href="#">Run</a>
-<a class="ft-menubar__item" href="#">Help</a>
+<a class="ft-menubar__item" href="#" aria-current="page"><span class="ft-menubar__key">S</span>cene</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">A</span>ssets</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">B</span>uild</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">R</span>un</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">H</span>elp</a>
 </span>
-<span class="ft-menubar__tagline">sandbox · vulkan · debug</span>
+<span class="ft-menubar__tagline">[sandbox · vulkan · debug]</span>
 </nav>
 
 <!-- main split -->
@@ -69,10 +78,10 @@ body{margin:0;background:var(--desk)}
 <!-- center: game view + bottom splits -->
 <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--editor)">
 <div class="ft-tabs" role="tablist">
-<button class="ft-tab" role="tab" aria-selected="true" type="button">game</button>
-<button class="ft-tab" role="tab" aria-selected="false" type="button">scene</button>
-<button class="ft-tab" role="tab" aria-selected="false" type="button">player.lua <span class="ft-tab__dirty">[+]</span></button>
-<button class="ft-tab" role="tab" aria-selected="false" type="button">grid.frag</button>
+<button class="ft-tab" role="tab" aria-selected="true" type="button"><span class="ft-tab__key">1</span> game</button>
+<button class="ft-tab" role="tab" aria-selected="false" type="button"><span class="ft-tab__key">2</span> scene</button>
+<button class="ft-tab" role="tab" aria-selected="false" type="button"><span class="ft-tab__key">3</span> player.lua <span class="ft-tab__dirty">[+]</span></button>
+<button class="ft-tab" role="tab" aria-selected="false" type="button"><span class="ft-tab__key">4</span> grid.frag</button>
 </div>
 
 <div style="position: relative; height: 400px; background: var(--code_bg); border-bottom: var(--stroke-1) solid var(--line); overflow: hidden">
@@ -147,32 +156,49 @@ body{margin:0;background:var(--desk)}
 </main>
 
 <!-- right: inspector -->
-<aside style="flex: 1 1 300px; max-width: 100%; background: var(--chrome); border-left: var(--stroke-1) solid var(--line); display: flex; flex-direction: column; width: 465px">
-<div class="ft-panel__title"><span>Inspector · player</span></div>
-<div class="ui" style="padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: var(--s2)">
-<div style="font-weight: 700"><span class="mark" aria-hidden="true">## </span>Transform</div>
-<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">pos.x</span><span><button class="ft-number__step" type="button" aria-label="Decrease pos.x">◂</button> 2.40 <button class="ft-number__step" type="button" aria-label="Increase pos.x">▸</button></span></div>
-<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">pos.y</span><span><button class="ft-number__step" type="button" aria-label="Decrease pos.y">◂</button> 0.00 <button class="ft-number__step" type="button" aria-label="Increase pos.y">▸</button></span></div>
-<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">pos.z</span><span><button class="ft-number__step" type="button" aria-label="Decrease pos.z">◂</button> -1.20 <button class="ft-number__step" type="button" aria-label="Increase pos.z">▸</button></span></div>
-<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">rot.y</span><span><button class="ft-number__step" type="button" aria-label="Decrease rot.y">◂</button> 90° <button class="ft-number__step" type="button" aria-label="Increase rot.y">▸</button></span></div>
-
+<aside style="position: relative; flex: 1 1 300px; max-width: 100%; background: var(--chrome); border-left: var(--stroke-1) solid var(--line); display: flex; flex-direction: column; width: 465px">
+<div class="ft-panel__title is-focused"><span>Inspector · player</span><span style="font-weight: 400">focused</span></div>
+<div class="ui" style="padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: var(--s1)">
+<div class="ihead"><span><span class="mark" aria-hidden="true">## </span>Transform</span><span class="iunit">engine</span></div>
+<div class="irow is-cursor"><span class="muted">pos.x</span><span class="ival"><button class="ft-number__step" type="button" aria-label="Decrease pos.x">◂</button><span class="num"><span class="ft-rev">2.40</span></span><button class="ft-number__step" type="button" aria-label="Increase pos.x">▸</button></span><span class="iunit">m</span></div>
+<div class="irow"><span class="muted">pos.y</span><span class="ival"><button class="ft-number__step" type="button" aria-label="Decrease pos.y">◂</button><span class="num">0.00</span><button class="ft-number__step" type="button" aria-label="Increase pos.y">▸</button></span><span class="iunit">m</span></div>
+<div class="irow"><span class="muted">pos.z</span><span class="ival"><button class="ft-number__step" type="button" aria-label="Decrease pos.z">◂</button><span class="num">-1.20</span><button class="ft-number__step" type="button" aria-label="Increase pos.z">▸</button></span><span class="iunit">m</span></div>
+<div class="irow"><span class="muted">rot.y</span><span class="ival"><button class="ft-number__step" type="button" aria-label="Decrease rot.y">◂</button><span class="num">90</span><button class="ft-number__step" type="button" aria-label="Increase rot.y">▸</button></span><span class="iunit">deg</span></div>
 <div style="border-top: var(--stroke-1) dashed var(--line); margin: var(--s4) 0 var(--s2)"></div>
-<div style="font-weight: 700"><span class="mark" aria-hidden="true">## </span>Player <span class="muted" style="font-weight: 400">(player.lua)</span></div>
-<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">speed</span><span class="ft-slider" role="slider" aria-label="speed" aria-valuenow="4.5" aria-valuemin="0" aria-valuemax="8" tabindex="0"><span class="ft-slider__fill">[======</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">-----]</span> 4.5</span></div>
-<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">jump</span><span class="ft-slider" role="slider" aria-label="jump" aria-valuenow="0.55" aria-valuemin="0" aria-valuemax="2" tabindex="0"><span class="ft-slider__fill">[===</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">--------]</span> 0.55</span></div>
-<label class="ft-toggle" style="margin-top: var(--s2)"><input type="checkbox" checked=""><span class="ft-toggle__box">[<b>x</b>]</span> cast shadows</label>
-<label class="ft-toggle"><input type="checkbox"><span class="ft-toggle__box">[ ]</span> god mode</label>
-
+<div class="ihead"><span><span class="mark" aria-hidden="true">## </span>Player</span><span class="iunit">player.lua</span></div>
+<div class="irow"><span class="muted">speed</span><span class="ival ft-slider" role="slider" aria-label="speed" aria-valuenow="4.5" aria-valuemin="0" aria-valuemax="8" tabindex="0"><span class="ft-slider__fill">[=====</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">---]</span><span class="num">4.5</span></span><span class="iunit">m/s</span></div>
+<div class="irow"><span class="muted">jump</span><span class="ival ft-slider" role="slider" aria-label="jump" aria-valuenow="0.55" aria-valuemin="0" aria-valuemax="2" tabindex="0"><span class="ft-slider__fill">[==</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">------]</span><span class="num">0.55</span></span><span class="iunit">s</span></div>
+<label class="irow ft-toggle"><span class="muted">cast shadows</span><span class="ival"><input type="checkbox" checked><span class="ft-toggle__box">[<b>x</b>]</span></span><span class="iunit">bool</span></label>
+<label class="irow ft-toggle"><span class="muted">god mode</span><span class="ival"><input type="checkbox"><span class="ft-toggle__box">[ ]</span></span><span class="iunit">bool</span></label>
 <div style="border-top: var(--stroke-1) dashed var(--line); margin: var(--s4) 0 var(--s2)"></div>
-<div style="font-weight: 700"><span class="mark" aria-hidden="true">## </span>Render</div>
-<label class="ft-toggle"><input type="radio" name="shading" checked=""><span class="ft-toggle__box">(<b>*</b>)</span> lit</label>
-<label class="ft-toggle"><input type="radio" name="shading"><span class="ft-toggle__box">( )</span> unlit</label>
+<div class="ihead"><span><span class="mark" aria-hidden="true">## </span>Render</span><span class="iunit"></span></div>
+<div class="irow" role="radiogroup" aria-label="shading"><span class="muted">shading</span><span class="ival"><label class="ft-toggle" style="display: inline"><input type="radio" name="shading" checked><span class="ft-toggle__box">(<b>*</b>)</span> lit</label>  <label class="ft-toggle" style="display: inline"><input type="radio" name="shading"><span class="ft-toggle__box">( )</span> unlit</label></span><span class="iunit"></span></div>
 
 <div class="ft-callout small" style="margin-top: var(--s4)"><span style="color: var(--text)">note:</span> changes apply on <code class="ft-inline-code" style="background: var(--editor)">:w</code> or hot reload.</div>
 
 <div style="display: flex; gap: var(--s4); margin-top: var(--s4)">
-<button class="ft-btn" type="button" style="outline: var(--stroke-1) solid var(--accent)">Apply</button>
-<button class="ft-btn" type="button">Revert</button>
+<button class="ft-btn" type="button">Apply<kbd>:w</kbd></button>
+<button class="ft-btn" type="button">Revert<kbd>u</kbd></button>
+</div>
+</div>
+<div style="position: absolute; right: var(--s3); bottom: var(--s3); left: var(--s3)">
+<div class="ft-whichkey grid" role="dialog" aria-label="Keys for inspector">
+<div class="ft-whichkey__title"><span><b>inspector</b></span><span>Space · keys here</span></div>
+<div class="ft-whichkey__grid">
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">h/l</span><span class="ft-whichkey__label">step value</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">H/L</span><span class="ft-whichkey__label">step ×10</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">^a/^x</span><span class="ft-whichkey__label">+1 / −1</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">Enter</span><span class="ft-whichkey__label">type a value</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">u</span><span class="ft-whichkey__label">reset field</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">.</span><span class="ft-whichkey__label">repeat on next</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">yy</span><span class="ft-whichkey__label">copy path</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">gd</span><span class="ft-whichkey__label">go to source</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">/</span><span class="ft-whichkey__label">filter fields</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">za</span><span class="ft-whichkey__label">fold group</span></div>
+<div class="ft-whichkey__item"><span class="ft-whichkey__key">p</span><span class="ft-whichkey__label">pin panel</span></div>
+<div class="ft-whichkey__item is-group"><span class="ft-whichkey__key">f</span><span class="ft-whichkey__label">+fold…</span></div>
+</div>
+<div class="ft-whichkey__foot"><kbd>Esc</kbd> close · <kbd>Backspace</kbd> up a level · <kbd>Space</kbd> global keys</div>
 </div>
 </div>
 </aside>
@@ -181,7 +207,8 @@ body{margin:0;background:var(--desk)}
 <!-- status line -->
 <div class="ft-status">
 <span class="ft-status__cell ft-status__mode">NORMAL</span>
-<span class="ft-status__cell ft-status__file">scripts/player.lua <span class="accent">[+]</span></span>
+<span class="ft-status__cell ft-status__file">[inspector] pos.x</span>
+<span class="ft-status__cell ft-status__hints"><kbd>h</kbd>/<kbd>l</kbd> step · <kbd>Enter</kbd> edit · <kbd>Space</kbd> keys</span>
 <span class="ft-status__cell">lua</span>
 <span class="ft-status__cell">6:5</span>
 <span class="ft-status__cell">54%</span>
@@ -189,10 +216,7 @@ body{margin:0;background:var(--desk)}
 </div>
 
 <!-- command line -->
-<div class="ft-cmdline">
-<span><span class="ft-cmdline__prompt" aria-hidden="true">λ </span>reloaded player.lua, built in 9 ms</span>
-<span class="ft-cmdline__pending">&lt;C-w&gt;</span>
-</div>
+<div class="ft-cmdline"><span>reloaded player.lua, built in 9 ms</span><span class="ft-cmdline__pending">&lt;C-w&gt;</span></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>

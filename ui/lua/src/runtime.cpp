@@ -63,9 +63,10 @@ bool nargs_zero(const sol::object& o) {
 struct Runtime::Impl {
     ModalInput& input;
     CommandRegistry& reg;
+    MenuBar* bar = nullptr;
     sol::state L;
 
-    explicit Impl(ModalInput& in) : input(in), reg(in.registry()) {
+    explicit Impl(ModalInput& in, MenuBar* menu) : input(in), reg(in.registry()), bar(menu) {
         L.open_libraries(sol::lib::base, sol::lib::package, sol::lib::string, sol::lib::table,
                          sol::lib::math, sol::lib::utf8, sol::lib::os, sol::lib::io);
         setup_api();
@@ -76,6 +77,7 @@ struct Runtime::Impl {
     ~Impl() {
         input.unmap_owned_by(this);
         reg.remove_owned_by(this);
+        if (bar) bar->remove_owned_by(this);
     }
 
     void apply_leader() {
@@ -85,6 +87,55 @@ struct Runtime::Impl {
             const auto keys = parse_keys(*leader);
             if (!keys.empty()) input.options().leader = keys.front().key;
         }
+    }
+
+    void menu_checked(MenuEntry& e, const sol::object& value) {
+        if (value.get_type() == sol::type::none || value.get_type() == sol::type::nil) return;
+        if (value.is<bool>()) {
+            const bool on = value.as<bool>();
+            e.checked = [on] { return on; };
+            return;
+        }
+        if (value.is<sol::protected_function>()) {
+            sol::protected_function f = value.as<sol::protected_function>();
+            e.checked = [f] {
+                auto r = f();
+                if (!r.valid()) return false;
+                try { return r.get<bool>(); }
+                catch (...) { return false; }
+            };
+            return;
+        }
+        throw sol::error("menu checked must be a function or a boolean");
+    }
+
+    void menu_add(const std::string& menu_label, MenuEntry entry) {
+        if (!bar) throw sol::error("vk.menu needs a MenuBar");
+        if (entry.label.empty()) throw sol::error("menu entry needs a label");
+        entry.owner = this;
+        bar->add(menu_label, std::move(entry));
+    }
+
+    void menu_add_table(const std::string& menu_label, const sol::table& spec) {
+        MenuEntry e;
+        e.label = spec.get_or<std::string>("label", "");
+        e.command = spec.get_or<std::string>("cmd", "");
+        if (e.command.empty()) e.command = spec.get_or<std::string>("command", "");
+        e.keys = spec.get_or<std::string>("keys", "");
+        menu_checked(e, spec.get<sol::object>("checked"));
+        menu_add(menu_label, std::move(e));
+    }
+
+    void menu_add_positional(const std::string& menu_label, const std::string& label,
+                             const std::string& command, sol::optional<sol::table> opts) {
+        MenuEntry e;
+        e.label = label;
+        e.command = command;
+        if (opts) {
+            e.keys = opts->get_or<std::string>("keys", "");
+            menu_checked(e, opts->get<sol::object>("checked"));
+        }
+        menu_add(menu_label, std::move(e));
     }
 
     void keymap_set(const sol::object& mode, const std::string& lhs, const sol::object& rhs,
@@ -182,6 +233,28 @@ struct Runtime::Impl {
         api["del_user_command"] = [this](const std::string& name) { reg.remove(name); };
         vk["api"] = api;
 
+        sol::table menu = L.create_table();
+        menu["add"] = sol::overload(
+            [this](const std::string& menu_label, const sol::table& spec) {
+                menu_add_table(menu_label, spec);
+            },
+            [this](const std::string& menu_label, const std::string& label,
+                   const std::string& command) {
+                menu_add_positional(menu_label, label, command, std::nullopt);
+            },
+            [this](const std::string& menu_label, const std::string& label,
+                   const std::string& command, const sol::table& opts) {
+                menu_add_positional(menu_label, label, command, opts);
+            });
+        menu["rule"] = [this](const std::string& menu_label) {
+            if (!bar) throw sol::error("vk.menu needs a MenuBar");
+            bar->add_separator(menu_label, this);
+        };
+        menu["remove"] = [this](const std::string& menu_label, const std::string& label) {
+            return bar ? bar->remove(menu_label, label) : false;
+        };
+        vk["menu"] = menu;
+
         vk["cmd"] = [this](const std::string& line) {
             const CommandResult r = reg.run(line);
             if (!r.ok) throw sol::error(r.message);
@@ -228,7 +301,7 @@ void Runtime::Impl::add_commands() {
     reg.add("luafile", source, {.min_abbrev = 4, .help = "run a Lua file", .owner = this});
 }
 
-Runtime::Runtime(ModalInput& input) : impl_(std::make_unique<Impl>(input)) {}
+Runtime::Runtime(ModalInput& input, MenuBar* menu) : impl_(std::make_unique<Impl>(input, menu)) {}
 Runtime::~Runtime() = default;
 
 CommandResult Runtime::run(std::string_view code, std::string_view chunk_name) {

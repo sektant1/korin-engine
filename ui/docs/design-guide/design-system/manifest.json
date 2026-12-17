@@ -6,6 +6,7 @@
     "components/Button/README.md",
     "components/CodeBlock/README.md",
     "components/CommandLine/README.md",
+    "components/ContextPanel/README.md",
     "components/Diagnostic/README.md",
     "components/MenuBar/README.md",
     "components/Panel/README.md",
@@ -39,6 +40,11 @@
       "summary": "The Quake-style prompt line under the status line, and the console log that grows from it."
     },
     {
+      "name": "ContextPanel",
+      "group": "Layout",
+      "summary": "The right side panel: follows the selection, filters with /, links every group to its source and shows the console command for the field you edit."
+    },
+    {
       "name": "Diagnostic",
       "group": "Feedback",
       "summary": "Compiler-style messages laid out in rows: kind, location and message, flag. Never color alone."
@@ -46,7 +52,7 @@
     {
       "name": "MenuBar",
       "group": "Layout",
-      "summary": "The top bar of a window: app name, top-level items and a muted tagline on chrome."
+      "summary": "The top bar, drawn like a PopupMenu on its side: one row of items, key letters in accent, the current item on line."
     },
     {
       "name": "Panel",
@@ -76,7 +82,7 @@
     {
       "name": "TabStrip",
       "group": "Layout",
-      "summary": "A row of buffer tabs on bar; the active tab joins the content below it."
+      "summary": "A row of buffer tabs drawn like the MenuBar: number keys in accent, the active tab on line."
     },
     {
       "name": "Table",

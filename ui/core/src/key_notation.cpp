@@ -17,7 +17,7 @@ struct Named {
 };
 
 // First spelling of each key is the one key_notation writes.
-constexpr std::array<Named, 13> kNamed{{
+constexpr std::array<Named, 25> kNamed{{
     {"CR", key::enter},
     {"Enter", key::enter},
     {"Return", key::enter},
@@ -31,6 +31,9 @@ constexpr std::array<Named, 13> kNamed{{
     {"Space", U' '},
     {"lt", U'<'},
     {"Bslash", U'\\'},
+    {"F1", key::f(1)},   {"F2", key::f(2)},   {"F3", key::f(3)},   {"F4", key::f(4)},
+    {"F5", key::f(5)},   {"F6", key::f(6)},   {"F7", key::f(7)},   {"F8", key::f(8)},
+    {"F9", key::f(9)},   {"F10", key::f(10)}, {"F11", key::f(11)}, {"F12", key::f(12)},
 }};
 
 bool iequals(std::string_view a, std::string_view b) {

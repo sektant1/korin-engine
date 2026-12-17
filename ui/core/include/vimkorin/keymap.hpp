@@ -69,6 +69,10 @@ public:
     std::int64_t deadline(int timeout_ms) const;
     // The count and keys typed so far, in vim notation ("3<C-w>").
     std::string pending() const;
+    const std::vector<KeyEvent>& pending_sequence() const { return keys_; }
+    int pending_count() const { return count_; }
+    // When the last key came in (valid while keys are pending).
+    std::int64_t last_key_ms() const { return last_ms_; }
     void reset();
 
 private:

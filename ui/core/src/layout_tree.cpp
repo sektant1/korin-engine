@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
 #include <utility>
 
 namespace vimkorin {
@@ -71,8 +72,65 @@ void place(const Node* n, CellRect area, Layout& out) {
         b.rows = fb;
     }
     place(n->first.get(), a, out);
-    out.separators.push_back({n->axis, sep});
+    out.separators.push_back({n->axis, sep, area});
     place(n->second.get(), b, out);
+}
+
+using Areas = std::unordered_map<const Node*, CellRect>;
+
+// The area of every node, as place() lays them out.
+void areas(const Node* n, CellRect area, Areas& out) {
+    out[n] = area;
+    if (n->leaf()) return;
+    CellRect a = area, b = area;
+    if (n->axis == SplitAxis::vertical) {
+        const auto [fa, fb] = share(area.cols, n->ratio, n->first_cells);
+        a.cols = fa;
+        b.col = area.col + fa + std::min(1, std::max(0, area.cols - fa));
+        b.cols = fb;
+    } else {
+        const auto [fa, fb] = share(area.rows, n->ratio, n->first_cells);
+        a.rows = fa;
+        b.row = area.row + fa + std::min(1, std::max(0, area.rows - fa));
+        b.rows = fb;
+    }
+    areas(n->first.get(), a, out);
+    areas(n->second.get(), b, out);
+}
+
+int extent(CellRect r, SplitAxis axis) { return axis == SplitAxis::vertical ? r.cols : r.rows; }
+
+// Moves the separator of `n` so its first child gets `first` cells (clamped). Fixed-size
+// splits stay fixed; the others keep a share, so they follow window resizes.
+bool set_first(Node* n, int first, CellRect area) {
+    const int avail = extent(area, n->axis) - 1;
+    if (avail < 2) return false;
+    const int now = share(extent(area, n->axis), n->ratio, n->first_cells).first;
+    first = std::clamp(first, 1, avail - 1);
+    if (first == now) return false;
+    if (n->first_cells > 0) n->first_cells = first;
+    else n->ratio = (static_cast<float>(first) + 0.25f) / static_cast<float>(avail);
+    return true;
+}
+
+// Inner nodes in the order place() emits their separators (in-order).
+void inner_nodes(Node* n, std::vector<Node*>& out) {
+    if (n->leaf()) return;
+    inner_nodes(n->first.get(), out);
+    out.push_back(n);
+    inner_nodes(n->second.get(), out);
+}
+
+// Windows across `axis`: how many sit side by side along it.
+int weight(const Node* n, SplitAxis axis) {
+    if (n->leaf()) return 1;
+    const int a = weight(n->first.get(), axis), b = weight(n->second.get(), axis);
+    return n->axis == axis ? a + b : std::max(a, b);
+}
+
+Node* edge_leaf(Node* n, bool first) {
+    while (!n->leaf()) n = first ? n->first.get() : n->second.get();
+    return n;
 }
 
 }  // namespace
@@ -88,7 +146,18 @@ LayoutTree::~LayoutTree() = default;
 LayoutTree::LayoutTree(LayoutTree&&) noexcept = default;
 LayoutTree& LayoutTree::operator=(LayoutTree&&) noexcept = default;
 
+bool LayoutTree::pinned_root() const {
+    return pinned_ != kNoWindow && !root_->leaf() && root_->first->leaf() &&
+           root_->first->id == pinned_;
+}
+
+// Where the unpinned windows hang: the root, or the right side of a pinned root.
+std::unique_ptr<LayoutTree::Node>& LayoutTree::content_slot() {
+    return pinned_root() ? root_->second : root_;
+}
+
 WindowId LayoutTree::split(WindowId target, SplitAxis axis, int new_cells) {
+    if (target != kNoWindow && target == pinned_) return kNoWindow;
     Node* leaf = find_leaf(root_.get(), target);
     if (!leaf) return kNoWindow;
     // The leaf becomes an inner node: [new window, old window].
@@ -106,36 +175,159 @@ WindowId LayoutTree::split(WindowId target, SplitAxis axis, int new_cells) {
     return leaf->first->id;
 }
 
+namespace {
+// Replaces `slot` with a split of [a, b]; returns the new inner node.
+// `parent` is the node that owns `slot` (null for the root).
+Node* wrap(std::unique_ptr<Node>& slot, Node* parent, std::unique_ptr<Node> a,
+           std::unique_ptr<Node> b, SplitAxis axis, int first_cells) {
+    auto node = std::make_unique<Node>();
+    node->parent = parent;
+    node->axis = axis;
+    node->first_cells = std::max(0, first_cells);
+    a->parent = b->parent = node.get();
+    node->first = std::move(a);
+    node->second = std::move(b);
+    slot = std::move(node);
+    return slot.get();
+}
+
+// Takes a leaf out of the tree; its sibling takes the parent's place. The leaf must
+// have a parent.
+std::unique_ptr<Node> detach(std::unique_ptr<Node>& root, Node* leaf) {
+    Node* parent = leaf->parent;
+    const bool first = parent->first.get() == leaf;
+    std::unique_ptr<Node> out = std::move(first ? parent->first : parent->second);
+    std::unique_ptr<Node> sibling = std::move(first ? parent->second : parent->first);
+    sibling->parent = parent->parent;
+    if (!parent->parent) {
+        root = std::move(sibling);
+    } else {
+        Node* gp = parent->parent;
+        (gp->first.get() == parent ? gp->first : gp->second) = std::move(sibling);
+    }
+    out->parent = nullptr;
+    return out;
+}
+}  // namespace
+
 WindowId LayoutTree::split_root(SplitAxis axis, int new_cells) {
-    // A new root: [new window, the old root].
-    auto root = std::make_unique<Node>();
     auto fresh = std::make_unique<Node>();
     fresh->id = next_id_++;
-    fresh->parent = root.get();
-    root_->parent = root.get();
-    root->axis = axis;
-    root->first_cells = std::max(0, new_cells);
-    root->first = std::move(fresh);
-    root->second = std::move(root_);
-    root_ = std::move(root);
-    return root_->first->id;
+    const WindowId id = fresh->id;
+    if (pinned_ != kNoWindow && root_->leaf() && root_->id == pinned_) {
+        // Only the pinned window is left: the new one goes to its right.
+        auto pinned = std::move(root_);
+        wrap(root_, nullptr, std::move(pinned), std::move(fresh), SplitAxis::vertical, pinned_cols_);
+        return id;
+    }
+    std::unique_ptr<Node>& slot = content_slot();
+    Node* parent = slot->parent;
+    auto old = std::move(slot);
+    wrap(slot, parent, std::move(fresh), std::move(old), axis, new_cells);
+    return id;
+}
+
+WindowId LayoutTree::pin_left(int cols) {
+    if (pinned_ != kNoWindow) return pinned_;
+    pinned_cols_ = std::max(1, cols);
+    auto fresh = std::make_unique<Node>();
+    fresh->id = next_id_++;
+    pinned_ = fresh->id;
+    auto old = std::move(root_);
+    wrap(root_, nullptr, std::move(fresh), std::move(old), SplitAxis::vertical, pinned_cols_);
+    return pinned_;
 }
 
 bool LayoutTree::close(WindowId id) {
     Node* leaf = find_leaf(root_.get(), id);
     if (!leaf || !leaf->parent) return false;  // unknown, or the last window
-    Node* parent = leaf->parent;
-    std::unique_ptr<Node> sibling =
-        parent->first.get() == leaf ? std::move(parent->second) : std::move(parent->first);
-    // The sibling replaces its parent in place.
-    sibling->parent = parent->parent;
-    if (!parent->parent) {
-        root_ = std::move(sibling);
-    } else {
-        Node* gp = parent->parent;
-        (gp->first.get() == parent ? gp->first : gp->second) = std::move(sibling);
+    detach(root_, leaf);
+    if (id == pinned_) pinned_ = kNoWindow;
+    return true;
+}
+
+bool LayoutTree::resize(WindowId id, SplitAxis axis, int delta, CellRect area) {
+    Node* leaf = find_leaf(root_.get(), id);
+    if (!leaf || delta == 0) return false;
+    Areas a;
+    areas(root_.get(), area, a);
+    const int target = extent(a[leaf], axis) + delta;
+    bool changed = false;
+    // Nearest split along `axis` first; what it can't give comes from the next one up.
+    // Moving an outer split rescales the inner ones, so walk again until the window has
+    // its size or nothing moves.
+    for (int pass = 0; pass < 8; ++pass) {
+        int d = target - extent(a[leaf], axis);
+        if (d == 0) break;
+        bool moved_any = false;
+        for (Node* child = leaf; child->parent && d != 0; child = child->parent) {
+            Node* n = child->parent;
+            if (n->axis != axis) continue;
+            // The pinned width changes only when the pinned window itself is resized.
+            if (n == root_.get() && pinned_root() && id != pinned_) continue;
+            const int first = extent(a[n->first.get()], axis);
+            const bool in_first = n->first.get() == child;
+            if (!set_first(n, in_first ? first + d : first - d, a[n])) continue;
+            moved_any = true;
+            areas(root_.get(), area, a);
+            d = target - extent(a[leaf], axis);
+        }
+        if (!moved_any) break;
+        changed = true;
     }
-    // Children of the moved subtree keep valid parent pointers (they point to it).
+    return changed;
+}
+
+bool LayoutTree::set_size(WindowId id, SplitAxis axis, int cells, CellRect area) {
+    const Layout l = layout(area);
+    const WindowRect* w = l.find(id);
+    if (!w) return false;
+    return resize(id, axis, std::clamp(cells, 1, 1 << 20) - extent(w->rect, axis), area);
+}
+
+void LayoutTree::equalize() {
+    std::vector<Node*> nodes;
+    inner_nodes(root_.get(), nodes);
+    for (Node* n : nodes) {
+        if (pinned_root() && n == root_.get()) continue;  // the pinned width stays
+        const int a = weight(n->first.get(), n->axis), b = weight(n->second.get(), n->axis);
+        n->first_cells = 0;
+        n->ratio = static_cast<float>(a) / static_cast<float>(a + b);
+    }
+}
+
+bool LayoutTree::drag_separator(std::size_t index, int delta, CellRect area) {
+    std::vector<Node*> nodes;
+    inner_nodes(root_.get(), nodes);
+    if (index >= nodes.size() || delta == 0) return false;
+    Areas a;
+    areas(root_.get(), area, a);
+    Node* n = nodes[index];
+    return set_first(n, extent(a[n->first.get()], n->axis) + delta, a[n]);
+}
+
+WindowId LayoutTree::exchange(WindowId id) {
+    Node* leaf = find_leaf(root_.get(), id);
+    if (!leaf || !leaf->parent || id == pinned_) return kNoWindow;
+    Node* parent = leaf->parent;
+    const bool first = parent->first.get() == leaf;
+    Node* other = first ? edge_leaf(parent->second.get(), true) : edge_leaf(parent->first.get(), false);
+    if (other->id == pinned_) return kNoWindow;
+    std::swap(leaf->id, other->id);
+    return leaf->id;
+}
+
+bool LayoutTree::move_to_edge(WindowId id, SplitAxis axis, bool first) {
+    Node* leaf = find_leaf(root_.get(), id);
+    if (!leaf || id == pinned_) return false;
+    std::unique_ptr<Node>& slot = content_slot();
+    if (slot.get() == leaf) return false;  // already the whole (unpinned) layout
+    auto node = detach(root_, leaf);
+    std::unique_ptr<Node>& rest = content_slot();
+    Node* parent = rest->parent;
+    auto old = std::move(rest);
+    if (first) wrap(rest, parent, std::move(node), std::move(old), axis, 0);
+    else wrap(rest, parent, std::move(old), std::move(node), axis, 0);
     return true;
 }
 
