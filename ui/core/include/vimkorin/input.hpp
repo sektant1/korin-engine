@@ -14,8 +14,9 @@ enum Mod : std::uint8_t {
     mod_super = 1 << 3,
 };
 
-// Printable keys use their (unshifted, lowercase) code point. Named keys live above
-// the Unicode range so they can never collide with text.
+// Printable keys carry the code point they type, with Shift applied (':' not Shift+';',
+// 'A' not Shift+'a'), and no mod_shift. Ctrl/Alt chords carry the unshifted letter
+// (<C-w>). Named keys live above the Unicode range so they never collide with text.
 namespace key {
 inline constexpr char32_t named = 0x110000;
 inline constexpr char32_t escape    = named + 1;

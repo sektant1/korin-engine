@@ -32,9 +32,17 @@ std::optional<KeyEvent> translate_key(const SDL_Event& event) {
         case SDLK_DOWN:      ev.key = key::down; return ev;
         default: break;
     }
-    // SDL3 keycodes for printable keys are their unshifted code points.
-    if (k >= 0x20 && k < 0x7F && !(k & SDLK_SCANCODE_MASK)) {
-        ev.key = static_cast<char32_t>(k);
+    // Printable keys: the code point the key types with Shift applied, from the
+    // keyboard layout (':' rather than Shift+';'). Shift is then part of the key, so
+    // it is dropped from the mods. Ctrl chords keep the unshifted letter (<C-w>).
+    if (k >= 0x20 && k != SDLK_DELETE && !(k & SDLK_SCANCODE_MASK)) {
+        SDL_Keycode typed = k;
+        if ((m & SDL_KMOD_SHIFT) && !(m & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI))) {
+            typed = SDL_GetKeyFromScancode(event.key.scancode, SDL_KMOD_SHIFT, false);
+            if (typed < 0x20 || typed == SDLK_DELETE || (typed & SDLK_SCANCODE_MASK)) typed = k;
+            ev.mods &= static_cast<std::uint8_t>(~mod_shift);
+        }
+        ev.key = static_cast<char32_t>(typed);
         return ev;
     }
     return std::nullopt;
