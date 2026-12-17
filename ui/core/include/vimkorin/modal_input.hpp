@@ -33,7 +33,7 @@ struct ConsoleLine {
 
 struct InputOptions {
     int timeout_ms = 1000;                // vim 'timeoutlen'
-    char32_t leader = U'\\';              // vim 'mapleader', read when mapping
+    char32_t leader = U' ';               // 'mapleader' (Space; Vim's is backslash), read when mapping
     std::size_t console_max_lines = 500;  // scrollback cap
 };
 

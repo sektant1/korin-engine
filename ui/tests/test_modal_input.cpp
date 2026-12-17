@@ -186,7 +186,7 @@ TEST_CASE("key-string mappings replay keys without remapping") {
     Fixture f;
     f.in.map(Mode::normal, "<leader>b", ":BuildGame<CR>");
     f.in.map(Mode::normal, ":", "i");  // must not affect the replay above
-    f.type("\\b");
+    f.type("<Space>b");  // Space is the default leader
     CHECK(f.ran == std::vector<std::string>{"BuildGame"});
     CHECK(f.in.mode() == Mode::normal);
     f.type(":");

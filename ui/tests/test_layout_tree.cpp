@@ -127,3 +127,32 @@ TEST_CASE("tiny areas never produce negative sizes") {
         check_tiles(l, {0, 0, cols, 3});
     }
 }
+
+TEST_CASE("a split can keep a fixed size, like :30vsplit") {
+    LayoutTree t;
+    const WindowId left = t.split(1, SplitAxis::vertical, 30);
+    const auto L = t.layout({0, 0, 120, 40});
+    CHECK(L.find(left)->rect.cols == 30);
+    CHECK(L.find(1)->rect.cols == 120 - 30 - 1);
+    // Too narrow: the fixed side gives way so the other keeps a column.
+    const auto S = t.layout({0, 0, 20, 10});
+    CHECK(S.find(left)->rect.cols == 18);
+    CHECK(S.find(1)->rect.cols == 1);
+}
+
+TEST_CASE("split_root puts a full-height window at the left of everything") {
+    LayoutTree t;
+    const WindowId top = t.hsplit(1);  // two stacked windows
+    const WindowId side = t.split_root(SplitAxis::vertical, 24);
+    const auto L = t.layout({0, 0, 100, 30});
+    CHECK(L.find(side)->rect == CellRect{0, 0, 24, 30});
+    CHECK(L.find(top)->rect.col == 25);
+    CHECK(L.find(1)->rect.col == 25);
+    CHECK(t.windows() == std::vector<WindowId>{side, top, 1});
+    // Closing it gives the space back to the old layout.
+    CHECK(t.close(side));
+    const auto M = t.layout({0, 0, 100, 30});
+    CHECK(M.find(top)->rect.cols == 100);
+    CHECK(t.close(top));  // the old root's parent pointers are still right
+    CHECK(t.window_count() == 1);
+}

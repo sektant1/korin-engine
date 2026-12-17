@@ -3,6 +3,7 @@
 #include "vimkorin/key_notation.hpp"
 #include <filesystem>
 #include <fstream>
+#include <unistd.h>
 
 namespace fs = std::filesystem;
 
@@ -99,13 +100,13 @@ TEST_CASE("editor: resizing to the window keeps text Neovim does not resend") {
 }
 
 TEST_CASE("editor: <leader>? opens the keymap popup, which takes keys until q") {
-    Editor editor("");  // no config: the leader is the default backslash
-    type(editor, "\\?");
+    Editor editor("");  // no config: the default leader, Space
+    type(editor, "<Space>?");
     REQUIRE(editor.key_help().open);
     bool has_window = false, has_self = false;
     for (const auto& e : editor.key_help().entries) {
         has_window = has_window || (e.keys == "<C-h>" && e.desc == "focus window");
-        has_self = has_self || (e.keys == "\\?" && e.desc == "show all keymaps");
+        has_self = has_self || (e.keys == "<Space>?" && e.desc == "show all keymaps");
     }
     CHECK(has_window);
     CHECK(has_self);
@@ -116,4 +117,70 @@ TEST_CASE("editor: <leader>? opens the keymap popup, which takes keys until q") 
     CHECK_FALSE(editor.current_text()->state().modified);
     REQUIRE(editor.input().execute("Keymaps").ok);
     CHECK(editor.key_help().open);
+}
+
+namespace {
+struct TempDir {
+    fs::path root;
+    TempDir() {
+        root = fs::temp_directory_path() / ("vimkorin_explorer_" + std::to_string(::getpid()));
+        fs::create_directories(root / "scripts");
+        std::ofstream(root / "scripts" / "camera.lua") << "-- camera\n";
+        std::ofstream(root / "player.lua") << "-- player\n";
+    }
+    ~TempDir() { fs::remove_all(root); }
+};
+}  // namespace
+
+TEST_CASE("editor: the explorer opens files in the last text window") {
+    TempDir d;
+    Editor editor("");
+    REQUIRE(editor.explore(d.root.string()).ok);
+    CHECK(editor.window_count() == 2);
+    CHECK(editor.is_explorer(editor.focused_window()));
+    // scripts/ then player.lua: j<CR> opens player.lua and focuses the text window.
+    type(editor, "j<CR>");
+    CHECK_FALSE(editor.is_explorer(editor.focused_window()));
+    REQUIRE(editor.current_text());
+    CHECK(editor.current_text()->state().path.ends_with("player.lua"));
+    CHECK(editor.window_count() == 2);
+
+    // <leader>e from text focuses the explorer; again closes it.
+    type(editor, "<Space>e");
+    CHECK(editor.is_explorer(editor.focused_window()));
+    // l opens the folder and steps in: camera.lua is under the cursor.
+    type(editor, "gglj");
+    const auto& v = editor.files()->view();
+    CHECK(editor.files()->path(v.cursor).filename() == "camera.lua");
+    type(editor, "<Space>e");
+    CHECK(editor.window_count() == 1);
+    CHECK_FALSE(editor.is_explorer(editor.focused_window()));
+}
+
+TEST_CASE("editor: with every text window closed, the explorer makes one") {
+    TempDir d;
+    Editor editor("");
+    REQUIRE(editor.explore(d.root.string()).ok);
+    REQUIRE(editor.input().execute("only!").ok);  // from the explorer: the text window goes
+    CHECK(editor.window_count() == 1);
+    type(editor, "G<CR>");
+    CHECK(editor.window_count() == 2);
+    REQUIRE(editor.current_text());
+    CHECK(editor.current_text()->state().path.ends_with("player.lua"));
+}
+
+TEST_CASE("editor: :Showcase opens the component page in a window that scrolls") {
+    Editor editor("");
+    REQUIRE(editor.input().execute("Showcase").ok);
+    CHECK(editor.window_count() == 2);
+    CHECK_FALSE(editor.current_text());
+    const Theme th;
+    const auto m = make_cell_metrics(th, 1, 0.6f, 1.02f, 0.3f);
+    DrawList dl;
+    Canvas c(th, m, dl);
+    editor.build_frame(c, 1280, 600);
+    type(editor, "jjj");          // scrolls, nothing reaches a text view
+    type(editor, ":q<CR>");
+    CHECK(editor.window_count() == 1);
+    CHECK(editor.current_text());
 }

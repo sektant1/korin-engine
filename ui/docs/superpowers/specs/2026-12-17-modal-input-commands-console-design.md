@@ -114,7 +114,7 @@ Shared by the command line and the console.
 Per mode, maps key sequences to an action name (a registry command line, e.g.
 `"wincmd h"`). `feed(KeyEvent, now_ms)` returns one of: `pending`, `matched{action,
 count}`, `no_match{keys}`. Counts are leading digits in Normal mode (`0` alone is
-not a count). `<leader>` is a configurable key (default `\`). The timeout
+not a count). `<leader>` is a configurable key (default Space; Vim's is `\`). The timeout
 (`timeoutlen`, default 1000 ms) is a config value; the clock is passed in, so tests
 need no sleeping. When a sequence is both a match and a prefix (`<C-w>` vs
 `<C-w>h`), it waits for the next key or the timeout, as vim does.

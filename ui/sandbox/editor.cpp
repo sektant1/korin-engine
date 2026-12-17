@@ -5,6 +5,7 @@
 #include "vimkorin/key_notation.hpp"
 #include "vimkorin/split_view.hpp"
 #include "vimkorin/status_line.hpp"
+#include "vimkorin/tree_view.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -21,6 +22,7 @@ Editor::Editor(std::string config, std::string file, neovim::SessionOptions opti
     try {
         session_ = std::make_unique<neovim::Session>(std::move(options));
         buffers_[focused_] = session_->create_view();
+        last_text_ = focused_;
         input_.set_text_buffer(current_text().get());
         if (!file.empty()) show_result(current_text()->edit(file));
     } catch (const std::exception& e) {
@@ -47,14 +49,25 @@ void Editor::load_config() {
 
 // <leader>? with the leader the config chose; mapped again after every config load.
 void Editor::map_key_help() {
-    if (!help_lhs_.empty()) input_.unmap(Mode::normal, help_lhs_);
-    help_lhs_ = key_notation({input_.options().leader}) + "?";
-    input_.map(Mode::normal, help_lhs_, [this](int) { open_key_help(); return CommandResult{}; },
+    if (!help_lhs_.empty()) {
+        input_.unmap(Mode::normal, help_lhs_ + "?");
+        input_.unmap(Mode::normal, help_lhs_ + "e");
+    }
+    help_lhs_ = key_notation({input_.options().leader});
+    input_.map(Mode::normal, help_lhs_ + "?", [this](int) { open_key_help(); return CommandResult{}; },
                "show all keymaps");
+    input_.map(Mode::normal, help_lhs_ + "e", [this](int) { return toggle_explorer(); },
+               "toggle the file explorer");
 }
 
 void Editor::open_key_help() {
-    help_.entries = key_help_entries(input_, modal_input_builtin_keys());
+    auto extra = modal_input_builtin_keys();
+    for (const auto& [keys, desc] : std::initializer_list<std::pair<const char*, const char*>>{
+             {"j k", "explorer: move"}, {"gg G", "explorer: first, last"},
+             {"l h", "explorer: open, close folder"}, {"<CR>", "explorer: open file or folder"},
+             {"R", "explorer: read the disk again"}, {"j k", "showcase: scroll"}})
+        extra.push_back({"n", keys, desc});
+    help_.entries = key_help_entries(input_, std::move(extra));
     help_.scroll = 0;
     help_.pending_g = false;
     help_.open = true;
@@ -63,6 +76,10 @@ void Editor::open_key_help() {
 void Editor::key(const KeyEvent& key, std::int64_t now) {
     tick(now);
     if (key_help_key(help_, key, help_layout_)) return;  // the popup is modal
+    if (pane_key(key)) {
+        tick(now);
+        return;
+    }
     input_.handle(key, now);
     if (reload_pending_) { reload_pending_ = false; load_config(); }
     tick(now);
@@ -124,6 +141,7 @@ CommandResult Editor::focus(WindowId id) {
         if (!result.ok) return result;
     }
     focused_ = id;
+    if (buffers_.contains(id)) last_text_ = id;
     input_.set_text_buffer(current_text().get());
     update_cursor(now_);
     return {};
@@ -133,7 +151,8 @@ CommandResult Editor::split(SplitAxis axis, std::string_view path) {
     const auto previous = focused_;
     std::shared_ptr<TextBuffer> view;
     try {
-        if (session_ && current_text()) view = session_->split_view(*current_text());
+        if (session_) view = current_text() ? session_->split_view(*current_text())
+                                            : session_->create_view();
     } catch (const std::exception& e) { return {false, e.what()}; }
     const auto id = tree_.split(focused_, axis);
     if (id == kNoWindow) {
@@ -165,6 +184,7 @@ CommandResult Editor::close(bool force) {
     const auto next = it + 1 == order.end() ? *(it - 1) : *(it + 1);
     input_.set_text_buffer(nullptr);
     buffers_.erase(focused_);
+    panes_.erase(focused_);
     tree_.close(focused_);
     layout_ = tree_.layout(grid_);
     return focus(next);
@@ -185,6 +205,7 @@ CommandResult Editor::only(bool force) {
             if (!result.ok) return result;
             buffers_.erase(it);
         }
+        panes_.erase(id);
         tree_.close(id);
     }
     layout_ = tree_.layout(grid_);
@@ -291,6 +312,10 @@ void Editor::add_commands() {
         }
         return with_text([&](TextBuffer& text) { return text.command("set " + arg); });
     }, {.min_abbrev = 2, .help = "set host timeout or editor options"});
+    registry_.add("Explore", [this](const CommandArgs& a) { return explore(std::string(a.args)); },
+                  {.min_abbrev = 2, .help = "file explorer at the left; optional folder"});
+    registry_.add("Showcase", [this](const CommandArgs&) { return showcase(); },
+                  {.help = "every component, like the ImGui demo"});
     registry_.add("Keymaps", [this](const CommandArgs&) {
         open_key_help(); return CommandResult{};
     }, {.help = "show all keymaps in a popup"});
@@ -317,6 +342,114 @@ void Editor::add_mappings() {
                    [this, c](int count) { return wincmd(std::string(1, c), count); }, "window command");
 }
 
+bool Editor::is_explorer(WindowId id) const {
+    const auto it = panes_.find(id);
+    return it != panes_.end() && it->second.kind == PaneKind::explorer;
+}
+
+CommandResult Editor::explore(std::string dir, bool take_focus) {
+    namespace fs = std::filesystem;
+    if (!dir.empty() || !files_) {
+        std::error_code ec;
+        fs::path root = dir.empty() ? fs::current_path(ec) : fs::absolute(dir, ec);
+        if (ec || !fs::is_directory(root, ec)) return {false, "E344: Can't find directory \"" + dir + "\""};
+        files_ = std::make_unique<FileTree>(root.lexically_normal());
+    }
+    for (const auto& [id, pane] : panes_)
+        if (pane.kind == PaneKind::explorer) return take_focus ? focus(id) : CommandResult{};
+    const WindowId id = tree_.split_root(SplitAxis::vertical, 30);
+    panes_[id] = {PaneKind::explorer, {}, {}};
+    layout_ = tree_.layout(grid_);
+    return take_focus ? focus(id) : CommandResult{};
+}
+
+CommandResult Editor::toggle_explorer() {
+    if (is_explorer(focused_)) return close();
+    return explore();
+}
+
+CommandResult Editor::open_file(const std::filesystem::path& path) {
+    WindowId target = buffers_.contains(last_text_) ? last_text_
+                    : buffers_.empty()              ? kNoWindow
+                                                    : buffers_.begin()->first;
+    if (target == kNoWindow) {
+        // Every text window was closed: the explorer moves left, a text window takes its place.
+        if (!session_) return {false, "No text backend"};
+        const WindowId explorer = focused_;
+        const WindowId side = tree_.split(explorer, SplitAxis::vertical, 30);
+        if (side == kNoWindow) return {false, "E36: Not enough room"};
+        panes_[side] = panes_[explorer];
+        panes_.erase(explorer);
+        try {
+            buffers_[explorer] = session_->create_view();
+        } catch (const std::exception& e) { return {false, e.what()}; }
+        layout_ = tree_.layout(grid_);
+        target = explorer;
+    }
+    if (auto r = focus(target); !r.ok) return r;
+    return current_text()->edit(path.string());
+}
+
+CommandResult Editor::showcase() {
+    const WindowId id = tree_.split(focused_, SplitAxis::vertical);
+    if (id == kNoWindow) return {false, "E36: Not enough room"};
+    panes_[id] = {PaneKind::showcase, {}, {}};
+    layout_ = tree_.layout(grid_);
+    return focus(id);
+}
+
+// Keys for the focused explorer or showcase, in Normal mode with no host sequence
+// pending; anything they don't take goes on to ModalInput (`:`, <C-w>, <leader>...).
+bool Editor::pane_key(const KeyEvent& key) {
+    const auto it = panes_.find(focused_);
+    if (it == panes_.end() || input_.mode() != Mode::normal || input_.console_open() ||
+        !input_.pending_keys().empty())
+        return false;
+    Pane& pane = it->second;
+    if (pane.kind == PaneKind::showcase) return showcase_key(pane.showcase, key, pane.showcase_layout);
+    if (!files_) return false;
+    if (key.mods == mod_none && key.key == U'R') {
+        files_->refresh();
+        return true;
+    }
+    const auto r = files_->key(key);
+    if (r.opened) show_result(open_file(*r.opened));
+    return r.handled;
+}
+
+// The explorer marks the file of the last text window active and unsaved files [+].
+void Editor::sync_explorer() {
+    if (!files_) return;
+    for (auto& item : files_->view().items) item.dirty = false;
+    for (const auto& [id, view] : buffers_)
+        if (view->state().modified && !view->state().path.empty())
+            files_->set_dirty(std::filesystem::path(view->state().path).lexically_normal(), true);
+    if (const auto it = buffers_.find(last_text_); it != buffers_.end() && !it->second->state().path.empty())
+        files_->view().active = files_->find(std::filesystem::path(it->second->state().path).lexically_normal());
+}
+
+void Editor::draw_panes(Canvas& canvas, const std::vector<WindowView>& views) {
+    const bool overlay = input_.console_open() || input_.host_command_active() || help_.open;
+    for (const auto& view : views) {
+        const auto it = panes_.find(view.id);
+        if (it == panes_.end()) continue;
+        Pane& pane = it->second;
+        const bool focused = view.id == focused_ && !overlay;
+        if (pane.kind == PaneKind::showcase) {
+            pane.showcase_layout = layout_showcase(pane.showcase, view.px, canvas.theme(), canvas.metrics());
+            pane.showcase.scroll_rows = pane.showcase_layout.scroll_rows;
+            draw_showcase(canvas, pane.showcase_layout);
+        } else if (files_) {
+            sync_explorer();
+            canvas.fill(view.px, Token::chrome);  // a side panel
+            files_->view().focused = focused;
+            const auto L = layout_tree_view(files_->view(), view.px, canvas.theme(), canvas.metrics());
+            files_->view().scroll = L.scroll;
+            draw_tree_view(canvas, L);
+        }
+    }
+}
+
 void Editor::build_frame(Canvas& canvas, int width, int height) {
     const auto& theme = canvas.theme();
     const auto& m = canvas.metrics();
@@ -334,6 +467,7 @@ void Editor::build_frame(Canvas& canvas, int width, int height) {
         draw_text_view(canvas, it->second->state(), view.px, focused,
                        blink_.visible(theme, input_.mode(), focused, now_));
     }
+    draw_panes(canvas, views);
     if (!input_.console_open()) draw_focus_outline(canvas, views, focused_);
     StatusLine status;
     status.mode = input_.mode();
@@ -343,6 +477,16 @@ void Editor::build_frame(Canvas& canvas, int width, int height) {
     status.dirty = text && text->state().modified;
     if (text) status.fields = {std::to_string(text->state().line) + ":" +
                               std::to_string(text->state().column)};
+    if (const auto p = panes_.find(focused_); p != panes_.end()) {
+        if (p->second.kind == PaneKind::explorer && files_) {
+            status.name = "[explorer] " + files_->root().filename().string() + "/";
+            status.fields = {std::to_string(files_->view().items.size()) + " items"};
+        } else {
+            status.name = "[showcase]";
+            status.fields = {std::to_string(showcase_implemented_count()) + " of " +
+                             std::to_string(showcase_catalog().size()) + " components"};
+        }
+    }
     const Rect status_rect{0, area.bottom(), width, status_h};
     draw_status_line(canvas, layout_status_line(status, status_rect, theme, m));
     auto command = command_line_view(input_);

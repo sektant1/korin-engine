@@ -78,7 +78,7 @@ folder read when it opens) into a `TreeView`, drawn by `draw_tree_view`. Keys:
 cmake --preset debug && cmake --build --preset debug
 ctest --preset debug      # unit tests, no window or GPU (Neovim tests need nvim)
 ctest --preset gpu        # render_check at 1x/2x/3x + UNORM (needs a display)
-./build/debug/sandbox/sandbox [FILE]      # edit FILE; :help lists commands
+./build/debug/sandbox/sandbox [FILE]      # explorer at the left; <Space>? lists keymaps
 ./build/debug/sandbox/sandbox --scale 2 --keys "ihello<Esc>:vsp<CR>" --screenshot out.png
 ./build/debug/showcase/showcase           # every component, like the ImGui demo
 ```

@@ -4,7 +4,10 @@
 // sandbox/editor.hpp, unit-tested without a window.
 //
 //   sandbox [FILE] [--scale N] [--size WxH] [--config init.lua] [--nvim PATH]
-//           [--keys KEYS] [--screenshot out.png]
+//           [--no-explorer] [--keys KEYS] [--screenshot out.png]
+//
+// The file explorer (the current folder) opens at the left; <leader>e toggles it,
+// <CR> opens a file in the last text window. :Showcase shows every component.
 //
 // Config: --config FILE, else ~/.config/vim-korin/init.lua, else sandbox/init.lua
 // (an example of the vk Lua API). :ReloadConfig loads it again.
@@ -13,9 +16,10 @@
 // --screenshot renders one frame, writes it and exits.
 //
 // Keys: text editing as in Neovim · `:` commands · `~` or `` ` `` console (Normal mode)
-// · Ctrl+h/j/k/l and <C-w>h/j/k/l/s/v/c/o for windows · <leader>? lists every keymap.
+// · Ctrl+h/j/k/l and <C-w>h/j/k/l/s/v/c/o for windows · <leader>? lists every keymap
+// · <leader>e explorer (Space is the leader).
 // Commands: :e :w :saveas :wq :enew :sp :vsp :close :only :q :qa :wincmd :echo :help
-// :clear :map :set :Keymaps :ReloadConfig :lua :source, :BuildGame and :DebugStart (samples);
+// :clear :map :set :Keymaps :Explore :Showcase :ReloadConfig :lua :source, :BuildGame and :DebugStart (samples);
 // anything else goes to Neovim.
 #include "editor.hpp"
 
@@ -47,6 +51,7 @@ struct Options {
     std::string config;
     std::string file;
     std::string nvim = "nvim";
+    bool explorer = true;
 };
 
 Options parse(int argc, char** argv) {
@@ -60,6 +65,7 @@ Options parse(int argc, char** argv) {
         else if (a == "--screenshot" && more) o.screenshot = argv[++i];
         else if (a == "--config" && more) o.config = argv[++i];
         else if (a == "--nvim" && more) o.nvim = argv[++i];
+        else if (a == "--no-explorer") o.explorer = false;
         else if (!a.starts_with("--")) o.file = a;
     }
     return o;
@@ -95,6 +101,7 @@ int main(int argc, char** argv) {
         nopt.executable = opt.nvim;
         nopt.palette = theme.palette;
         vk::Editor ed(pick_config(opt.config), opt.file, nopt);
+        if (opt.explorer) ed.explore({}, false);  // at the left, focus stays on the text
 
         // Lay out once so replayed keys see real geometry.
         auto layout_once = [&] {

@@ -2,7 +2,7 @@
 -- ~/.config/vim-korin/init.lua (or pass --config FILE).
 -- Edit it and run :ReloadConfig to load it again.
 
-vk.g.mapleader = " "    -- <leader> is Space
+vk.g.mapleader = " "    -- <leader> is Space (the default; set it to change it)
 vk.o.timeoutlen = 800   -- ms to wait for the rest of a key sequence
 
 -- Host commands (registered by the engine in C++) bound to keys.

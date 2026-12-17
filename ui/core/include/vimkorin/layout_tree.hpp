@@ -48,7 +48,12 @@ public:
     // Splits `target` in two. The new window goes left (vertical) or above
     // (horizontal), like Neovim's defaults (nosplitright, nosplitbelow). Each half gets
     // an equal share. Returns the new window's id, or kNoWindow if `target` is unknown.
-    WindowId split(WindowId target, SplitAxis axis);
+    // With `new_cells` > 0 the new window keeps that many columns (vertical) or rows
+    // (horizontal), like `:30vsplit`, as far as the area allows.
+    WindowId split(WindowId target, SplitAxis axis, int new_cells = 0);
+    // Splits the whole layout: the new window spans its full height (vertical) or
+    // width (horizontal), at the left or top, like `:topleft vsplit`.
+    WindowId split_root(SplitAxis axis, int new_cells = 0);
     WindowId vsplit(WindowId target) { return split(target, SplitAxis::vertical); }   // :vsp
     WindowId hsplit(WindowId target) { return split(target, SplitAxis::horizontal); } // :sp
 

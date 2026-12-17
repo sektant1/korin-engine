@@ -11,6 +11,7 @@ struct LayoutTree::Node {
     WindowId id = kNoWindow;
     SplitAxis axis = SplitAxis::vertical;
     float ratio = 0.5f;  // share of the first child
+    int first_cells = 0; // fixed size of the first child in cells; 0 uses `ratio`
     std::unique_ptr<Node> first, second;
     Node* parent = nullptr;
 
@@ -38,12 +39,13 @@ void collect(const Node* n, std::vector<WindowId>& out) {
 }
 
 // Splits `total` cells into first + 1 separator + second.
-std::pair<int, int> share(int total, float ratio) {
+std::pair<int, int> share(int total, float ratio, int first_cells) {
     const int avail = total - 1;
     if (avail <= 0) return {0, 0};
     if (avail == 1) return {1, 0};
-    const int first = std::clamp(static_cast<int>(std::lround(static_cast<float>(avail) * ratio)),
-                                 1, avail - 1);
+    const int wanted = first_cells > 0 ? first_cells
+                                       : static_cast<int>(std::lround(static_cast<float>(avail) * ratio));
+    const int first = std::clamp(wanted, 1, avail - 1);
     return {first, avail - first};
 }
 
@@ -54,14 +56,14 @@ void place(const Node* n, CellRect area, Layout& out) {
     }
     CellRect a = area, b = area, sep = area;
     if (n->axis == SplitAxis::vertical) {
-        const auto [fa, fb] = share(area.cols, n->ratio);
+        const auto [fa, fb] = share(area.cols, n->ratio, n->first_cells);
         a.cols = fa;
         sep.col = area.col + fa;
         sep.cols = area.cols > 0 ? std::min(1, area.cols - fa) : 0;
         b.col = sep.col + sep.cols;
         b.cols = fb;
     } else {
-        const auto [fa, fb] = share(area.rows, n->ratio);
+        const auto [fa, fb] = share(area.rows, n->ratio, n->first_cells);
         a.rows = fa;
         sep.row = area.row + fa;
         sep.rows = area.rows > 0 ? std::min(1, area.rows - fa) : 0;
@@ -86,7 +88,7 @@ LayoutTree::~LayoutTree() = default;
 LayoutTree::LayoutTree(LayoutTree&&) noexcept = default;
 LayoutTree& LayoutTree::operator=(LayoutTree&&) noexcept = default;
 
-WindowId LayoutTree::split(WindowId target, SplitAxis axis) {
+WindowId LayoutTree::split(WindowId target, SplitAxis axis, int new_cells) {
     Node* leaf = find_leaf(root_.get(), target);
     if (!leaf) return kNoWindow;
     // The leaf becomes an inner node: [new window, old window].
@@ -98,9 +100,25 @@ WindowId LayoutTree::split(WindowId target, SplitAxis axis) {
     leaf->id = kNoWindow;
     leaf->axis = axis;
     leaf->ratio = 0.5f;
+    leaf->first_cells = std::max(0, new_cells);
     leaf->first = std::move(fresh);
     leaf->second = std::move(old);
     return leaf->first->id;
+}
+
+WindowId LayoutTree::split_root(SplitAxis axis, int new_cells) {
+    // A new root: [new window, the old root].
+    auto root = std::make_unique<Node>();
+    auto fresh = std::make_unique<Node>();
+    fresh->id = next_id_++;
+    fresh->parent = root.get();
+    root_->parent = root.get();
+    root->axis = axis;
+    root->first_cells = std::max(0, new_cells);
+    root->first = std::move(fresh);
+    root->second = std::move(root_);
+    root_ = std::move(root);
+    return root_->first->id;
 }
 
 bool LayoutTree::close(WindowId id) {
