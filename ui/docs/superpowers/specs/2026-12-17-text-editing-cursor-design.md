@@ -39,7 +39,7 @@ This implementation targets Linux, matching the current repository.
 The bundled configuration does not load personal plugins or personal startup files.
 Its colorscheme is generated from the palette rather than maintained separately.
 
-File explorer/oil.nvim, asset RPC, LSP configuration, mouse selection, persistent
+File explorer (now vim-korin's own FileTree, not oil.nvim), asset RPC, LSP configuration, mouse selection, persistent
 sessions, and platform-native IME composition are later work. Keyboard-driven file
 opening and editing must be usable without these.
 
@@ -155,5 +155,5 @@ Do not expand the scope to plugins or other buffer types.
 - [x] Describe the architecture and write this proposal.
 - [x] Review the proposal for implementation-blocking gaps; reviewer found none.
 - [x] Obtain user approval.
-- [ ] Write the implementation plan.
-- [ ] Implement, verify, and report results.
+- [x] Write the implementation plan.
+- [x] Implement, verify, and report results (see the plan's Status section).

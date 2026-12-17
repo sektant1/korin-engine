@@ -17,6 +17,22 @@ MessagePack C++ privately linked into the new module.
 
 **Spec:** [Approved design](../specs/2026-12-17-text-editing-cursor-design.md).
 
+## Status (2026-12-17)
+
+Tasks 1-4 were done by the first implementer (commits e79137c, 67784ab, 0385ccb,
+837153e); tasks 5-6 were finished afterwards (14f6ef4 and the commit that adds this
+note). The step checkboxes below were not ticked as work went; this is the record.
+
+Changes from the plan found while finishing:
+
+- `grid_resize` must keep the overlapping cells: Neovim resends only changed lines.
+- Neovim starts with `shortmess+=I` so no intro screen reaches the first view.
+- The bundled config shows the guide's gutter (6.11): `number` + `relativenumber`.
+- The file explorer is vim-korin's own `FileTree` + TreeView, not oil.nvim (user
+  decision); it is not wired into the sandbox yet.
+- `--keys` waits for Neovim to settle before a `--screenshot`.
+- When `nvim` is missing, CMake says the integration tests are skipped.
+
 ## Global Constraints
 
 - Linux first. No SDL, Vulkan, or MessagePack headers in core.
