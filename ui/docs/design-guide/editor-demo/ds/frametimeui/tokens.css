@@ -1,0 +1,47 @@
+/* frame_time UI — generated from tokens.json */
+:root, [data-theme="dark"] {
+  --desk: #121110;
+  --code_bg: #141311;
+  --editor: #1b1a18;
+  --chrome: #262421;
+  --raised: #2e2b27;
+  --bar: #33302b;
+  --line: #45413a;
+  --text: #e6e1d6;
+  --muted: #a9a294;
+  --accent: #ff6a61;
+  --link: #f4978a;
+  --code_text: #ddd8cd;
+  --code_kw: #ff7b72;
+  --code_ty: #e8b04f;
+  --code_fn: #d2a8ff;
+  --code_str: #a5d6ff;
+  --code_num: #79c0ff;
+  --code_cm: #968f83;
+}
+:root {
+  --s1: 2px;
+  --s2: 4px;
+  --s3: 6px;
+  --s4: 8px;
+  --s5: 14px;
+  --s6: 16px;
+  --s7: 24px;
+  --s8: 40px;
+  --radius-0: 0px;
+  --stroke-1: 1px;
+  --stroke-2: 2px;
+  --stroke-3: 3px;
+  --cell-line-height: 1.2;
+  --scrolloff: 4;
+  --cursor-blink-ms: 1060;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+}
+.h1 { font-family: var(--font-mono); font-size: 27px; line-height: 1.25; font-weight: 700; }
+.h2 { font-family: var(--font-mono); font-size: 22px; line-height: 1.3; font-weight: 700; }
+.h3 { font-family: var(--font-mono); font-size: 19px; line-height: 1.3; font-weight: 700; }
+.body { font-family: var(--font-mono); font-size: 17px; line-height: 1.65; font-weight: 400; }
+.ui { font-family: var(--font-mono); font-size: 16px; line-height: 1.5; font-weight: 400; }
+.grid { font-family: var(--font-mono); font-size: 16px; line-height: 1.2; font-weight: 400; }
+.code { font-family: var(--font-mono); font-size: 16px; line-height: 1.5; font-weight: 400; }
+.small { font-family: var(--font-mono); font-size: 14px; line-height: 1.5; font-weight: 400; }

@@ -121,6 +121,23 @@ TEST_CASE("theme scalar tokens match the guide") {
     CHECK(th.fonts.small == 14);
     CHECK(th.fonts.min_readable == 14);
     CHECK(th.line_heights.grid == doctest::Approx(1.2f));
+    // Type styles of the frame_time UI design system (tokens.json, text-*).
+    CHECK(th.fonts.h1 == 27);
+    CHECK(th.fonts.h2 == 22);
+    CHECK(th.fonts.h3 == 19);
+    CHECK(th.fonts.body == 17);
+    CHECK(th.fonts.label == 16);
+    CHECK(th.fonts.code == 16);
+    CHECK(th.line_heights.h1 == doctest::Approx(1.25f));
+    CHECK(th.line_heights.h2 == doctest::Approx(1.3f));
+    CHECK(th.line_heights.h3 == doctest::Approx(1.3f));
+    CHECK(th.line_heights.body == doctest::Approx(1.65f));
+    CHECK(th.line_heights.label == doctest::Approx(1.5f));
+    CHECK(th.line_heights.code == doctest::Approx(1.5f));
+    CHECK(th.line_heights.small == doctest::Approx(1.5f));
+    for (int px : {th.fonts.h1, th.fonts.h2, th.fonts.h3, th.fonts.body, th.fonts.label,
+                   th.fonts.code, th.fonts.grid, th.fonts.small})
+        CHECK(px >= th.fonts.min_readable);
     CHECK(th.lines.border == 1);
     CHECK(th.lines.dash_on == 3);
     CHECK(th.lines.dash_off == 3);

@@ -60,10 +60,15 @@ struct Spacing {
     int s1 = 2, s2 = 4, s3 = 6, s4 = 8, s5 = 14, s6 = 16, s7 = 24, s8 = 40;
 };
 
-// Font sizes (guide 3.2), logical px.
+// Font sizes (guide 3.2; design system text-* styles), logical px.
+// Headings are bold; everything else is regular.
 struct FontSizes {
+    int h1    = 27;  // window and page titles (1.6 x body)
+    int h2    = 22;  // section headings (1.3 x body)
+    int h3    = 19;  // subsections (1.1 x body)
     int body  = 17;  // long reading
-    int label = 16;  // menus, panels, inputs
+    int label = 16;  // menus, panels, inputs (design system: `ui`)
+    int code  = 16;  // code inside prose (0.95 x body)
     int small = 14;  // status bar, panel titles, tags
     int grid  = 16;  // editor / console / grid cells
     int min_readable = 14;
@@ -71,9 +76,14 @@ struct FontSizes {
 
 // Line heights as ratios of the font size (guide 3.2). The grid ratio defines the cell.
 struct LineHeights {
-    float grid  = 1.2f;
+    float h1    = 1.25f;
+    float h2    = 1.3f;
+    float h3    = 1.3f;
+    float body  = 1.65f;
     float label = 1.5f;
+    float code  = 1.5f;
     float small = 1.5f;
+    float grid  = 1.2f;
 };
 
 // Line widths (guide 4.3), logical px.

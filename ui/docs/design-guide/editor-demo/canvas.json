@@ -1,0 +1,31 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Editor: game view, Neovim buffer, console",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-16T15:00:00Z",
+    "v": 1
+  },
+  "designSystems": [
+    {"title": "frame_time UI", "namespace": "frametimeui", "artifact": "https://claude.ai/artifact/LXcG1V8c9C6BmQmtZyW1st", "version": "1797433182-1444", "copiedAt": "2026-12-17T12:22:00Z"}
+  ],
+  "launch": {
+    "file": "Main.dc.html",
+    "view": "focused"
+  },
+  "notes": {},
+  "order": [
+    "Main.dc.html"
+  ],
+  "pages": [],
+  "title": "Engine editor demo"
+}

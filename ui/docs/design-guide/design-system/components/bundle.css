@@ -36,7 +36,8 @@
 .ft-tree li { padding: 1px 0; }
 .ft-tree a { color: var(--text); text-decoration: none; }
 .ft-tree a:hover { color: var(--link); text-decoration: underline; }
-.ft-tree .is-dir, .ft-tree .is-dir a { color: var(--link); }
+.ft-tree .is-dir { color: var(--link); }
+.ft-tree .is-dir li { color: var(--text); }
 .ft-tree [aria-current] { color: var(--accent); font-weight: 700; }
 .ft-tree .count { color: var(--muted); }
 

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engine editor</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/frametimeui/tokens.css">
+<link rel="stylesheet" href="ds/frametimeui/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--desk)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ft-tree ul li{padding-left:0}
+</style>
+</helmet>
+<div class="ft" style="width: 100%; min-height: 820px; display: flex; flex-direction: column">
+
+<!-- menu bar -->
+<nav class="ft-menubar" aria-label="Main">
+<span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
+<span class="ft-menubar__items">
+<a class="ft-menubar__item" href="#" aria-current="page">Scene</a>
+<a class="ft-menubar__item" href="#">Assets</a>
+<a class="ft-menubar__item" href="#">Build</a>
+<a class="ft-menubar__item" href="#">Run</a>
+<a class="ft-menubar__item" href="#">Help</a>
+</span>
+<span class="ft-menubar__tagline">sandbox · vulkan · debug</span>
+</nav>
+
+<!-- main split -->
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0; justify-content: flex-start">
+
+<!-- left: explorer + scene tree -->
+<aside style="flex: 1 1 250px; max-width: 100%; background: var(--chrome); border-right: var(--stroke-1) solid var(--line); display: flex; flex-direction: column">
+<div class="ft-panel__title"><span>[tree] assets/</span></div>
+<ul class="ft-tree grid" role="tree" aria-label="Assets" style="padding: var(--s3) var(--s5) var(--s4)">
+<li class="is-dir"><span aria-hidden="true">▾ </span>scenes/
+<ul>
+<li><a href="#" aria-current="true"><span aria-hidden="true">&gt; </span>level_01.scene</a></li>
+<li><a href="#">menu.scene</a></li>
+</ul></li>
+<li class="is-dir"><span aria-hidden="true">▾ </span>scripts/
+<ul>
+<li><a href="#">player.lua</a> <span class="accent">[+]</span></li>
+<li><a href="#">camera.lua</a></li>
+</ul></li>
+<li class="is-dir"><span aria-hidden="true">▸ </span>shaders/</li>
+<li class="is-dir"><span aria-hidden="true">▸ </span>textures/</li>
+<li><a href="#">project.lua</a></li>
+</ul>
+<div class="ft-panel__title" style="border-top: var(--stroke-1) solid var(--line)"><span>Scene</span></div>
+<ul class="ft-tree grid" role="tree" aria-label="Scene" style="padding: var(--s3) var(--s5) var(--s4)">
+<li><span aria-hidden="true">▾ </span>level_01
+<ul>
+<li><a href="#">camera</a></li>
+<li><a href="#">sun</a></li>
+<li><a href="#" aria-current="true"><span aria-hidden="true">&gt; </span>player</a></li>
+<li><span aria-hidden="true">▸ </span><a href="#">terrain</a></li>
+<li><span aria-hidden="true">▸ </span><a href="#">props</a> <span class="count">(24)</span></li>
+</ul></li>
+</ul>
+<div style="flex: 1"></div>
+<div class="small" style="border-top: var(--stroke-1) dashed var(--line); padding: var(--s3) var(--s5); color: var(--muted)">31 entities, 9 materials</div>
+</aside>
+
+<!-- center: game view + bottom splits -->
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--editor)">
+<div class="ft-tabs" role="tablist">
+<button class="ft-tab" role="tab" aria-selected="true" type="button">game</button>
+<button class="ft-tab" role="tab" aria-selected="false" type="button">scene</button>
+<button class="ft-tab" role="tab" aria-selected="false" type="button">grid.frag</button>
+</div>
+
+<div style="position: relative; height: 400px; background: var(--code_bg); border-bottom: var(--stroke-1) solid var(--line); overflow: hidden">
+<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%" role="img" aria-label="Game view: a selected player cube on a ground grid, with a rock to its left">
+<g style="stroke: var(--line)" stroke-width="1">
+<line x1="0" y1="140" x2="800" y2="140"></line>
+<line x1="0" y1="152" x2="800" y2="152"></line>
+<line x1="0" y1="170" x2="800" y2="170"></line>
+<line x1="0" y1="198" x2="800" y2="198"></line>
+<line x1="0" y1="240" x2="800" y2="240"></line>
+<line x1="0" y1="305" x2="800" y2="305"></line>
+<line x1="0" y1="400" x2="800" y2="400"></line>
+<line x1="400" y1="140" x2="-800" y2="400"></line>
+<line x1="400" y1="140" x2="-400" y2="400"></line>
+<line x1="400" y1="140" x2="0" y2="400"></line>
+<line x1="400" y1="140" x2="200" y2="400"></line>
+<line x1="400" y1="140" x2="400" y2="400"></line>
+<line x1="400" y1="140" x2="600" y2="400"></line>
+<line x1="400" y1="140" x2="800" y2="400"></line>
+<line x1="400" y1="140" x2="1200" y2="400"></line>
+<line x1="400" y1="140" x2="1600" y2="400"></line>
+</g>
+<rect x="0" y="0" width="800" height="139" style="fill: var(--code_bg)"></rect>
+<g fill="none" style="stroke: var(--muted)" stroke-width="1.5">
+<rect x="130" y="270" width="90" height="70"></rect>
+<rect x="165" y="244" width="90" height="70"></rect>
+<line x1="130" y1="270" x2="165" y2="244"></line>
+<line x1="220" y1="270" x2="255" y2="244"></line>
+<line x1="220" y1="340" x2="255" y2="314"></line>
+<line x1="130" y1="340" x2="165" y2="314"></line>
+</g>
+<g fill="none" style="stroke: var(--accent)" stroke-width="2">
+<rect x="360" y="240" width="80" height="80"></rect>
+<rect x="390" y="215" width="80" height="80"></rect>
+<line x1="360" y1="240" x2="390" y2="215"></line>
+<line x1="440" y1="240" x2="470" y2="215"></line>
+<line x1="440" y1="320" x2="470" y2="295"></line>
+<line x1="360" y1="320" x2="390" y2="295"></line>
+</g>
+<g stroke-width="2">
+<line x1="415" y1="268" x2="520" y2="268" style="stroke: var(--accent)"></line>
+<line x1="415" y1="268" x2="415" y2="170" style="stroke: var(--code_ty)"></line>
+<line x1="415" y1="268" x2="365" y2="308" style="stroke: var(--code_num)"></line>
+</g>
+<g style="font-family: var(--font-mono)" font-size="14">
+<text x="526" y="273" style="fill: var(--accent)">x</text>
+<text x="424" y="184" style="fill: var(--code_ty)">y</text>
+<text x="350" y="322" style="fill: var(--code_num)">z</text>
+</g>
+</svg>
+<div class="small" style="position: absolute; top: var(--s4); left: var(--s5); padding: 0 var(--s2); background: var(--code_bg); color: var(--muted)">persp · shaded · grid 1 m</div>
+<div class="small" style="position: absolute; top: var(--s4); right: var(--s5); padding: 0 var(--s2); background: var(--code_bg)"><span style="color: var(--text)">16.6 ms</span> <span style="color: var(--muted)">· 60 fps</span></div>
+<div class="small" style="position: absolute; bottom: var(--s4); left: var(--s5); padding: 0 var(--s2); background: var(--code_bg); color: var(--muted)">selected: <span style="color: var(--text)">player</span></div>
+</div>
+
+<!-- bottom: neovim buffer + console -->
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 260px">
+<section style="flex: 1 1 420px; min-width: 0; background: var(--code_bg); border-right: var(--stroke-1) solid var(--line); display: flex; flex-direction: column">
+<div class="ft-panel__title"><span>scripts/player.lua <span class="accent">[+]</span></span></div>
+<div class="ft-code grid" style="border: 0">
+<div class="ft-code__lines">
+<div class="ft-code__line"><span class="ft-code__nr">5</span><span><span class="ft-kw">local</span> Player = {}</span></div>
+<div class="ft-code__line"><span class="ft-code__nr">4</span><span> </span></div>
+<div class="ft-code__line"><span class="ft-code__nr">3</span><span><span class="ft-kw">function</span> <span class="ft-ty">Player</span>:<span class="ft-fn">on_update</span>(dt)</span></div>
+<div class="ft-code__line"><span class="ft-code__nr">2</span><span>  <span class="ft-kw">local</span> speed = self.speed * dt</span></div>
+<div class="ft-code__line"><span class="ft-code__nr">1</span><span>  <span class="ft-kw">if</span> input.<span class="ft-fn">down</span>(<span class="ft-str">"d"</span>) <span class="ft-kw">then</span></span></div>
+<div class="ft-code__line is-current"><span class="ft-code__nr">6</span><span>    <span class="ft-cursor">s</span>elf.pos.x = self.pos.x + speed</span></div>
+<div class="ft-code__line"><span class="ft-code__nr">1</span><span>  <span class="ft-kw">end</span></span></div>
+<div class="ft-code__line"><span class="ft-code__nr">2</span><span>  self.anim:<span class="ft-fn">step</span>(dt)  <span class="ft-cm">-- advance the walk cycle</span></span></div>
+<div class="ft-code__line"><span class="ft-code__nr">3</span><span><span class="ft-kw">end</span></span></div>
+<div class="ft-code__line"><span class="ft-code__nr">4</span><span> </span></div>
+<div class="ft-code__line"><span class="ft-code__nr">5</span><span><span class="ft-kw">return</span> Player</span></div>
+<div class="ft-code__line ft-code__end" aria-hidden="true"><span class="ft-code__nr" style="text-align: left">~</span></div>
+</div>
+</div>
+</section>
+
+<section style="flex: 1 1 340px; min-width: 0; background: var(--code_bg); display: flex; flex-direction: column">
+<div class="ft-panel__title"><span>[console]</span></div>
+<div class="ft-console">
+<div class="ft-console__in">map level_01</div>
+<div class="ft-console__log">loaded 31 entities, 9 materials, 1 light</div>
+<div class="ft-console__in">r_vsync 1</div>
+<div class="ft-console__log">r_vsync is "1"</div>
+<div><span class="ft-diag__kind">warning:</span> rock_n.png has no mipmaps <span class="ft-diag__flag" style="white-space: nowrap">[-Wassets]</span></div>
+<div class="ft-console__in">reload scripts/player.lua</div>
+<div><span style="color: var(--code_str)">ok</span> <span class="ft-console__log">player.lua reloaded in 3 ms</span></div>
+<div><span class="accent" aria-hidden="true">] </span><span class="ft-console__cursor" aria-hidden="true">_</span></div>
+</div>
+</section>
+</div>
+</main>
+
+<!-- right: inspector -->
+<aside style="flex: 1 1 300px; max-width: 100%; background: var(--chrome); border-left: var(--stroke-1) solid var(--line); display: flex; flex-direction: column; width: 465px">
+<div class="ft-panel__title"><span>Inspector · player</span></div>
+<div class="ui" style="padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: var(--s2)">
+<div style="font-weight: 700"><span class="mark" aria-hidden="true">## </span>Transform</div>
+<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">pos.x</span><span><button class="ft-number__step" type="button" aria-label="Decrease pos.x">◂</button> 2.40 <button class="ft-number__step" type="button" aria-label="Increase pos.x">▸</button></span></div>
+<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">pos.y</span><span><button class="ft-number__step" type="button" aria-label="Decrease pos.y">◂</button> 0.00 <button class="ft-number__step" type="button" aria-label="Increase pos.y">▸</button></span></div>
+<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">pos.z</span><span><button class="ft-number__step" type="button" aria-label="Decrease pos.z">◂</button> -1.20 <button class="ft-number__step" type="button" aria-label="Increase pos.z">▸</button></span></div>
+<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">rot.y</span><span><button class="ft-number__step" type="button" aria-label="Decrease rot.y">◂</button> 90° <button class="ft-number__step" type="button" aria-label="Increase rot.y">▸</button></span></div>
+
+<div style="border-top: var(--stroke-1) dashed var(--line); margin: var(--s4) 0 var(--s2)"></div>
+<div style="font-weight: 700"><span class="mark" aria-hidden="true">## </span>Player <span class="muted" style="font-weight: 400">(player.lua)</span></div>
+<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">speed</span><span class="ft-slider" role="slider" aria-label="speed" aria-valuenow="4.5" aria-valuemin="0" aria-valuemax="8" tabindex="0"><span class="ft-slider__fill">[======</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">-----]</span> 4.5</span></div>
+<div style="display: grid; grid-template-columns: 7ch 1fr; align-items: center"><span class="muted">jump</span><span class="ft-slider" role="slider" aria-label="jump" aria-valuenow="0.55" aria-valuemin="0" aria-valuemax="2" tabindex="0"><span class="ft-slider__fill">[===</span><span class="ft-slider__handle">|</span><span class="ft-slider__rest">--------]</span> 0.55</span></div>
+<label class="ft-toggle" style="margin-top: var(--s2)"><input type="checkbox" checked=""><span class="ft-toggle__box">[<b>x</b>]</span> cast shadows</label>
+<label class="ft-toggle"><input type="checkbox"><span class="ft-toggle__box">[ ]</span> god mode</label>
+
+<div style="border-top: var(--stroke-1) dashed var(--line); margin: var(--s4) 0 var(--s2)"></div>
+<div style="font-weight: 700"><span class="mark" aria-hidden="true">## </span>Render</div>
+<label class="ft-toggle"><input type="radio" name="shading" checked=""><span class="ft-toggle__box">(<b>*</b>)</span> lit</label>
+<label class="ft-toggle"><input type="radio" name="shading"><span class="ft-toggle__box">( )</span> unlit</label>
+
+<div class="ft-callout small" style="margin-top: var(--s4)"><span style="color: var(--text)">note:</span> changes apply on <code class="ft-inline-code" style="background: var(--editor)">:w</code> or hot reload.</div>
+
+<div style="display: flex; gap: var(--s4); margin-top: var(--s4)">
+<button class="ft-btn" type="button" style="outline: var(--stroke-1) solid var(--accent)">Apply</button>
+<button class="ft-btn" type="button">Revert</button>
+</div>
+</div>
+</aside>
+</div>
+
+<!-- status line -->
+<div class="ft-status">
+<span class="ft-status__cell ft-status__mode">NORMAL</span>
+<span class="ft-status__cell ft-status__file">scripts/player.lua <span class="accent">[+]</span></span>
+<span class="ft-status__cell">lua</span>
+<span class="ft-status__cell">6:5</span>
+<span class="ft-status__cell">54%</span>
+<span class="ft-status__cell">16.6 ms</span>
+</div>
+
+<!-- command line -->
+<div class="ft-cmdline">
+<span><span class="ft-cmdline__prompt" aria-hidden="true">] </span>reloaded player.lua, built in 9 ms</span>
+<span class="ft-cmdline__pending">&lt;C-w&gt;</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
