@@ -116,6 +116,9 @@ left-aligned monospace text >= 14 px.
 - `docs/design-guide/`: `design-guide.md` (the visual rules), `design-system/` and
   `editor-demo/` (snapshots of the Claude Design artifacts). To sync them with the
   remote design, follow `docs/design-guide/SYNC.md`.
+- `showcase/`: every design system component as the library draws it, like the ImGui
+  demo (`make showcase`). The page is `vimkorin::layout_showcase` in core; when you
+  add a widget, give its catalog entry in `core/src/showcase.cpp` a sample.
 - `sandbox/` (with an example `init.lua`), `tools/render_check/`, `tests/` (`vimkorin_tests`, links only core).
 - Build: `cmake --preset debug && cmake --build --preset debug && ctest --preset debug`.
   `--preset tests-only` builds the tests without SDL/Vulkan.

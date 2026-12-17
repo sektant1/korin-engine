@@ -3,6 +3,7 @@
 #   make              build (debug)
 #   make test         unit tests, no window or GPU (core + Lua)
 #   make run          build and start the sandbox
+#   make showcase     build and start the component showcase
 #   make run ARGS="--scale 2 --config my.lua"
 #   make screenshot ARGS='--keys ":vsp<CR>~help<CR>"'   (quote keys with <...>)
 
@@ -12,7 +13,7 @@ BUILD  := build/$(PRESET)
 SHOT   ?= sandbox.png
 
 .PHONY: all configure build release test test-gpu test-all asan tests-only \
-        run screenshot clean distclean help
+        run screenshot showcase clean distclean help
 
 all: build
 
@@ -48,6 +49,9 @@ run: build
 screenshot: build
 	./$(BUILD)/sandbox/sandbox $(ARGS) --screenshot $(SHOT)
 
+showcase: build
+	./$(BUILD)/showcase/showcase $(ARGS)
+
 clean:
 	-cmake --build --preset $(PRESET) --target clean
 
@@ -64,6 +68,7 @@ help:
 	@echo "make tests-only       tests without SDL / Vulkan"
 	@echo "make run ARGS=...     start the sandbox (e.g. ARGS=\"--scale 2\")"
 	@echo "make screenshot       one sandbox frame to SHOT=$(SHOT)"
+	@echo "make showcase         start the component showcase (like the ImGui demo)"
 	@echo "make clean            clean the $(PRESET) build"
 	@echo "make distclean        remove build/"
 	@echo "PRESET=debug|release|asan|tests-only picks the build dir"
