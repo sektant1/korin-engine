@@ -44,7 +44,7 @@ Every preset builds into `build/<preset>/`; downloaded dependencies are shared b
 | `core/` | `korin_core` static lib: platform, memory, containers, math, … |
 | `engine/` | `korin_engine` static lib: loop, input, RHI, renderer, world, … |
 | `ui/` | `korin::ui*` static libs: the vim-modal editor UI, frame_time look ([`ui/README.md`](ui/README.md)) |
-| `editor/` | `korin_editor` exe |
+| `editor/` | `korin_editor` exe: hierarchy, game view and inspector on `korin::ui_editor` (`make editor`) |
 | `sandbox/` | `sandbox` exe: test scenes / game |
 | `tools/cooker/` | `cooker` exe: offline asset pipeline |
 | `tests/` | `korin_tests` exe (`KR_TEST`, `KR_CHECK`, `KR_CHECK_EQ`) |

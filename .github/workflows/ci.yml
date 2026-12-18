@@ -20,10 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
-      - name: Install UI dependencies
-        # ui/ needs FreeType; Vulkan + glslc and GLFW turn on its renderer and platform backends.
-        # SDL3 is not packaged on Ubuntu 24.04, so the ui sandbox/showcase are skipped here.
-        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libvulkan-dev glslc libglfw3-dev
+      # FreeType, Vulkan + glslc, GLFW and SDL3 (built and cached): every ui module and the editor.
+      - uses: ./.github/actions/ui-deps
       - name: Configure
         run: cmake --preset linux-${{ matrix.compiler }}-${{ matrix.config }}
       - name: Build
@@ -32,6 +30,11 @@ jobs:
         run: ctest --preset linux-${{ matrix.compiler }}-${{ matrix.config }}
       - name: Run sandbox
         run: ./build/linux-${{ matrix.compiler }}-${{ matrix.config }}/sandbox/sandbox
+      - name: Check the editor UI shell was built
+        # The stub is what builds when a UI module is missing; it prints this line.
+        run: |
+          ! strings ./build/linux-${{ matrix.compiler }}-${{ matrix.config }}/editor/korin_editor \
+            | grep -q "built without the editor UI"
 
   windows:
     name: windows-msvc-${{ matrix.config }}
@@ -65,10 +68,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
-      - name: Install UI dependencies
-        # ui/ needs FreeType; Vulkan + glslc and GLFW turn on its renderer and platform backends.
-        # SDL3 is not packaged on Ubuntu 24.04, so the ui sandbox/showcase are skipped here.
-        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libvulkan-dev glslc libglfw3-dev
+      # FreeType, Vulkan + glslc, GLFW and SDL3 (built and cached): every ui module and the editor.
+      - uses: ./.github/actions/ui-deps
       - name: Configure
         run: cmake --preset linux-clang-${{ matrix.sanitizer }}
       - name: Build
@@ -99,10 +100,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
-      - name: Install UI dependencies
-        # ui/ needs FreeType; Vulkan + glslc and GLFW turn on its renderer and platform backends.
-        # SDL3 is not packaged on Ubuntu 24.04, so the ui sandbox/showcase are skipped here.
-        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libvulkan-dev glslc libglfw3-dev
+      # FreeType, Vulkan + glslc, GLFW and SDL3 (built and cached): every ui module and the editor.
+      - uses: ./.github/actions/ui-deps
       - name: Install clang-tidy
         run: sudo apt-get update && sudo apt-get install -y clang-tidy-18
       - name: Configure

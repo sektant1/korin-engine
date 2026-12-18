@@ -2,13 +2,14 @@
 #
 #   make                         build (linux-clang-debug)
 #   make test                    every unit test, no window or GPU
+#   make editor                  the engine editor (hierarchy | game view | inspector)
 #   make ui ARGS="--scale 2"     the editor UI, standalone
 #   make PRESET=linux-gcc-dev    any target on another preset
 
 PRESET ?= linux-clang-debug
 ARGS   ?=
-SHOT   ?= korin-ui.png
 BUILD  := build/$(PRESET)
+SHOT   ?= $(BUILD)/korin-ui.png
 JOBS   ?= $(shell nproc 2>/dev/null || echo 4)
 
 .PHONY: all configure build test test-ui test-gpu asan run editor ui showcase screenshot \
@@ -51,6 +52,7 @@ showcase: build
 
 screenshot: build
 	./$(BUILD)/ui/sandbox/korin_ui_sandbox $(ARGS) --screenshot $(SHOT)
+	./$(BUILD)/editor/korin_editor --screenshot $(BUILD)/korin-editor.png
 
 # Same file set and clang-format version as CI (22.1.8).
 format:
@@ -76,10 +78,10 @@ help:
 	@echo "make test-gpu           pixel tests: showcase, render_check, gl_check (needs a display)"
 	@echo "make asan               unit tests under ASan + UBSan"
 	@echo "make run                the game sandbox"
-	@echo "make editor             korin_editor"
+	@echo "make editor             korin_editor: hierarchy | game view | inspector"
 	@echo "make ui ARGS=...        the editor UI standalone (e.g. ARGS=\"--scale 2 FILE\")"
 	@echo "make showcase           every ui component, like the ImGui demo"
-	@echo "make screenshot         one ui frame to SHOT=$(SHOT) (ARGS='--keys \":vsp<CR>\"')"
+	@echo "make screenshot         one ui sandbox frame to SHOT=$(SHOT) (ARGS='--keys \":vsp<CR>\"'), and one editor frame"
 	@echo "make format             clang-format every source in place"
 	@echo "make format-check       what CI checks"
 	@echo "make tidy               clang-tidy over the build's sources"

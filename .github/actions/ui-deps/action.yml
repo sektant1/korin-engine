@@ -1,0 +1,39 @@
+name: Editor UI dependencies
+description: >
+  FreeType, Vulkan + glslc and GLFW from apt; SDL3 built from source (Ubuntu 24.04 does not
+  package it) and cached. With these, ui/ builds every module and korin_editor builds its UI
+  shell instead of the stub. Exports CMAKE_PREFIX_PATH so find_package(SDL3) sees it.
+inputs:
+  sdl3-version:
+    description: SDL3 release tag
+    default: release-3.4.22
+runs:
+  using: composite
+  steps:
+    - name: Install apt packages
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libfreetype-dev libvulkan-dev glslc libglfw3-dev \
+          libx11-dev libxext-dev libwayland-dev libxkbcommon-dev wayland-protocols
+    - name: Cache SDL3
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/sdl3
+        key: sdl3-${{ inputs.sdl3-version }}-${{ runner.os }}-${{ runner.arch }}-v1
+    - name: Build SDL3
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        git clone --depth 1 --branch "${{ inputs.sdl3-version }}" https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/sdl3-src"
+        cmake -S "$RUNNER_TEMP/sdl3-src" -B "$RUNNER_TEMP/sdl3-build" -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl3" \
+          -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+        cmake --build "$RUNNER_TEMP/sdl3-build"
+        cmake --install "$RUNNER_TEMP/sdl3-build"
+    - name: Expose SDL3
+      shell: bash
+      run: |
+        echo "CMAKE_PREFIX_PATH=$RUNNER_TEMP/sdl3" >> "$GITHUB_ENV"
+        echo "LD_LIBRARY_PATH=$RUNNER_TEMP/sdl3/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"

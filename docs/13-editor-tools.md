@@ -19,8 +19,12 @@ returns draw data. Dear ImGui is still used, but only inside inspector panels (`
 never for layout.
 - Every editor action is a `ui` command (`:` + console + menu + keymap share one registry), which is
   also the hook for undo and scripting (rule below).
-- Until `core/platform` and `engine/rhi` exist, `korin::ui_app` (SDL3 + Vulkan) hosts the standalone
-  `korin_ui_sandbox`. Phase 9 replaces it with Korin's own window and RHI behind the same backends.
+- Until `core/platform` and `engine/rhi` exist, `korin::ui_app` (SDL3 + Vulkan) hosts both the standalone
+  `korin_ui_sandbox` and `korin_editor`, with `korin::ui_imgui_host` for the inspector's Dear ImGui.
+  Phase 9 replaces it with Korin's own window and RHI behind the same backends.
+- `korin_editor` follows the engine rules (no exceptions, no RTTI) though `ui/` modules it links use
+  exceptions inside: a window or GPU startup failure in `korin::ui_app` ends the process with its
+  message. Without the UI modules it builds a stub that says which options to turn on.
 
 ## Editor features (in rough build order) [GEA2 §16.4.1]
 1. Viewport rendering the world into a texture shown in ImGui window; editor camera (fly/orbit). [GEA2 §16.4.1.2–16.4.1.3]
