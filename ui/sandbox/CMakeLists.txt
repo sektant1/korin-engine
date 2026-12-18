@@ -9,7 +9,7 @@ korin_ui_executable(korin_ui_sandbox EXCEPTIONS
     LINKS korin::ui_editor korin::ui_vulkan korin::ui_sdl3 korin::ui_app korin::ui_lua korin::ui_neovim)
 target_compile_definitions(korin_ui_sandbox PRIVATE
     KR_UI_SANDBOX_INIT="${CMAKE_CURRENT_SOURCE_DIR}/init.lua")
-if(TARGET korin_ui_imgui_backends)
-    target_link_libraries(korin_ui_sandbox PRIVATE korin::ui_imgui korin_ui_imgui_backends)
+if(TARGET korin_ui_imgui_host)
+    target_link_libraries(korin_ui_sandbox PRIVATE korin::ui_imgui_host)
     target_compile_definitions(korin_ui_sandbox PRIVATE KR_UI_SANDBOX_IMGUI)
 endif()

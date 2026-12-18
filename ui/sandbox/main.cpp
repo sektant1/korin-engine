@@ -47,12 +47,7 @@
 #ifdef KR_UI_SANDBOX_IMGUI
 #include "korin/ui/imgui/fields.h"
 #include "korin/ui/imgui/inspector.h"
-
-#include <imgui.h>
-#include <imgui_impl_sdl3.h>
-#include <imgui_impl_vulkan.h>
-
-#include <cfloat>
+#include "korin/ui/imgui/vulkan_host.h"
 #endif
 
 #include <algorithm>
@@ -146,59 +141,6 @@ std::vector<std::uint8_t> test_image(int w, int h) {
 }
 
 #ifdef KR_UI_SANDBOX_IMGUI
-// Dear ImGui with its own Vulkan + SDL3 backends, as a host engine would set it up.
-struct ImGuiHost {
-    ImGuiHost(app::Window& window, app::VkContext& vkc) : device(vkc.device()) {
-        ImGui::CreateContext();
-        ImGuiIO& io = ImGui::GetIO();
-        io.IniFilename = nullptr;
-        io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-        io.ConfigInputTextCursorBlink = false; // still UI: no blinking (guide, "Still")
-        vk::imgui::add_font();
-        ImGui_ImplSDL3_InitForVulkan(window.sdl());
-        format = vkc.swap_format();
-        ImGui_ImplVulkan_InitInfo ii{};
-        ii.ApiVersion = VK_API_VERSION_1_3;
-        ii.Instance = vkc.instance();
-        ii.PhysicalDevice = vkc.physical_device();
-        ii.Device = vkc.device();
-        ii.QueueFamily = vkc.queue_family();
-        ii.Queue = vkc.queue();
-        ii.DescriptorPoolSize = 16;
-        ii.MinImageCount = 2;
-        ii.ImageCount = app::VkContext::kFramesInFlight + 1;
-        ii.UseDynamicRendering = true;
-        ii.PipelineInfoMain.PipelineRenderingCreateInfo = {VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
-        ii.PipelineInfoMain.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
-        ii.PipelineInfoMain.PipelineRenderingCreateInfo.pColorAttachmentFormats = &format;
-        if (!ImGui_ImplVulkan_Init(&ii)) {
-            throw std::runtime_error("ImGui_ImplVulkan_Init failed");
-        }
-    }
-
-    ~ImGuiHost() {
-        vkDeviceWaitIdle(device);
-        ImGui_ImplVulkan_Shutdown();
-        ImGui_ImplSDL3_Shutdown();
-        ImGui::DestroyContext();
-    }
-
-    ImGuiHost(const ImGuiHost&) = delete;
-    ImGuiHost& operator=(const ImGuiHost&) = delete;
-
-    // One ImGui frame: the panels the last Workspace::frame drew, over their windows.
-    void frame(float px_per_unit) {
-        ImGui_ImplVulkan_NewFrame();
-        ImGui_ImplSDL3_NewFrame();
-        ImGui::NewFrame();
-        vk::imgui::submit_panels(px_per_unit);
-        ImGui::Render();
-    }
-
-    VkDevice device;
-    VkFormat format = VK_FORMAT_UNDEFINED;
-};
-
 // Typed fields: each member is declared once; the inspector stages edits on a copy and
 // commits them in one write (the sample scene refuses an empty name).
 void scene_inspector(vk::sandbox::Editor& ed) {
@@ -278,12 +220,10 @@ int main(int argc, char** argv) {
         }
 
 #ifdef KR_UI_SANDBOX_IMGUI
-        ImGuiHost imgui(window, vkc);
-        float px_per_unit = SDL_GetWindowPixelDensity(window.sdl());
-        vk::imgui::apply_theme(theme, metrics, vkc.srgb_target(), px_per_unit);
+        vk::imgui::VulkanHost imgui(window, vkc);
+        imgui.apply_theme(theme, metrics);
         scene_inspector(ed);
-        auto imgui_frame = [&] { imgui.frame(px_per_unit); };
-        int imgui_frames = 0; // frames ImGui still needs to settle its queued input
+        auto imgui_frame = [&] { imgui.frame(); };
 #else
         auto imgui_frame = [] {};
 #endif
@@ -371,7 +311,7 @@ int main(int argc, char** argv) {
                                         vk::vulkan::clear_color(theme, vk::Token::desk, vkc.swap_format()));
                     renderer.draw(frame->cmd, frame->frame_index, frame->extent);
 #ifdef KR_UI_SANDBOX_IMGUI
-                    ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), frame->cmd);
+                    imgui.render(frame->cmd);
 #endif
                     renderer.draw(frame->cmd, frame->frame_index, frame->extent, 1);
                     vkc.end_rendering(*frame);
@@ -403,8 +343,8 @@ int main(int argc, char** argv) {
             const auto now = static_cast<std::int64_t>(SDL_GetTicks());
             std::int64_t deadline = ed.next_deadline(theme, now);
 #ifdef KR_UI_SANDBOX_IMGUI
-            if (imgui_frames > 0) { // ImGui takes queued keys one frame at a time
-                --imgui_frames;
+            const bool imgui_settling = imgui.settling(); // ImGui takes queued keys one frame at a time
+            if (imgui_settling) {
                 deadline = now + 16;
             }
 #endif
@@ -418,7 +358,7 @@ int main(int argc, char** argv) {
                 dirty = ed.tick(t) || ed.cursor_visible(theme, t) != cursor_shown;
                 perf_ticks += dirty;
 #ifdef KR_UI_SANDBOX_IMGUI
-                dirty = dirty || imgui_frames > 0;
+                dirty = dirty || imgui_settling;
 #endif
                 continue;
             }
@@ -440,9 +380,8 @@ int main(int argc, char** argv) {
                         ed.set_scale(scale);
                     }
 #ifdef KR_UI_SANDBOX_IMGUI
-                    ImGui_ImplSDL3_ProcessEvent(&e);
-                    px_per_unit = SDL_GetWindowPixelDensity(window.sdl());
-                    vk::imgui::apply_theme(theme, metrics, vkc.srgb_target(), px_per_unit);
+                    imgui.event(e, false, false);
+                    imgui.apply_theme(theme, metrics);
 #endif
                     dirty = true;
                     break;
@@ -452,19 +391,9 @@ int main(int argc, char** argv) {
                         dirty = true;
                         ++perf_input;
                         ++perf_events[e.type];
-#ifdef KR_UI_SANDBOX_IMGUI
-                        if (target == vk::InputTarget::panel) {
-                            ImGui_ImplSDL3_ProcessEvent(&e);
-                        } else if (e.type == SDL_EVENT_MOUSE_MOTION) {
-                            ImGui::GetIO().AddMousePosEvent(-FLT_MAX, -FLT_MAX);
-                        }
-                        imgui_frames = 3;
-#endif
                     }
 #ifdef KR_UI_SANDBOX_IMGUI
-                    else if (e.type >= SDL_EVENT_WINDOW_FIRST && e.type <= SDL_EVENT_WINDOW_LAST) {
-                        ImGui_ImplSDL3_ProcessEvent(&e);
-                    }
+                    imgui.event(e, target != vk::InputTarget::ignored, target == vk::InputTarget::panel);
 #endif
                 }
             } while (SDL_PollEvent(&e));

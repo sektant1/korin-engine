@@ -20,6 +20,7 @@ It is consumed like Dear ImGui: the host owns the window, the GPU device and the
 | `korin::ui_sdl3`     | DPI scale and key translation                       | SDL3                  | `KORIN_UI_SDL3` |
 | `korin::ui_glfw`     | DPI scale and key translation                       | GLFW 3.3              | `KORIN_UI_GLFW` |
 | `korin::ui_app`      | standalone window + swapchain helper                | SDL3, Vulkan          | `KORIN_UI_APP` |
+| `korin::ui_imgui_host` | Dear ImGui's SDL3 + Vulkan backends on a `ui_app` window (`imgui/vulkan_host.h`) | imgui, app | — |
 | `korin::ui_lua`      | `init.lua` config with a Neovim-shaped `vk` API     | Lua 5.4 + sol2 (fetched) | `KORIN_UI_LUA` |
 | `korin::ui_neovim`   | text views backed by an embedded `nvim --embed`     | Linux, msgpack (fetched), `nvim` at run time | `KORIN_UI_NEOVIM` |
 
