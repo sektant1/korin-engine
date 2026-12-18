@@ -107,7 +107,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y clang-tidy-18
       - name: Configure
         run: cmake --preset linux-clang-debug
+      # Build first: some sources include generated headers (embedded font, SPIR-V).
+      - name: Build
+        run: cmake --build --preset linux-clang-debug
+      # Only the translation units this build compiles (modules whose dependency is missing on
+      # the runner are not in it), third-party code excluded.
       - name: Run clang-tidy
-        run: |
-          git ls-files -- '*.cpp' ':!:vendor/**' \
-            | xargs --no-run-if-empty clang-tidy-18 -p build/linux-clang-debug --quiet
+        run: run-clang-tidy-18 -p build/linux-clang-debug -quiet -j "$(nproc)" '^((?!/_deps/).)*$'

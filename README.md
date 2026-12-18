@@ -15,16 +15,26 @@ skipped. Tests that need a display and a GPU carry the ctest label `gpu`: run th
 `ctest --preset linux-clang-debug-gpu`.
 
 ```sh
+make                 # configure + build linux-clang-debug (make help lists every shortcut)
+make test            # unit tests, no window or GPU
+make ui              # the editor UI, standalone; make showcase for every component
+make run             # the game sandbox
+make PRESET=linux-gcc-dev test   # any shortcut on any preset
+```
+
+The shortcuts wrap the presets; plain CMake works the same:
+
+```sh
 cmake --list-presets                      # <os>-<compiler>-<config>, plus linux-clang-asan / -tsan
 cmake --preset linux-clang-debug
 cmake --build --preset linux-clang-debug
 ctest --preset linux-clang-debug
 ./build/linux-clang-debug/sandbox/sandbox
-./build/linux-clang-debug/ui/sandbox/korin_ui_sandbox   # the editor UI, standalone
 ```
 
 Configs: `debug`, `dev` (optimized + asserts, daily work), `profile`, `shipping` (LTO).
-Every preset builds into `build/<preset>/`. clangd reads `build/linux-clang-debug/compile_commands.json`
+Every preset builds into `build/<preset>/`; downloaded dependencies are shared by all presets in
+`build/_deps/`, so a new preset configures in about a second. clangd reads `build/linux-clang-debug/compile_commands.json`
 (see `.clangd`).
 
 ## Layout

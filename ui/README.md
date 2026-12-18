@@ -575,7 +575,9 @@ converts SDL mouse events to `MouseEvent`.
 
 ## Build and run
 
-From the repository root (any preset; `linux-clang-debug` shown):
+From the repository root: `make ui`, `make showcase`, `make test-ui`, `make test-gpu`,
+`make screenshot ARGS='--keys ":vsp<CR>"'` (`make help` lists them). The same with CMake
+(any preset; `linux-clang-debug` shown):
 
 ```sh
 cmake --preset linux-clang-debug && cmake --build --preset linux-clang-debug
