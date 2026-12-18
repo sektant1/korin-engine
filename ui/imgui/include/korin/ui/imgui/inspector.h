@@ -102,8 +102,16 @@ class Inspector final : public Panel {
     std::shared_ptr<InspectorModel> model_;
     std::uint64_t pinned_ = 0, shown_ = 0;
     std::uint64_t generation_ = 0;
+
+    // One visible row: a field, or one axis of a vector field (axis >= 0).
+    struct Row {
+        std::string path;
+        int axis = -1;
+        friend bool operator==(const Row&, const Row&) = default;
+    };
+
     std::string filter_, cursor_, feedback_;
-    std::vector<std::string> rows_;
+    std::vector<Row> rows_;
     std::vector<KeyEvent> queued_;
     std::map<std::string, std::size_t> components_;
     bool awaiting_focus_ = false;
@@ -112,7 +120,9 @@ class Inspector final : public Panel {
     Token background() const override { return Token::chrome; }
 
     bool focus_filter_ = false, focus_field_ = false, typing_ = false;
+    bool editing_ = false; // the cursor row's number is an input field
     std::uint64_t target() const;
+    Row cursor_row();
     void ui();
 };
 

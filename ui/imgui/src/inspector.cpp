@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdio>
 #include <stdexcept>
 
 #include "fields.h"
@@ -66,6 +68,46 @@ bool matches(const std::string& path, const std::string& filter) {
                path.begin(), path.end(), filter.begin(), filter.end(), [](unsigned char a, unsigned char b) {
                    return std::tolower(a) == std::tolower(b);
                }) != path.end();
+}
+
+// Columns of a field row (ContextPanel, guide 6.14): marker 2ch | name | control |
+// number 7ch | unit 5ch. x offsets from the row's left edge.
+struct RowLayout {
+    float name = 0, name_w = 0;
+    float control = 0, control_w = 0;
+    float number = 0, number_w = 0;
+    float unit = 0, unit_w = 0;
+};
+
+RowLayout row_layout(float width, float cell, bool compact) {
+    RowLayout l;
+    const float gap = cell;
+    l.unit_w = 5 * cell;
+    l.number_w = 7 * cell;
+    l.unit = width - l.unit_w;
+    l.number = l.unit - gap - l.number_w;
+    l.control_w =
+        compact ? 2 * cell : std::clamp(std::floor(width * 0.25f / cell) * cell, 6 * cell, 14 * cell);
+    l.control = l.number - gap - l.control_w;
+    l.name = 2 * cell;
+    l.name_w = std::max(cell, l.control - gap - l.name);
+    return l;
+}
+
+// Two decimals so numbers line up on the decimal point (three when the step is finer);
+// integers keep the decimals' width as spaces so their last digit lines up too.
+std::string number_text(float n, float step) {
+    char buf[64];
+    std::snprintf(buf, sizeof buf, "%.*f", step < 0.01f ? 3 : 2, static_cast<double>(n));
+    return buf;
+}
+
+std::string number_text(int n) {
+    return std::to_string(n) + "   ";
+}
+
+ImU32 u32(const ImVec4& c) {
+    return ImGui::GetColorU32(c);
 }
 
 } // namespace
@@ -214,6 +256,15 @@ Inspector::Inspector(std::shared_ptr<InspectorModel> model)
     }
 }
 
+Inspector::Row Inspector::cursor_row() {
+    for (const auto& r : rows_) {
+        if (r.path == cursor_ && r.axis >= 0) {
+            return {cursor_, static_cast<int>(components_[cursor_])};
+        }
+    }
+    return {cursor_, -1};
+}
+
 std::uint64_t Inspector::target() const {
     return pinned_ && generation_ == model_->generation_ ? pinned_ : model_->selection();
 }
@@ -229,10 +280,10 @@ StatusLine Inspector::status() const {
 }
 
 std::vector<HelpKey> Inspector::help() const {
-    return {{"j k", "next / previous field"},
+    return {{"j k", "next / previous field or axis"},
             {"h l", "step value"},
             {"<CR>", "edit field"},
-            {"[ ]", "component or item"},
+            {"[ ]", "axis or list item"},
             {"+ -", "append or remove list item"},
             {"/", "filter fields"},
             {"p", "pin / follow selection"},
@@ -264,7 +315,7 @@ bool Inspector::key(const KeyEvent& ev) {
     } else if (ev.key == U'u') {
         model_->revert(id);
     } else if (ev.key == U'j' || ev.key == U'k') {
-        auto it = std::find(rows_.begin(), rows_.end(), cursor_);
+        auto it = std::find(rows_.begin(), rows_.end(), cursor_row());
         if (it != rows_.end()) {
             if (ev.key == U'j' && it + 1 != rows_.end()) {
                 ++it;
@@ -272,7 +323,11 @@ bool Inspector::key(const KeyEvent& ev) {
             if (ev.key == U'k' && it != rows_.begin()) {
                 --it;
             }
-            cursor_ = *it;
+            cursor_ = it->path;
+            if (it->axis >= 0) {
+                components_[cursor_] = static_cast<std::size_t>(it->axis);
+            }
+            editing_ = false;
             scroll_to_cursor_ = true;
         }
     } else if (id && id == shown_ &&
@@ -379,6 +434,214 @@ void Inspector::ui() {
     const float footer = ImGui::GetFrameHeightWithSpacing() * (feedback_.empty() ? 2 : 3);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, chrome);
     ImGui::PushStyleColor(ImGuiCol_Header, chrome);
+    const auto desk = theme_color(Token::desk);
+    const auto code_str = theme_color(Token::code_str);
+    bool number_input = false; // the cursor row drew its number as an input this frame
+
+    // One field row (guide 6.14): marker, name, control, number, unit. Text is drawn
+    // straight into the draw list at cell positions; only the parts that take input are
+    // ImGui items. Returns true when `v` changed.
+    auto field_row = [&](const Field& f, FieldValue& v, int axis, bool current, bool read_only) {
+        ImGui::PushID(axis);
+        auto* dl = ImGui::GetWindowDrawList();
+        const auto& style = ImGui::GetStyle();
+        const float width = ImGui::GetContentRegionAvail().x;
+        const float height = ImGui::GetFrameHeight();
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        const ImVec2 end{at.x + width, at.y + height};
+        const float ty = at.y + style.FramePadding.y;
+        const auto l = row_layout(width, cell, compact);
+        const auto path = f.path();
+        auto put = [&](float x, const ImVec4& color, const std::string& str) {
+            dl->AddText({at.x + x, ty}, u32(color), str.c_str());
+        };
+        // An invisible button over [x, x + w) of the row; true when clicked.
+        auto hit = [&](const char* name, float x, float w) {
+            ImGui::SetCursorScreenPos({at.x + x, at.y});
+            ImGui::InvisibleButton(name, {std::max(w, 1.0f), height});
+            return ImGui::IsItemClicked();
+        };
+        const auto fg = current ? text : muted;
+        bool changed = false;
+
+        if (current) {
+            dl->AddRectFilled(at, end, u32(line));
+        }
+        // 1. marker: `*` changed but not applied, on the field's first row
+        if (axis <= 0 && v != f.value) {
+            put(0, current ? text : accent, "*");
+        }
+        // 2. name; a vector's later rows keep the name's place blank so the axis letters
+        // line up, and only the name is shortened, never the axis
+        const int name_cols = std::max(1, static_cast<int>(l.name_w / cell));
+        if (axis < 0) {
+            put(l.name, text, ellipsize(f.name, name_cols));
+        } else {
+            const char* letters = f.kind == FieldKind::color ? "rgba" : "xyzw";
+            const auto base = ellipsize(f.name, std::max(1, name_cols - 2));
+            const auto base_cols = std::count_if(base.begin(), base.end(), [](char c) {
+                return (static_cast<unsigned char>(c) & 0xC0) != 0x80;
+            });
+            if (axis == 0) {
+                put(l.name, text, base);
+            }
+            put(l.name + cell * static_cast<float>(base_cols + 1), text, std::string(1, letters[axis]));
+        }
+
+        // 3-4. control and number
+        float* fp =
+            axis >= 0 ? &vector_components(v)[static_cast<std::size_t>(axis)] : std::get_if<float>(&v);
+        int* ip = axis >= 0 ? nullptr : std::get_if<int>(&v);
+        const float span = l.unit - l.control - cell; // control + number columns
+        if (f.custom) {
+            ImGui::SetCursorScreenPos({at.x + l.control, at.y});
+            ImGui::PushItemWidth(span);
+            ImGui::BeginDisabled(read_only);
+            changed = f.custom(v);
+            ImGui::EndDisabled();
+            ImGui::PopItemWidth();
+        } else if (fp || ip) {
+            const double value = fp ? static_cast<double>(*fp) : static_cast<double>(*ip);
+            if (f.range && f.range->max > f.range->min) {
+                // [=====|---] slider; click or drag to set
+                const int inner = std::max(3, static_cast<int>(l.control_w / cell) - 2);
+                const double frac =
+                    std::clamp((value - f.range->min) / (f.range->max - f.range->min), 0., 1.);
+                const int handle = static_cast<int>(std::lround(frac * (inner - 1)));
+                put(l.control,
+                    current ? text : muted,
+                    "[" + std::string(static_cast<std::size_t>(handle), '='));
+                put(l.control + cell * static_cast<float>(1 + handle), current ? text : accent, "|");
+                put(l.control + cell * static_cast<float>(2 + handle),
+                    current ? muted : line,
+                    std::string(static_cast<std::size_t>(inner - 1 - handle), '-') + "]");
+                if (!read_only) {
+                    hit("##bar", l.control, l.control_w);
+                    if (ImGui::IsItemActive()) {
+                        const float x0 = at.x + l.control + cell,
+                                    x1 = x0 + cell * static_cast<float>(inner - 1);
+                        const double t =
+                            std::clamp((ImGui::GetIO().MousePos.x - x0) / std::max(x1 - x0, 1.0f), 0.f, 1.f);
+                        double next = f.range->min + t * (f.range->max - f.range->min);
+                        if (f.step > 0) {
+                            next = f.range->min + std::round((next - f.range->min) / f.step) * f.step;
+                        }
+                        next = std::clamp(next, f.range->min, f.range->max);
+                        if (fp && *fp != static_cast<float>(next)) {
+                            *fp = static_cast<float>(next);
+                            changed = true;
+                        } else if (ip && *ip != static_cast<int>(std::lround(next))) {
+                            *ip = static_cast<int>(std::lround(next));
+                            changed = true;
+                        }
+                    }
+                }
+            } else if (current && !read_only) {
+                // ◂ ▸ steppers, only on the cursor row, at the right of the control column
+                const float right = l.control + l.control_w;
+                put(right - 2 * cell, text, "\u25C2");
+                put(right - cell, text, "\u25B8");
+                auto& index = components_[path];
+                if (hit("##dec", right - 2 * cell, cell)) {
+                    changed |= step_field(f, v, index, U'h');
+                }
+                if (hit("##inc", right - cell, cell)) {
+                    changed |= step_field(f, v, index, U'l');
+                }
+                fp = axis >= 0 ? &vector_components(v)[static_cast<std::size_t>(axis)]
+                               : std::get_if<float>(&v);
+                ip = axis >= 0 ? nullptr : std::get_if<int>(&v);
+            }
+            if (current && !read_only && (editing_ || focus_field_)) {
+                ImGui::SetCursorScreenPos({at.x + l.number, at.y});
+                ImGui::SetNextItemWidth(l.number_w);
+                if (focus_field_) {
+                    ImGui::SetKeyboardFocusHere();
+                }
+                changed |= fp ? ImGui::InputFloat("##number", fp, 0, 0, "%.3f")
+                              : ImGui::InputInt("##number", ip, 0, 0);
+                typing_ |= ImGui::IsItemActive();
+                editing_ = focus_field_ || ImGui::IsItemActive();
+                number_input = true;
+            } else {
+                const auto str = fp ? number_text(*fp, f.step) : number_text(*ip);
+                const float tw = ImGui::CalcTextSize(str.c_str()).x;
+                const float x = l.number + l.number_w - tw;
+                if (current) { // the value under the cursor in reverse
+                    dl->AddRectFilled(
+                        {at.x + x - cell * 0.5f, at.y}, {at.x + x + tw + cell * 0.5f, end.y}, u32(accent));
+                }
+                put(x, current ? desk : text, str);
+                if (!read_only && hit("##value", l.number, l.number_w) && ImGui::IsMouseDoubleClicked(0)) {
+                    focus_field_ = true;
+                }
+            }
+        } else if (auto* b = std::get_if<bool>(&v)) {
+            put(l.control, current ? text : muted, "[");
+            put(l.control + cell, current ? text : accent, *b ? "x" : " ");
+            put(l.control + 2 * cell, current ? text : muted, "]");
+            if (!read_only && hit("##toggle", l.control, 3 * cell)) {
+                *b = !*b;
+                changed = true;
+            }
+        } else if (read_only && !vector_components(v).empty()) {
+            // a live struct: { x = 1.20, y = 0.00 }
+            const char* letters = f.kind == FieldKind::color ? "rgba" : "xyzw";
+            std::string str = "{ ";
+            std::size_t i = 0;
+            for (float n : vector_components(v)) {
+                str += std::string(i ? ", " : "") + letters[i] + " = " + number_text(n, f.step);
+                ++i;
+            }
+            str += " }";
+            put(l.control, text, ellipsize(str, std::max(1, static_cast<int>(span / cell))));
+        } else {
+            // text, choices and lists: the stock widgets across the control and number columns
+            ImGui::SetCursorScreenPos({at.x + l.control, at.y});
+            ImGui::PushItemWidth(span);
+            if (read_only) {
+                ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
+                ImGui::PushStyleColor(ImGuiCol_FrameBg, current ? line : chrome);
+                ImGui::PushStyleColor(ImGuiCol_Button, current ? line : chrome);
+            }
+            ImGui::BeginDisabled(read_only);
+            changed = draw_field(f, v, components_[path], focus_field_ && current);
+            if (ImGui::IsItemActive()) {
+                typing_ |= !std::holds_alternative<std::uint64_t>(v);
+            }
+            ImGui::EndDisabled();
+            if (read_only) {
+                ImGui::PopStyleColor(2);
+                ImGui::PopStyleVar();
+            }
+            ImGui::PopItemWidth();
+        }
+
+        // 5. unit or type; live (read-only) values read in code_str
+        if (!f.unit.empty()) {
+            const float tw = ImGui::CalcTextSize(f.unit.c_str()).x;
+            put(width - tw, current ? text : (f.read_only ? code_str : fg), f.unit);
+        }
+
+        // the row: one line of the layout; a click anywhere on it moves the cursor here
+        ImGui::SetCursorScreenPos(at);
+        ImGui::Dummy({width, height});
+        if (current && scroll_to_cursor_) {
+            ImGui::SetScrollHereY();
+        }
+        if (ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(at, end) && ImGui::IsMouseClicked(0)) {
+            if (cursor_ != path) {
+                editing_ = false;
+            }
+            cursor_ = path;
+            if (axis >= 0) {
+                components_[path] = static_cast<std::size_t>(axis);
+            }
+        }
+        ImGui::PopID();
+        return changed;
+    };
+
     if (ImGui::BeginChild("fields", {0, -footer})) {
         std::string group;
         bool open = true;
@@ -406,75 +669,23 @@ void Inspector::ui() {
             if (!open) {
                 continue;
             }
-            rows_.push_back(path);
             if (cursor_.empty()) {
                 cursor_ = path;
             }
             auto v = model_->value(id, f);
-            ImGui::PushID(path.c_str());
-            const bool current = cursor_ == path;
-            if (current) {
-                const auto start = ImGui::GetCursorScreenPos();
-                ImGui::GetWindowDrawList()->AddRectFilled(
-                    start,
-                    {start.x + ImGui::GetContentRegionAvail().x, start.y + ImGui::GetFrameHeight()},
-                    ImGui::GetColorU32(line));
-            }
-            ImGui::AlignTextToFramePadding();
-            if (v != f.value) {
-                ImGui::TextColored(current ? text : accent, "*");
-            } else {
-                ImGui::TextUnformatted(" ");
-            }
-            ImGui::SameLine();
-            ImGui::TextColored(current ? text : muted, "%s %s", current ? ">" : " ", f.name.c_str());
-            if (current && scroll_to_cursor_) {
-                ImGui::SetScrollHereY();
-            }
-            if (ImGui::IsItemClicked()) {
-                cursor_ = path;
-            }
-            const float width = ImGui::GetWindowWidth();
-            const float label = width * 0.42f;
-            if (ImGui::GetItemRectSize().x + ImGui::GetFrameHeight() < label) {
-                ImGui::SameLine(label);
-            }
-            const float suffix = ImGui::CalcTextSize(f.unit.c_str()).x + ImGui::GetStyle().ItemSpacing.x;
-            ImGui::SetNextItemWidth(
-                std::max(ImGui::GetFrameHeight(), ImGui::GetContentRegionAvail().x - suffix));
             const bool read_only = f.read_only || !model_->apply;
-            if (read_only) {
-                ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
-                ImGui::PushStyleColor(ImGuiCol_FrameBg, current ? line : chrome);
-                ImGui::PushStyleColor(ImGuiCol_Button, current ? line : chrome);
-            }
-            ImGui::BeginDisabled(read_only);
-            const auto* checked = std::get_if<bool>(&v);
-            if (checked) {
-                ImGui::PushStyleColor(ImGuiCol_Text, *checked && !current ? accent : text);
-            }
-            const bool changed = draw_field(f, v, components_[path], focus_field_ && current);
-            if (checked) {
-                ImGui::PopStyleColor();
-            }
-            if (ImGui::IsItemClicked()) {
-                cursor_ = path;
-            }
-            if (ImGui::IsItemActive()) {
-                cursor_ = path;
-                typing_ = !checked && !std::holds_alternative<std::uint64_t>(v);
-            }
-            ImGui::EndDisabled();
-            if (read_only) {
-                ImGui::PopStyleColor(2);
-                ImGui::PopStyleVar();
+            // Writable vectors take one row per axis; read-only ones are one live struct row.
+            const int axes = read_only || f.custom ? 0 : static_cast<int>(vector_components(v).size());
+            ImGui::PushID(path.c_str());
+            bool changed = false;
+            for (int axis = axes ? 0 : -1; axis < axes; ++axis) {
+                rows_.push_back({path, axis});
+                const bool current =
+                    cursor_ == path && (axis < 0 || components_[path] == static_cast<std::size_t>(axis));
+                changed |= field_row(f, v, axis, current, read_only);
             }
             if (changed && !read_only) {
                 model_->edit(id, f, std::move(v));
-            }
-            if (!f.unit.empty()) {
-                ImGui::SameLine();
-                ImGui::TextColored(current ? text : muted, "%s", f.unit.c_str());
             }
             ImGui::PopID();
         }
@@ -484,6 +695,9 @@ void Inspector::ui() {
     }
     ImGui::EndChild();
     ImGui::PopStyleColor(2);
+    if (!number_input) {
+        editing_ = false;
+    }
     scroll_to_cursor_ = false;
     if (awaiting_focus_ && typing_) {
         for (auto ev : queued_) {
@@ -497,8 +711,8 @@ void Inspector::ui() {
         queued_.clear();
     }
     focus_field_ = false;
-    if (std::find(rows_.begin(), rows_.end(), cursor_) == rows_.end()) {
-        cursor_ = rows_.empty() ? "" : rows_.front();
+    if (std::none_of(rows_.begin(), rows_.end(), [&](const Row& r) { return r.path == cursor_; })) {
+        cursor_ = rows_.empty() ? "" : rows_.front().path;
     }
     const auto count = model_->pending(id);
     ImGui::Separator();

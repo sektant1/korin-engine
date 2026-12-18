@@ -5,9 +5,12 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
+
+#include "fields.h"
 
 namespace kr::ui::imgui {
 
@@ -113,6 +116,8 @@ bool is_window_key(const KeyEvent& key) {
     return key.key == U'h' || key.key == U'j' || key.key == U'k' || key.key == U'l' || key.key == U'w';
 }
 
+std::array<ImVec4, kTokenCount>& token_colors();
+
 } // namespace
 
 void apply_theme(const Theme& theme, const CellMetrics& m, bool linear, float px_per_unit) {
@@ -187,6 +192,27 @@ void apply_theme(const Theme& theme, const CellMetrics& m, bool linear, float px
     c[ImGuiCol_NavCursor] = col(theme, Token::accent, linear); // visible keyboard focus
     c[ImGuiCol_NavWindowingHighlight] = col(theme, Token::accent, linear);
     c[ImGuiCol_NavWindowingDimBg] = c[ImGuiCol_ModalWindowDimBg] = none; // no dimming
+    for (int t = 0; t < kTokenCount; ++t) {
+        token_colors()[static_cast<std::size_t>(t)] = col(theme, static_cast<Token>(t), linear);
+    }
+}
+
+namespace {
+std::array<ImVec4, kTokenCount>& token_colors() {
+    static std::array<ImVec4, kTokenCount> colors = [] {
+        std::array<ImVec4, kTokenCount> out{};
+        const Theme theme;
+        for (int t = 0; t < kTokenCount; ++t) {
+            out[static_cast<std::size_t>(t)] = col(theme, static_cast<Token>(t), false);
+        }
+        return out;
+    }();
+    return colors;
+}
+} // namespace
+
+ImVec4 theme_color(Token t) {
+    return token_colors()[static_cast<std::size_t>(t)];
 }
 
 void add_font() {

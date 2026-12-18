@@ -10,7 +10,7 @@
 
 namespace kr::ui::imgui {
 
-static std::span<float> components(FieldValue& v) {
+std::span<float> vector_components(FieldValue& v) {
     if (auto* p = std::get_if<Vec2>(&v)) {
         return *p;
     }
@@ -124,7 +124,7 @@ static bool advance(const Field& f, FieldValue& v, int direction) {
 }
 
 bool step_field(const Field& f, FieldValue& v, std::size_t& index, char32_t key) {
-    auto vec = components(v);
+    auto vec = vector_components(v);
     auto* list = std::get_if<ScalarList>(&v);
     const auto count = list ? list->size() : vec.size();
     if (index >= count) {
@@ -214,7 +214,7 @@ bool draw_field(const Field& f, FieldValue& v, std::size_t& index, bool focus) {
         }
         return changed;
     }
-    auto vec = components(v);
+    auto vec = vector_components(v);
     auto* list = std::get_if<ScalarList>(&v);
     if (!vec.empty() || list) {
         const auto count = list ? list->size() : vec.size();

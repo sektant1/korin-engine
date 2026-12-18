@@ -580,3 +580,57 @@ TEST_CASE("typed fields: one commit per change set, no partial writes, undo and 
     CHECK_FALSE(m.undo().ok);
     CHECK(writes == 3);
 }
+
+TEST_CASE("inspector: a vector takes one row per axis and j/k walk the axes") {
+    Context ctx;
+    Workspace ws;
+    Frame frame;
+    imgui::Inspection live{"Test", {{"A", "pos", imgui::Vec3{}}, {"A", "speed", 1.0f}}};
+    auto m = std::make_shared<imgui::InspectorModel>();
+    m->selection = [] { return 1; };
+    m->describe = [&](auto) { return live; };
+    imgui::Changes applied;
+    m->apply = [&](auto, const imgui::Changes& changes) {
+        applied = changes;
+        return CommandResult{};
+    };
+    REQUIRE(ws.open(std::make_shared<imgui::Inspector>(m)).ok);
+    frame.run(ws);
+    auto type = [&](std::string_view keys) {
+        for (auto k : parse_keys(keys)) {
+            ws.key(k, 0);
+            frame.run(ws);
+        }
+    };
+    type("jjl"); // pos z
+    type("j");   // speed: past the last axis
+    type("l");
+    REQUIRE(m->commit(1).ok);
+    CHECK(std::get<imgui::Vec3>(applied.at("A.pos")) == imgui::Vec3{0, 0, 0.1f});
+    CHECK(std::get<float>(applied.at("A.speed")) == doctest::Approx(1.1f));
+    type("kkl"); // back up to pos y
+    REQUIRE(m->commit(1).ok);
+    CHECK(std::get<imgui::Vec3>(applied.at("A.pos")) == imgui::Vec3{0, 0.1f, 0});
+}
+
+TEST_CASE("inspector: Enter types a number into the cursor row") {
+    Context ctx;
+    Workspace ws;
+    Frame frame;
+    float x = 0;
+    auto m = std::make_shared<imgui::InspectorModel>();
+    m->selection = [] { return 1; };
+    m->describe = [&](auto) { return imgui::Inspection{"Object", {{"Transform", "x", x, "m"}}}; };
+    m->apply = [&](auto, const imgui::Changes& changes) {
+        x = std::get<float>(changes.at("Transform.x"));
+        return CommandResult{};
+    };
+    REQUIRE(ws.open(std::make_shared<imgui::Inspector>(m)).ok);
+    frame.run(ws);
+    for (auto k : parse_keys("<CR>2.5<CR>:w<CR>")) {
+        ws.key(k, 0);
+        frame.run(ws);
+        frame.run(ws);
+    }
+    CHECK(x == doctest::Approx(2.5f));
+}
