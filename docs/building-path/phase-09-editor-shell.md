@@ -19,7 +19,7 @@ From Phase 10 on you need many test scenes (lighting, physics stacks, anim). A m
 - [ ] Editor-only data must never leak into runtime formats. [doc 13 rules]
 
 ## Tasks (in order)
-- [ ] **M1** Editor exe links `core` + `engine`; ImGui docking layout; viewport renders world to texture; fly/orbit camera. [GEA2 §16.4.1.2–16.4.1.3]
+- [ ] **M1** Editor exe links `core` + `engine` + `korin::ui_editor` (doc 13 "Editor UI"); `ui` split layout instead of ImGui docking; viewport renders world to a texture shown in the ui GameView; fly/orbit camera. [GEA2 §16.4.1.2–16.4.1.3]
 - [ ] **M2** Hierarchy panel (tree from `Parent`), create/delete/reparent entities.
 - [ ] **M3** Selection: ID-buffer picking (render entity index to R32_UINT target, read back pixel). Outline/highlight selected.
 - [ ] **M4** Property grid generated from reflection (Vec3, Quat as Euler, Color, enums, asset refs). [GEA2 §16.4.1.6]
@@ -70,6 +70,7 @@ From Phase 10 on you need many test scenes (lighting, physics stacks, anim). A m
 - World-gen panel (target game): seed + noise params as CVars, live chunk regeneration around the camera, height/biome map preview. [doc 13]
 
 ## Notes / decisions log
+- 2026-12-18: editor UI = `ui/` (ex vim-korin, history merged). Hierarchy, inspector, console, file explorer, keymaps and layouts already exist there; M1–M2 wire them to the engine instead of building them in ImGui.
 - _Picking: ID buffer or CPU ray? —_
 
 ---

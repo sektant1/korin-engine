@@ -8,7 +8,19 @@ Refs: GEA1 §1.6, GEA2 §16.4, GEA2 §12.9, GEA1 ch10.
 | Separate standalone tools | editor is its own app talking to files |
 | Tools built on the engine | editor links the runtime libs (Unreal-style) |
 | Editor inside the game | toggle editor mode in running game |
-Suggestion: editor = separate executable linking `core` + `engine`, using ImGui. Sandbox links the same libs without editor code. Runtime never depends on editor.
+Suggestion: editor = separate executable linking `core` + `engine`. Sandbox links the same libs without editor code. Runtime never depends on editor.
+
+## Editor UI (`ui/`, decided 2026-12-18)
+The editor's interface is `korin::ui` ([`ui/README.md`](../ui/README.md)): a vim-modal, text-grid UI in the
+frame_time look ([`ui/docs/design-guide/design-guide.md`](../ui/docs/design-guide/design-guide.md)) — split
+windows, modal keys, one `:` command registry shared with the `~` console, Lua config, embedded Neovim
+for text panels. It is consumed like Dear ImGui: the editor owns window, device and swapchain; `ui/`
+returns draw data. Dear ImGui is still used, but only inside inspector panels (`korin::ui_imgui`),
+never for layout.
+- Every editor action is a `ui` command (`:` + console + menu + keymap share one registry), which is
+  also the hook for undo and scripting (rule below).
+- Until `core/platform` and `engine/rhi` exist, `korin::ui_app` (SDL3 + Vulkan) hosts the standalone
+  `korin_ui_sandbox`. Phase 9 replaces it with Korin's own window and RHI behind the same backends.
 
 ## Editor features (in rough build order) [GEA2 §16.4.1]
 1. Viewport rendering the world into a texture shown in ImGui window; editor camera (fly/orbit). [GEA2 §16.4.1.2–16.4.1.3]

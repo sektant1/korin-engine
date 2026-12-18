@@ -1,26 +1,27 @@
 # CLAUDE.md
 
-Guidance for Claude Code when working in this repository.
+Guidance for Claude Code when working in `ui/` of the Korin engine.
 
 ## What this is
 
-**vim-korin**: a C++20 editor UI library for game engines that works like Neovim: a monospace cell grid,
+**Korin UI** (`ui/`, formerly the standalone vim-korin library): the C++20 editor UI of
+the Korin engine. It works like Neovim: a monospace cell grid,
 split windows, modal keys, `:` commands and a Quake-style `~` console. The look
 follows the **frame_time design guide** (`docs/design-guide/design-guide.md`). When this file
 and the guide disagree on visuals, the guide wins.
 
 ## Core decision (do not re-litigate)
 
-- vim-korin is **consumed like Dear ImGui**. The **host engine** owns the window, the
-  GPU device and the swapchain. The **core** (`vimkorin::core`) owns layout, input
-  state and widgets and produces backend-neutral draw data (`vimkorin::DrawList`).
-  Optional **backends** render it (`vimkorin::vulkan`) and translate platform input
-  (`vimkorin::sdl3`). An optional **app helper** (`vimkorin::app`) creates a window +
+- Korin UI is **consumed like Dear ImGui**. The **host engine** owns the window, the
+  GPU device and the swapchain. The **core** (`korin::ui`) owns layout, input
+  state and widgets and produces backend-neutral draw data (`kr::ui::DrawList`).
+  Optional **backends** render it (`korin::ui_vulkan`) and translate platform input
+  (`korin::ui_sdl3`). An optional **app helper** (`korin::ui_app`) creates a window +
   swapchain for standalone tools and the sandbox.
 - **Real Neovim is embedded** (`nvim --embed`, msgpack-RPC) only for text panels
-  (code, shaders, config, notes). The file explorer is vim-korin's own
-  (`vimkorin::FileTree` on the TreeView widget), not oil.nvim (user decision, 2026-12-17).
-  vim-korin draws Neovim's grid with its own cell renderer.
+  (code, shaders, config, notes). The file explorer is Korin UI's own
+  (`kr::ui::FileTree` on the TreeView widget), not oil.nvim (user decision, 2026-12-17).
+  Korin UI draws Neovim's grid with its own cell renderer.
 - We do **not** reimplement vim text editing, and we do **not** host the library
   inside a Neovim distro.
 
@@ -42,13 +43,13 @@ and the guide disagree on visuals, the guide wins.
    `ext_popupmenu`. Keys go in, grid events come out. Keep it behind a small
    `TextBuffer` interface so it can be swapped or stubbed in tests.
 5. **Cell renderer**: glyph atlas, pixel-snapped 1 px lines, integer UI scaling,
-   theme tokens. Draws vim-korin panels and Neovim's grid the same way.
+   theme tokens. Draws Korin UI panels and Neovim's grid the same way.
 6. **Window + GPU**: viewports render to textures.
 
 ## Design rules (summary of the guide; read the guide for details)
 
 - **Theme is data.** Every color, spacing value, font size and line width comes from
-  the theme struct (`vimkorin::Palette` etc.). Never hardcode a color or pixel size in a widget.
+  the theme struct (`kr::ui::Palette` etc.). Never hardcode a color or pixel size in a widget.
 - **Text first.** State is shown with characters before color: `>` active, `[+]` dirty,
   `[x]` checked, `error:`/`warning:`/`note:` prefixes, `λ` prompt, `_` cursor.
   Color only reinforces.
@@ -76,21 +77,31 @@ left-aligned monospace text >= 14 px.
 
 ## Code conventions
 
-- C++20, CMake. Library targets `vimkorin::core`, `vimkorin::vulkan`, `vimkorin::opengl3`,
-  `vimkorin::sdl3`, `vimkorin::glfw`, `vimkorin::app`, `vimkorin::lua`; `sandbox` app;
-  tests and tools only when top-level.
-- Namespaces: `vimkorin::` for the core, `vimkorin::vulkan`, `vimkorin::opengl3`,
-  `vimkorin::sdl3`, `vimkorin::glfw`, `vimkorin::app`, `vimkorin::lua` for the optional
-  modules. Headers under `<vimkorin/...>`.
-- Core, editor, opengl3 and glfw build with `-fno-exceptions -fno-rtti`: no `throw`/`try`
-  there. Use `vimkorin::fatal` (error.hpp) or a `CommandResult`; `core/src/exceptions.hpp`
-  has `detail::guarded` for host callbacks and `detail::parse_int` instead of `std::stoi`.
+- This is the `ui/` module of Korin (see the root `README.md` and `docs/`). The engine's rules
+  apply unless this section says otherwise; `ui/README.md` "Engine conventions" has the details.
+- C++20, CMake via `korin_ui_module()` (`cmake/KorinUi.cmake`). Targets: `korin::ui` (core),
+  `korin::ui_editor`, `korin::ui_vulkan`, `korin::ui_opengl3`, `korin::ui_sdl3`,
+  `korin::ui_glfw`, `korin::ui_app`, `korin::ui_lua`, `korin::ui_neovim`, `korin::ui_imgui`;
+  apps `korin_ui_sandbox`, `korin_ui_showcase`, `korin_ui_render_check`, `korin_ui_gl_check`.
+  Every module but the core is optional (`KORIN_UI_*`, ON when its dependency is found).
+- Namespaces: `kr::ui` for core and editor, `kr::ui::<module>` for the others. Public headers
+  in `<module>/include/korin/ui/...`, included as `"korin/ui/..."`; files are `.h`/`.cpp`.
+- Identifiers are still `snake_case` (library heritage). Keep new code consistent with the
+  file it is in; converting to the engine's `camelCase` (doc 14) is a separate, whole-module job.
+- Format with the root `.clang-format`; warnings are errors (`korin_target_warnings`) plus
+  `-Wconversion`.
+- No RTTI anywhere in `ui/` (no `dynamic_cast`/`typeid`). Core, editor, opengl3, sdl3 and glfw
+  also build without exceptions: no `throw`/`try` there. Use `kr::ui::fatal` (`error.h`) or a
+  `CommandResult`; `core/src/exceptions.h` has `detail::guarded` for host callbacks and
+  `detail::parse_int` instead of `std::stoi`. Modules marked `EXCEPTIONS` (vulkan, app, lua,
+  neovim, imgui) may throw.
 - The core never includes SDL or Vulkan headers. Backends never own the host's
   device or swapchain; they take handles in an init struct.
 - No widget reads raw pixels or colors directly; go through the theme and the cell renderer.
 - Keep the Neovim RPC code isolated in its own module; nothing else includes msgpack.
 - Prefer small, testable pieces: layout tree, keymap trie and command registry should
   have unit tests that need no window or GPU.
+- Runtime targets (`korin_engine`, `sandbox`) never link `ui/`.
 
 ## Build order (current plan)
 
@@ -106,36 +117,38 @@ left-aligned monospace text >= 14 px.
 - **Window/input:** SDL3. **GPU:** Vulkan (shaders compiled with `glslc`).
 - **Font:** JetBrains Mono NL (Regular + Bold, OFL) vendored in `assets/fonts/`.
 - **Tests:** doctest via CMake `FetchContent`.
-- **Scripting / config:** Lua 5.4 + sol2 (`FetchContent`) in the optional `vimkorin::lua`
+- **Scripting / config:** Lua 5.4 + sol2 (`FetchContent`) in the optional `korin::ui_lua`
   module. The host loads an `init.lua` with a Neovim-shaped `vk` API (`vk.keymap.set`,
   `vk.api.create_user_command`, `vk.cmd`). Host and user commands start uppercase
-  (`:BuildGame`), built-ins are lowercase. Nothing outside `vimkorin::lua` includes Lua.
+  (`:BuildGame`), built-ins are lowercase. Nothing outside `korin::ui_lua` includes Lua.
 
-## Layout of the repo
+## Layout of the module
 
-- `core/` — `vimkorin::core`: theme, cell metrics, draw list, canvas, font atlas (CPU,
+- `core/` — `korin::ui`: theme, cell metrics, draw list, canvas, font atlas (CPU,
   FreeType, embedded JetBrains Mono NL), layout tree, focus, widgets, and
-  `vimkorin::Workspace` (the whole editor behind `key`/`mouse`/`tick`/`frame`; host panels
+  `kr::ui::Workspace` (the whole editor behind `key`/`mouse`/`tick`/`frame`; host panels
   are `Buffer`s, text comes from a `TextBackend`). No SDL, no Vulkan. Everything here is
   unit-testable; `tests/test_workspace.cpp` drives the Workspace with a fake TextBackend.
-- Renderers consume `vimkorin::DrawData` (`tessellate()`, core `draw_data.hpp`): vertices,
+- Renderers consume `kr::ui::DrawData` (`tessellate()`, core `draw_data.h`): vertices,
   indices, one batch per texture, one `color * texture` shader. `backends/vulkan/` —
-  `vimkorin::vulkan` (dynamic rendering); `backends/opengl3/` — `vimkorin::opengl3`
+  `korin::ui_vulkan` (dynamic rendering); `backends/opengl3/` — `korin::ui_opengl3`
   (GL 3.3 / GLES 3, loads GL through the host's `get_proc_address`, links no GL).
-  `tools/render_check` and `tools/gl_check` draw the same card (`card.hpp`) and must read
+  `tools/render_check` and `tools/gl_check` draw the same card (`card.h`) and must read
   back identical pixels. `backends/sdl3/` and `backends/glfw/`: input, DPI, clipboard.
-- `app/` — `vimkorin::app`: SDL3 window + Vulkan swapchain helper, PNG screenshots.
-- `lua/` — `vimkorin::lua`: Lua 5.4 + sol2 runtime, the `vk` API, `:lua` / `:source`.
-  Its tests build as `vimkorin_lua_tests`.
+- `app/` — `korin::ui_app`: SDL3 window + Vulkan swapchain helper, PNG screenshots.
+- `lua/` — `korin::ui_lua`: Lua 5.4 + sol2 runtime, the `vk` API, `:lua` / `:source`.
+  Its tests build as `korin_ui_lua_tests`.
 - `docs/design-guide/`: `design-guide.md` (the visual rules), `design-system/` and
   `editor-demo/` (snapshots of the Claude Design artifacts). To sync them with the
   remote design, follow `docs/design-guide/SYNC.md`.
 - `showcase/`: every design system component as the library draws it, like the ImGui
-  demo (`make showcase`). The page is `vimkorin::layout_showcase` in core; when you
+  demo (`korin_ui_showcase`). The page is `kr::ui::layout_showcase` in core; when you
   add a widget, give its catalog entry in `core/src/showcase.cpp` a sample.
-- `sandbox/` (with an example `init.lua`), `tools/render_check/`, `tests/` (`vimkorin_tests`, links only core).
-- Build: `cmake --preset debug && cmake --build --preset debug && ctest --preset debug`.
-  `--preset tests-only` builds the tests without SDL/Vulkan.
+- `sandbox/` (with an example `init.lua`), `examples/`, `tools/render_check/`, `tests/`
+  (`korin_ui_tests` links only the core).
+- Build from the repo root: `cmake --preset linux-clang-debug && cmake --build --preset
+  linux-clang-debug && ctest --preset linux-clang-debug -L ui`. GPU pixel tests:
+  `ctest --preset linux-clang-debug-gpu`.
 
 ## Open decisions (ask before assuming)
 
