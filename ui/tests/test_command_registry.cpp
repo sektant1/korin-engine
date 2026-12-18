@@ -1,24 +1,24 @@
+#include "korin/ui/command_registry.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/command_registry.hpp"
-
 TEST_CASE("unknown commands delegate without hiding registered command errors") {
-    vimkorin::CommandRegistry registry;
+    kr::ui::CommandRegistry registry;
     std::string delegated;
     registry.set_fallback([&](std::string_view line) {
         delegated = line;
-        return vimkorin::CommandResult{true, "backend"};
+        return kr::ui::CommandResult{true, "backend"};
     });
-    registry.add("write", [](const vimkorin::CommandArgs&) {
-        return vimkorin::CommandResult{false, "disk full"};
-    }, {.min_abbrev = 1});
+    registry.add("write",
+                 [](const kr::ui::CommandArgs&) { return kr::ui::CommandResult{false, "disk full"}; },
+                 {.min_abbrev = 1});
     CHECK(registry.run(":w").message == "disk full");
     CHECK(delegated.empty());
     CHECK(registry.run(" %s/old/new/g").ok);
     CHECK(delegated == "%s/old/new/g");
 }
 
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
 struct Calls {
@@ -35,7 +35,7 @@ CommandFn record(Calls& c, std::string name) {
         return CommandResult{};
     };
 }
-}  // namespace
+} // namespace
 
 TEST_CASE("built-in commands accept vim abbreviations down to min_abbrev") {
     CommandRegistry r;
@@ -84,9 +84,9 @@ TEST_CASE("invalid names are rejected") {
     CHECK_FALSE(r.add("", fn));
     CHECK_FALSE(r.add("1abc", fn));
     CHECK_FALSE(r.add("build-game", fn));
-    CHECK_FALSE(r.add("echo2", fn));  // built-ins are letters only, as in vim
+    CHECK_FALSE(r.add("echo2", fn)); // built-ins are letters only, as in vim
     CHECK_FALSE(r.add("split", fn, {.min_abbrev = 9}));
-    CHECK(r.add("echo", fn));          // min_abbrev 0: full name only
+    CHECK(r.add("echo", fn)); // min_abbrev 0: full name only
     CHECK_FALSE(r.run("ech").ok);
 }
 
@@ -144,7 +144,7 @@ TEST_CASE("a command may run other commands, and failures carry their message") 
 
 TEST_CASE("a command may remove itself while it runs") {
     CommandRegistry r;
-    std::string big(1000, 'x');  // captured state that would dangle without a copy
+    std::string big(1000, 'x'); // captured state that would dangle without a copy
     r.add("Once", [&r, big](const CommandArgs&) {
         r.remove("Once");
         return CommandResult{true, big.substr(0, 3)};

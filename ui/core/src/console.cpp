@@ -1,18 +1,17 @@
-#include "vimkorin/console.hpp"
+#include "korin/ui/console.h"
 
-#include "vimkorin/draw_list.hpp"
+#include "korin/ui/draw_list.h"
 
 #include <algorithm>
 
-namespace vimkorin {
+namespace kr::ui {
 
 namespace {
 
 // Splits a leading marker word ("ok", "warning:") off an output line.
 std::vector<TextRun> line_runs(const ConsoleLine& line, int x, int cols, int adv) {
     std::vector<TextRun> runs;
-    auto add = [&](std::string_view prefix, Token prefix_color, const std::string& rest,
-                   Token rest_color) {
+    auto add = [&](std::string_view prefix, Token prefix_color, const std::string& rest, Token rest_color) {
         int room = cols;
         if (!prefix.empty()) {
             runs.push_back({x, std::string(prefix), prefix_color, false});
@@ -21,30 +20,40 @@ std::vector<TextRun> line_runs(const ConsoleLine& line, int x, int cols, int adv
             room -= used;
         }
         const std::string shown = ellipsize(rest, room);
-        if (!shown.empty()) runs.push_back({x, shown, rest_color, false});
+        if (!shown.empty()) {
+            runs.push_back({x, shown, rest_color, false});
+        }
     };
     const std::string& t = line.text;
     switch (line.kind) {
-        case ConsoleLine::Kind::input: add(kPromptGlyph, Token::accent, t, Token::code_text); break;
-        case ConsoleLine::Kind::error: add("error:", Token::accent, t, Token::code_text); break;
-        case ConsoleLine::Kind::output:
-            if (t == "ok" || t.starts_with("ok "))
-                add("ok", Token::code_str, t.size() > 3 ? t.substr(3) : std::string(), Token::muted);
-            else if (t.starts_with("warning: "))
-                add("warning:", Token::accent, t.substr(9), Token::muted);
-            else if (t.starts_with("error: "))
-                add("error:", Token::accent, t.substr(7), Token::muted);
-            else
-                add({}, Token::muted, t, Token::muted);
-            break;
+    case ConsoleLine::Kind::input:
+        add(kPromptGlyph, Token::accent, t, Token::code_text);
+        break;
+    case ConsoleLine::Kind::error:
+        add("error:", Token::accent, t, Token::code_text);
+        break;
+    case ConsoleLine::Kind::output:
+        if (t == "ok" || t.starts_with("ok ")) {
+            add("ok", Token::code_str, t.size() > 3 ? t.substr(3) : std::string(), Token::muted);
+        } else if (t.starts_with("warning: ")) {
+            add("warning:", Token::accent, t.substr(9), Token::muted);
+        } else if (t.starts_with("error: ")) {
+            add("error:", Token::accent, t.substr(7), Token::muted);
+        } else {
+            add({}, Token::muted, t, Token::muted);
+        }
+        break;
     }
     return runs;
 }
 
-}  // namespace
+} // namespace
 
-ConsoleLayout layout_console(const std::deque<ConsoleLine>& log, const LineEditor& input,
-                             Rect window, const Theme& theme, const CellMetrics& m) {
+ConsoleLayout layout_console(const std::deque<ConsoleLine>& log,
+                             const LineEditor& input,
+                             Rect window,
+                             const Theme& theme,
+                             const CellMetrics& m) {
     ConsoleLayout L;
     const int cell_h = std::max(1, m.cell_h());
     const int adv = std::max(1, m.cell_w());
@@ -80,9 +89,11 @@ ConsoleLayout layout_console(const std::deque<ConsoleLine>& log, const LineEdito
 void draw_console(Canvas& c, const ConsoleLayout& L) {
     c.fill(L.area, Token::code_bg);
     c.fill(L.border, Token::line);
-    for (const auto& row : L.rows)
-        for (const auto& r : row.runs)
+    for (const auto& row : L.rows) {
+        for (const auto& r : row.runs) {
             c.text(r.x, row.y, L.text_h, FontRole::grid, r.color, r.text, r.bold);
+        }
+    }
 }
 
-}  // namespace vimkorin
+} // namespace kr::ui

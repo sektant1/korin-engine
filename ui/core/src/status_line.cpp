@@ -1,27 +1,36 @@
-#include "vimkorin/status_line.hpp"
+#include "korin/ui/status_line.h"
 
 #include <algorithm>
 
-namespace vimkorin {
+namespace kr::ui {
 
 std::string_view mode_name(Mode m) {
     switch (m) {
-        case Mode::normal:      return "NORMAL";
-        case Mode::insert:      return "INSERT";
-        case Mode::visual:      return "VISUAL";
-        case Mode::visual_line: return "V-LINE";
-        case Mode::command:     return "COMMAND";
+    case Mode::normal:
+        return "NORMAL";
+    case Mode::insert:
+        return "INSERT";
+    case Mode::visual:
+        return "VISUAL";
+    case Mode::visual_line:
+        return "V-LINE";
+    case Mode::command:
+        return "COMMAND";
     }
     return "NORMAL";
 }
 
 Token mode_color(Mode m) {
     switch (m) {
-        case Mode::normal:      return Token::muted;
-        case Mode::insert:      return Token::accent;
-        case Mode::visual:
-        case Mode::visual_line: return Token::link;
-        case Mode::command:     return Token::text;
+    case Mode::normal:
+        return Token::muted;
+    case Mode::insert:
+        return Token::accent;
+    case Mode::visual:
+    case Mode::visual_line:
+        return Token::link;
+    case Mode::command:
+        return Token::text;
     }
     return Token::muted;
 }
@@ -30,8 +39,8 @@ int status_line_height(const Theme& theme, const CellMetrics& m) {
     return m.px(theme.lines.border) + 2 * m.px(theme.spacing.s1) + m.small.line_h;
 }
 
-StatusLineLayout layout_status_line(const StatusLine& s, Rect area, const Theme& theme,
-                                    const CellMetrics& m) {
+StatusLineLayout
+layout_status_line(const StatusLine& s, Rect area, const Theme& theme, const CellMetrics& m) {
     StatusLineLayout L;
     L.area = area;
     const int border = m.px(theme.lines.border);
@@ -54,18 +63,23 @@ StatusLineLayout layout_status_line(const StatusLine& s, Rect area, const Theme&
     std::vector<std::string> fields = s.fields;
     auto fixed_width = [&] {
         int w = cell_w(mode_chars, false);
-        for (std::size_t i = 0; i < fields.size(); ++i)
+        for (std::size_t i = 0; i < fields.size(); ++i) {
             w += cell_w(codepoint_count(fields[i]), i + 1 == fields.size());
+        }
         return w;
     };
     const int min_name = cell_w(1 + dirty_chars, fields.empty());
-    while (!fields.empty() && fixed_width() + min_name > area.w) fields.pop_back();
+    while (!fields.empty() && fixed_width() + min_name > area.w) {
+        fields.pop_back();
+    }
 
     int x = area.x;
     auto add_cell = [&](int w, bool last) {
         StatusCell c;
         c.rect = {x, inner_y, w, inner_h};
-        if (!last) L.rules.push_back({x + w - border, inner_y, border, inner_h});
+        if (!last) {
+            L.rules.push_back({x + w - border, inner_y, border, inner_h});
+        }
         x += w;
         L.cells.push_back(c);
         return &L.cells.back();
@@ -87,7 +101,9 @@ StatusLineLayout layout_status_line(const StatusLine& s, Rect area, const Theme&
         nc->texts.push_back({tx, name, Token::text, false});
         tx += (codepoint_count(name) + 1) * adv;
     }
-    if (s.dirty) nc->texts.push_back({tx, dirty_mark, Token::accent, false});
+    if (s.dirty) {
+        nc->texts.push_back({tx, dirty_mark, Token::accent, false});
+    }
 
     // fields
     for (std::size_t i = 0; i < fields.size(); ++i) {
@@ -101,10 +117,14 @@ StatusLineLayout layout_status_line(const StatusLine& s, Rect area, const Theme&
 void draw_status_line(Canvas& c, const StatusLineLayout& L) {
     c.fill(L.area, Token::chrome);
     c.fill(L.top_border, Token::line);
-    for (const Rect& r : L.rules) c.fill(r, Token::line);
-    for (const auto& cell : L.cells)
-        for (const auto& t : cell.texts)
+    for (const Rect& r : L.rules) {
+        c.fill(r, Token::line);
+    }
+    for (const auto& cell : L.cells) {
+        for (const auto& t : cell.texts) {
             c.text(t.x, L.text_y, L.text_h, FontRole::small, t.color, t.text, t.bold);
+        }
+    }
 }
 
-}  // namespace vimkorin
+} // namespace kr::ui

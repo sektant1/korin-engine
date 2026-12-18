@@ -1,12 +1,14 @@
+#include "korin/ui/key_notation.h"
+#include "korin/ui/which_key.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/key_notation.hpp"
-#include "vimkorin/which_key.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
-CellMetrics metrics(int scale) { return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f); }
+CellMetrics metrics(int scale) {
+    return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f);
+}
 
 KeyAction act(std::string desc) {
     KeyAction a;
@@ -22,7 +24,7 @@ Keymap sample_map() {
     k.set(parse_keys(" e"), act("toggle explorer"));
     k.set(parse_keys(" ws"), act("split"));
     k.set(parse_keys(" wv"), act("vsplit"));
-    k.set(parse_keys(" x"), act(""));  // callback, no desc: hidden
+    k.set(parse_keys(" x"), act("")); // callback, no desc: hidden
     k.set(parse_keys("gg"), act("top"));
     return k;
 }
@@ -33,10 +35,12 @@ WhichKey open_sample(int n) {
     wk.title = "explorer";
     wk.prefix = parse_keys(" ");
     wk.prefix_text = "Space";
-    for (int i = 0; i < n; ++i) wk.items.push_back({std::string(1, char('a' + i % 26)), "item", false});
+    for (int i = 0; i < n; ++i) {
+        wk.items.push_back({std::string(1, char('a' + i % 26)), "item", false});
+    }
     return wk;
 }
-}  // namespace
+} // namespace
 
 TEST_CASE("which key: lists the next keys after a prefix, groups with +") {
     const auto items = which_key_items(sample_map(), parse_keys(" "));
@@ -101,8 +105,8 @@ TEST_CASE("which key: many keys fill columns, the box stays on screen") {
     const auto L = layout_which_key(open_sample(24), screen, screen, th, m);
     REQUIRE(L.cells.size() == 24);
     CHECK(L.box.w <= kWhichKeyMaxCols * m.cell_w() + 2 * m.px(th.spacing.s3) + 2);
-    CHECK(L.cells[1].key.x == L.cells[0].key.x);    // down first
-    CHECK(L.cells[23].key.x > L.cells[0].key.x);    // then the next column
+    CHECK(L.cells[1].key.x == L.cells[0].key.x); // down first
+    CHECK(L.cells[23].key.x > L.cells[0].key.x); // then the next column
     CHECK(L.box.x >= 0);
     CHECK(L.box.y >= 0);
 
@@ -126,7 +130,10 @@ TEST_CASE("which key: draws a chrome box with a line border") {
     CHECK(bg->color == Token::chrome);
     CHECK(bg->rect == L.box);
     int accent_texts = 0;
-    for (const auto& cmd : dl.cmds)
-        if (const auto* t = std::get_if<TextCmd>(&cmd)) accent_texts += t->color == Token::accent;
+    for (const auto& cmd : dl.cmds) {
+        if (const auto* t = std::get_if<TextCmd>(&cmd)) {
+            accent_texts += t->color == Token::accent;
+        }
+    }
     CHECK(accent_texts == 3);
 }

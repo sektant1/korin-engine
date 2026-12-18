@@ -1,32 +1,46 @@
+#include "korin/ui/key_notation.h"
+#include "korin/ui/workspace.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/key_notation.hpp"
-#include "vimkorin/workspace.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
 
 void type(Workspace& ws, std::string_view keys) {
-    for (const auto& k : parse_keys(keys, ws.input().options().leader)) ws.key(k, 0);
+    for (const auto& k : parse_keys(keys, ws.input().options().leader)) {
+        ws.key(k, 0);
+    }
 }
 
 const MenuEntry* menu_entry(const Workspace& ws, std::string_view menu, std::string_view command) {
-    for (const auto& m : ws.menu_bar().menus)
-        if (m.label == menu)
-            for (const auto& e : m.entries)
-                if (e.command == command) return &e;
+    for (const auto& m : ws.menu_bar().menus) {
+        if (m.label == menu) {
+            for (const auto& e : m.entries) {
+                if (e.command == command) {
+                    return &e;
+                }
+            }
+        }
+    }
     return nullptr;
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("actions: one registration binds command, menu, help and shortcut") {
     Workspace ws;
     int builds = 0;
-    REQUIRE(ws.register_action({.name = "BuildGame", .label = "Build game", .menu = "Build",
-                                .keys = "<F5>", .help = "build the game",
-                                .run = [&](const CommandArgs&) { ++builds; return CommandResult{}; }})
+    REQUIRE(ws.register_action({.name = "BuildGame",
+                                .label = "Build game",
+                                .menu = "Build",
+                                .keys = "<F5>",
+                                .help = "build the game",
+                                .run =
+                                    [&](const CommandArgs&) {
+                                        ++builds;
+                                        return CommandResult{};
+                                    }})
                 .ok);
     REQUIRE(ws.commands().find("BuildGame"));
     CHECK(ws.commands().find("BuildGame")->help == "build the game");
@@ -58,15 +72,22 @@ TEST_CASE("actions: settings move, rename, hide and swap shortcuts as one batch"
     Workspace ws;
     std::string ran;
     auto run = [&](std::string name) {
-        return [&ran, name](const CommandArgs&) { ran = name; return CommandResult{}; };
+        return [&ran, name](const CommandArgs&) {
+            ran = name;
+            return CommandResult{};
+        };
     };
-    REQUIRE(ws.register_action({.name = "BuildGame", .label = "Build", .menu = "Build",
-                                .keys = "<F5>", .run = run("build")}).ok);
-    REQUIRE(ws.register_action({.name = "RunGame", .label = "Run", .menu = "Build",
-                                .keys = "<F6>", .run = run("run")}).ok);
+    REQUIRE(
+        ws.register_action(
+              {.name = "BuildGame", .label = "Build", .menu = "Build", .keys = "<F5>", .run = run("build")})
+            .ok);
+    REQUIRE(ws.register_action(
+                  {.name = "RunGame", .label = "Run", .menu = "Build", .keys = "<F6>", .run = run("run")})
+                .ok);
 
     REQUIRE(ws.configure_actions({{"BuildGame", {.keys = "<F6>", .menu = "Projeto", .label = "Compilar"}},
-                                  {"RunGame", {.keys = "<F5>"}}}).ok);
+                                  {"RunGame", {.keys = "<F5>"}}})
+                .ok);
     type(ws, "<F5>");
     CHECK(ran == "run");
     type(ws, "<F6>");
@@ -77,7 +98,8 @@ TEST_CASE("actions: settings move, rename, hide and swap shortcuts as one batch"
 
     SUBCASE("invalid batches keep the active bindings") {
         CHECK_FALSE(ws.configure_actions({{"Missing", {}}}).ok);
-        CHECK_FALSE(ws.configure_actions({{"BuildGame", {.keys = "<F5>"}}, {"RunGame", {.keys = "<F5>"}}}).ok);
+        CHECK_FALSE(
+            ws.configure_actions({{"BuildGame", {.keys = "<F5>"}}, {"RunGame", {.keys = "<F5>"}}}).ok);
         ran.clear();
         type(ws, "<F5>");
         CHECK(ran == "run");

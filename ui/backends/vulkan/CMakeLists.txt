@@ -1,3 +1,4 @@
+# korin::ui_vulkan: Vulkan 1.3 renderer (dynamic rendering). Takes the host's device and queue.
 find_package(Vulkan REQUIRED COMPONENTS glslc)
 
 set(gen_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -13,6 +14,6 @@ foreach(stage vert frag)
     list(APPEND shader_incs "${out}")
 endforeach()
 
-vimkorin_module(vulkan SOURCES src/renderer.cpp ${shader_incs})
-target_include_directories(vimkorin_vulkan PRIVATE "${gen_dir}")
-target_link_libraries(vimkorin_vulkan PUBLIC vimkorin::core Vulkan::Vulkan)
+korin_ui_module(vulkan EXCEPTIONS SOURCES src/renderer.cpp ${shader_incs})
+target_include_directories(korin_ui_vulkan PRIVATE "${gen_dir}")
+target_link_libraries(korin_ui_vulkan PUBLIC korin::ui Vulkan::Vulkan)

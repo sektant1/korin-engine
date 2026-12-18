@@ -1,11 +1,13 @@
+#include "korin/ui/status_line.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/status_line.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
-CellMetrics metrics(int scale) { return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f); }
+CellMetrics metrics(int scale) {
+    return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f);
+}
 
 StatusLine sample() {
     StatusLine s;
@@ -14,7 +16,7 @@ StatusLine sample() {
     s.fields = {"lua", "6:5", "54%", "16.6 ms"};
     return s;
 }
-}  // namespace
+} // namespace
 
 TEST_CASE("height: 1 px border + 2 px padding twice + a 14 px x 1.5 line box") {
     const Theme th;
@@ -85,8 +87,9 @@ TEST_CASE("name is text, [+] is accent, fields are muted") {
     CHECK(name.texts[1].text == "[+]");
     CHECK(name.texts[1].color == Token::accent);
     CHECK(name.texts[1].x == name.texts[0].x + 19 * m.small.advance);
-    for (std::size_t i = 2; i < L.cells.size(); ++i)
+    for (std::size_t i = 2; i < L.cells.size(); ++i) {
         CHECK(L.cells[i].texts[0].color == Token::muted);
+    }
     CHECK(L.cells.back().texts[0].text == "16.6 ms");
 }
 
@@ -110,7 +113,7 @@ TEST_CASE("narrow widths drop fields from the right and shorten the name") {
     CHECK(L.cells[2].texts[0].text == "lua");
     const auto& name = L.cells[1].texts;
     REQUIRE(name.size() == 2);
-    CHECK(codepoint_count(name[0].text) == 10 - 4);  // leaves room for " [+]"
+    CHECK(codepoint_count(name[0].text) == 10 - 4); // leaves room for " [+]"
     CHECK(name[0].text.ends_with("…"));
     CHECK(name[1].text == "[+]");
     CHECK(L.cells.back().rect.right() == w);
@@ -128,10 +131,11 @@ TEST_CASE("drawing emits only theme tokens, chrome first") {
     CHECK(first.rect == area);
     CHECK(first.color == Token::chrome);
     int texts = 0;
-    for (const auto& cmd : dl.cmds)
+    for (const auto& cmd : dl.cmds) {
         if (const auto* t = std::get_if<TextCmd>(&cmd)) {
             ++texts;
             CHECK(t->role == FontRole::small);
         }
-    CHECK(texts == 7);  // mode, name, [+], 4 fields
+    }
+    CHECK(texts == 7); // mode, name, [+], 4 fields
 }

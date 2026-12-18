@@ -1,8 +1,8 @@
+#include "korin/ui/key_notation.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/key_notation.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 TEST_CASE("key_notation: printable, named and modified keys") {
     CHECK(key_notation({U'a'}) == "a");
@@ -40,8 +40,7 @@ TEST_CASE("parse_keys: round trip and vim spellings") {
     CHECK(parse_keys("<leader>b", U' ') == std::vector<KeyEvent>{{U' '}, {U'b'}});
     CHECK(parse_keys("<Leader>b") == std::vector<KeyEvent>{{U'\\'}, {U'b'}});
     CHECK(parse_keys("é") == std::vector<KeyEvent>{{U'é'}});
-    CHECK(parse_keys("<f1><F10><F12>") ==
-          std::vector<KeyEvent>{{key::f(1)}, {key::f(10)}, {key::f(12)}});
+    CHECK(parse_keys("<f1><F10><F12>") == std::vector<KeyEvent>{{key::f(1)}, {key::f(10)}, {key::f(12)}});
 }
 
 TEST_CASE("parse_keys: a '<' that is not a key name is literal") {

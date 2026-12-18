@@ -1,10 +1,10 @@
+#include "korin/ui/key_notation.h"
+#include "korin/ui/modal_input.h"
+#include "korin/ui/text_buffer.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/key_notation.hpp"
-#include "vimkorin/modal_input.hpp"
-#include "vimkorin/text_buffer.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
 struct Fixture {
@@ -13,7 +13,8 @@ struct Fixture {
     std::vector<std::string> ran;
 
     Fixture() {
-        reg.add("echo", [](const CommandArgs& a) { return CommandResult{true, std::string(a.args)}; },
+        reg.add("echo",
+                [](const CommandArgs& a) { return CommandResult{true, std::string(a.args)}; },
                 {.min_abbrev = 2});
         reg.add("BuildGame", [this](const CommandArgs& a) {
             ran.push_back("BuildGame" + std::string(a.bang ? "!" : ""));
@@ -21,32 +22,52 @@ struct Fixture {
         });
         reg.add("Fail", [](const CommandArgs&) { return CommandResult{false, "E1: broken"}; });
     }
+
     void type(std::string_view keys, std::int64_t now = 0) {
-        for (const auto& k : parse_keys(keys)) in.handle(k, now);
+        for (const auto& k : parse_keys(keys)) {
+            in.handle(k, now);
+        }
     }
 };
-}  // namespace
+} // namespace
 
 namespace {
 struct RecordingText : TextBuffer {
     TextState value;
     std::vector<KeyEvent> received;
+
     const TextState& state() const override { return value; }
+
     CommandResult key(const KeyEvent& ev) override {
         received.push_back(ev);
-        if (ev.key == U'i') value.mode = Mode::insert;
-        if (ev.key == U'v') value.mode = Mode::visual;
-        if (ev.key == U'd') value.pending = true;
-        if (ev.key == U'w') value.pending = false;
-        if (ev.key == key::escape) { value.mode = Mode::normal; value.pending = false; }
+        if (ev.key == U'i') {
+            value.mode = Mode::insert;
+        }
+        if (ev.key == U'v') {
+            value.mode = Mode::visual;
+        }
+        if (ev.key == U'd') {
+            value.pending = true;
+        }
+        if (ev.key == U'w') {
+            value.pending = false;
+        }
+        if (ev.key == key::escape) {
+            value.mode = Mode::normal;
+            value.pending = false;
+        }
         return {};
     }
+
     CommandResult resize(int, int) override { return {}; }
+
     CommandResult edit(std::string_view, bool) override { return {}; }
+
     CommandResult write(std::string_view, bool) override { return {}; }
+
     CommandResult command(std::string_view) override { return {}; }
 };
-}
+} // namespace
 
 TEST_CASE("text routing: counts operators and literal insert console keys survive") {
     Fixture f;
@@ -66,7 +87,10 @@ TEST_CASE("text routing: host mapping counts and insert escape mapping stay loca
     RecordingText text;
     f.in.set_text_buffer(&text);
     int count = 0;
-    f.in.map(Mode::normal, "<C-w>l", [&](int n) { count = n; return CommandResult{}; });
+    f.in.map(Mode::normal, "<C-w>l", [&](int n) {
+        count = n;
+        return CommandResult{};
+    });
     f.in.map(Mode::insert, "jk", "<Esc>");
     f.type("3<C-w>lijk");
     CHECK(count == 3);
@@ -119,7 +143,7 @@ TEST_CASE("errors stay on the command line; <Esc> cancels without running") {
     f.type(":BuildGame<Esc>");
     CHECK(f.in.mode() == Mode::normal);
     CHECK(f.ran.empty());
-    f.type(":<BS>");  // backspace on an empty line leaves Command mode, like vim
+    f.type(":<BS>"); // backspace on an empty line leaves Command mode, like vim
     CHECK(f.in.mode() == Mode::normal);
 }
 
@@ -133,7 +157,7 @@ TEST_CASE("'i' enters Insert, <Esc> leaves; Insert ignores other keys") {
     Fixture f;
     f.type(":echo hi<CR>i");
     CHECK(f.in.mode() == Mode::insert);
-    CHECK(f.in.message().message.empty());  // the command line shows -- INSERT --
+    CHECK(f.in.message().message.empty()); // the command line shows -- INSERT --
     f.type(":x");
     CHECK(f.in.mode() == Mode::insert);
     f.type("<Esc>");
@@ -157,7 +181,7 @@ TEST_CASE("console: ` and ~ toggle it, <CR> runs through the same registry") {
     CHECK(log[3].text == "E1: broken");
     CHECK(log[5].text == "E492: Not an editor command: nope");
     CHECK(f.in.mode() == Mode::normal);
-    CHECK(f.in.message().message.empty());  // console results stay in the console
+    CHECK(f.in.message().message.empty()); // console results stay in the console
     f.type("`");
     CHECK_FALSE(f.in.console_open());
     f.type("`");
@@ -175,7 +199,9 @@ TEST_CASE("console: empty lines run nothing and log nothing") {
 TEST_CASE("console log is capped") {
     CommandRegistry reg;
     ModalInput in(reg, {.console_max_lines = 3});
-    for (int i = 0; i < 5; ++i) in.print("line " + std::to_string(i));
+    for (int i = 0; i < 5; ++i) {
+        in.print("line " + std::to_string(i));
+    }
     REQUIRE(in.console_log().size() == 3);
     CHECK(in.console_log().front().text == "line 2");
     in.clear_console();
@@ -185,8 +211,8 @@ TEST_CASE("console log is capped") {
 TEST_CASE("key-string mappings replay keys without remapping") {
     Fixture f;
     f.in.map(Mode::normal, "<leader>b", ":BuildGame<CR>");
-    f.in.map(Mode::normal, ":", "i");  // must not affect the replay above
-    f.type("<Space>b");  // Space is the default leader
+    f.in.map(Mode::normal, ":", "i"); // must not affect the replay above
+    f.type("<Space>b");               // Space is the default leader
     CHECK(f.ran == std::vector<std::string>{"BuildGame"});
     CHECK(f.in.mode() == Mode::normal);
     f.type(":");
@@ -213,9 +239,14 @@ TEST_CASE("leader is read when the mapping is set") {
     ModalInput in(reg);
     in.options().leader = U' ';
     int hits = 0;
-    in.map(Mode::normal, "<leader>x", [&](int) { ++hits; return CommandResult{}; });
+    in.map(Mode::normal, "<leader>x", [&](int) {
+        ++hits;
+        return CommandResult{};
+    });
     in.options().leader = U',';
-    for (const auto& k : parse_keys(" x")) in.handle(k, 0);
+    for (const auto& k : parse_keys(" x")) {
+        in.handle(k, 0);
+    }
     CHECK(hits == 1);
 }
 
@@ -223,8 +254,14 @@ TEST_CASE("timeout runs an ambiguous mapping; next_deadline says when") {
     Fixture f;
     f.in.options().timeout_ms = 500;
     int short_hits = 0, long_hits = 0;
-    f.in.map(Mode::normal, "<C-w>", [&](int) { ++short_hits; return CommandResult{}; });
-    f.in.map(Mode::normal, "<C-w>h", [&](int) { ++long_hits; return CommandResult{}; });
+    f.in.map(Mode::normal, "<C-w>", [&](int) {
+        ++short_hits;
+        return CommandResult{};
+    });
+    f.in.map(Mode::normal, "<C-w>h", [&](int) {
+        ++long_hits;
+        return CommandResult{};
+    });
     f.type("<C-w>", 1000);
     CHECK(f.in.next_deadline() == 1500);
     f.in.tick(1499);

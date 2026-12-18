@@ -1,11 +1,11 @@
-#include "vimkorin/command_line.hpp"
+#include "korin/ui/command_line.h"
 
-#include "vimkorin/draw_list.hpp"
-#include "vimkorin/modal_input.hpp"
+#include "korin/ui/draw_list.h"
+#include "korin/ui/modal_input.h"
 
 #include <algorithm>
 
-namespace vimkorin {
+namespace kr::ui {
 
 namespace {
 
@@ -16,12 +16,14 @@ std::string slice(const std::string& s, int from, int n) {
     for (std::size_t i = 0; i < s.size() && k < from + n; ++k) {
         const std::size_t start = i;
         next_codepoint(s, i);
-        if (k >= from) out.append(s, start, i - start);
+        if (k >= from) {
+            out.append(s, start, i - start);
+        }
     }
     return out;
 }
 
-}  // namespace
+} // namespace
 
 CommandLineView command_line_view(const ModalInput& in) {
     CommandLineView v;
@@ -33,22 +35,26 @@ CommandLineView command_line_view(const ModalInput& in) {
     return v;
 }
 
-int command_line_height(const CellMetrics& m) { return m.cell_h(); }
+int command_line_height(const CellMetrics& m) {
+    return m.cell_h();
+}
 
-void append_prompt(std::vector<TextRun>& runs, int x, int cols, const std::string& text,
-                   int cursor, const CellMetrics& m) {
+void append_prompt(
+    std::vector<TextRun>& runs, int x, int cols, const std::string& text, int cursor, const CellMetrics& m) {
     const int adv = m.cell_w();
     runs.push_back({x, kPromptGlyph, Token::accent, false});
     // The prompt and a space take 2 cells; the cursor needs one cell of its own past the end.
     const int room = std::max(1, cols - 2);
     const int first = std::max(0, cursor - room + 1);
     const std::string shown = slice(text, first, room);
-    if (!shown.empty()) runs.push_back({x + 2 * adv, shown, Token::code_text, false});
+    if (!shown.empty()) {
+        runs.push_back({x + 2 * adv, shown, Token::code_text, false});
+    }
     runs.push_back({x + (2 + cursor - first) * adv, "_", Token::accent, false});
 }
 
-CommandLineLayout layout_command_line(const CommandLineView& v, Rect area, const Theme& theme,
-                                      const CellMetrics& m) {
+CommandLineLayout
+layout_command_line(const CommandLineView& v, Rect area, const Theme& theme, const CellMetrics& m) {
     CommandLineLayout L;
     L.area = area;
     L.text_y = area.y;
@@ -62,7 +68,7 @@ CommandLineLayout layout_command_line(const CommandLineView& v, Rect area, const
     if (!v.pending.empty()) {
         pending_cols = codepoint_count(v.pending);
         L.runs.push_back({area.right() - pad_x - pending_cols * adv, v.pending, Token::muted, false});
-        pending_cols += 1;  // a gap before it
+        pending_cols += 1; // a gap before it
     }
     const int cols = std::max(0, inner_cols - pending_cols);
 
@@ -82,15 +88,18 @@ CommandLineLayout layout_command_line(const CommandLineView& v, Rect area, const
             room -= 7;
         }
         const std::string text = ellipsize(v.message.message, room);
-        if (!text.empty()) L.runs.push_back({x, text, Token::code_text, false});
+        if (!text.empty()) {
+            L.runs.push_back({x, text, Token::code_text, false});
+        }
     }
     return L;
 }
 
 void draw_command_line(Canvas& c, const CommandLineLayout& L) {
     c.fill(L.area, Token::code_bg);
-    for (const auto& r : L.runs)
+    for (const auto& r : L.runs) {
         c.text(r.x, L.text_y, L.text_h, FontRole::grid, r.color, r.text, r.bold);
+    }
 }
 
-}  // namespace vimkorin
+} // namespace kr::ui

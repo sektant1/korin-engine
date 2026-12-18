@@ -1,6 +1,6 @@
 #version 450
-// vimkorin::DrawVertex: position in physical pixels, normalized UV, straight-alpha color
-// already in the target's space (vimkorin::tessellate).
+// kr::ui::DrawVertex: position in physical pixels, normalized UV, straight-alpha color
+// already in the target's space (kr::ui::tessellate).
 layout(location = 0) in vec2 in_pos;
 layout(location = 1) in vec2 in_uv;
 layout(location = 2) in vec4 in_color;

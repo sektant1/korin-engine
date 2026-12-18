@@ -1,8 +1,8 @@
+#include "korin/ui/focus.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/focus.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 TEST_CASE("only Ctrl+h/j/k/l map to focus directions") {
     CHECK(focus_direction({U'h', mod_ctrl}) == Direction::left);
@@ -22,7 +22,7 @@ struct ThreeWay {
     WindowId b = tree.hsplit(1);
     Layout layout = tree.layout({0, 0, 81, 41});
 };
-}  // namespace
+} // namespace
 
 TEST_CASE("moving between three windows by geometry") {
     ThreeWay t;
@@ -47,7 +47,7 @@ TEST_CASE("no window in that direction keeps focus where it is") {
 }
 
 TEST_CASE("the nearest window wins over a farther one in line") {
-    LayoutTree tree;            // [c | a | 1]
+    LayoutTree tree; // [c | a | 1]
     const WindowId a = tree.vsplit(1);
     const WindowId c = tree.vsplit(a);
     const Layout l = tree.layout({0, 0, 90, 20});
@@ -59,7 +59,7 @@ TEST_CASE("the nearest window wins over a farther one in line") {
 TEST_CASE("vertical moves stay in their column in a 2x2 grid") {
     // [top_left / left] beside [top_right / 1]
     LayoutTree tree;
-    const WindowId left = tree.vsplit(1);  // [left | 1]
+    const WindowId left = tree.vsplit(1); // [left | 1]
     const WindowId top_left = tree.hsplit(left);
     const WindowId top_right = tree.hsplit(1);
     Layout l = tree.layout({0, 0, 81, 41});
@@ -73,6 +73,6 @@ TEST_CASE("vertical moves stay in their column in a 2x2 grid") {
 TEST_CASE("zero-sized windows are skipped") {
     LayoutTree tree;
     const WindowId a = tree.vsplit(1);
-    const Layout l = tree.layout({0, 0, 2, 5});  // a gets 1 col, 1 gets 0
+    const Layout l = tree.layout({0, 0, 2, 5}); // a gets 1 col, 1 gets 0
     CHECK(focus_neighbor(l, a, Direction::right) == a);
 }

@@ -1,32 +1,35 @@
+#include "korin/ui/canvas.h"
+
 #include <doctest/doctest.h>
-
-#include "vimkorin/canvas.hpp"
-
 #include <vector>
 
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
 // JetBrains Mono: advance 600/1000 em, ascent 1020, descent 300 (approximate).
 CellMetrics metrics(int scale) {
     return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f);
 }
+
 std::vector<FillCmd> fills(const DrawList& dl) {
     std::vector<FillCmd> v;
-    for (const auto& c : dl.cmds)
-        if (auto f = std::get_if<FillCmd>(&c)) v.push_back(*f);
+    for (const auto& c : dl.cmds) {
+        if (auto f = std::get_if<FillCmd>(&c)) {
+            v.push_back(*f);
+        }
+    }
     return v;
 }
-}  // namespace
+} // namespace
 
 TEST_CASE("cell size derives from the grid font: advance x 1.2 x size, whole px") {
     const Theme th;
     auto m1 = metrics(1), m2 = metrics(2), m3 = metrics(3);
     CHECK(m1.grid.px_size == 16);
-    CHECK(m1.cell_w() == 10);   // 9.6 rounded
-    CHECK(m1.cell_h() == 19);   // 19.2 rounded
-    CHECK(m2.cell_h() == 38);   // 38.4
-    CHECK(m3.cell_h() == 58);   // 57.6
+    CHECK(m1.cell_w() == 10); // 9.6 rounded
+    CHECK(m1.cell_h() == 19); // 19.2 rounded
+    CHECK(m2.cell_h() == 38); // 38.4
+    CHECK(m3.cell_h() == 58); // 57.6
     CHECK(m1.small.px_size == th.fonts.small);
     CHECK(m3.small.px_size == 3 * th.fonts.small);
 }
@@ -98,7 +101,7 @@ TEST_CASE("images keep the host's texture id and skip empty rects and no texture
     const auto m = metrics(1);
     DrawList dl;
     Canvas c(th, m, dl);
-    c.image({10, 20, 300, 200}, 7, {0.0f, 1.0f, 1.0f, 0.0f});  // flipped v
+    c.image({10, 20, 300, 200}, 7, {0.0f, 1.0f, 1.0f, 0.0f}); // flipped v
     c.image({0, 0, 0, 10}, 7);
     c.image({0, 0, 10, 10}, kNoTexture);
     REQUIRE(dl.cmds.size() == 1);

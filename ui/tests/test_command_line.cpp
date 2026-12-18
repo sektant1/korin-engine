@@ -1,19 +1,24 @@
+#include "korin/ui/command_line.h"
+#include "korin/ui/console.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/command_line.hpp"
-#include "vimkorin/console.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
-CellMetrics metrics(int scale) { return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f); }
+CellMetrics metrics(int scale) {
+    return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f);
+}
 
 const TextRun* run_with(const std::vector<TextRun>& runs, std::string_view text) {
-    for (const auto& r : runs)
-        if (r.text == text) return &r;
+    for (const auto& r : runs) {
+        if (r.text == text) {
+            return &r;
+        }
+    }
     return nullptr;
 }
-}  // namespace
+} // namespace
 
 TEST_CASE("command line: one grid cell tall, s5 padding, prompt in accent") {
     const Theme th;
@@ -65,7 +70,9 @@ TEST_CASE("command line: long input scrolls to keep the cursor visible") {
     REQUIRE(cur);
     CHECK(cur->x + m.cell_w() <= area.right() - 14);
     bool shows_end = false;
-    for (const auto& r : L.runs) shows_end |= r.text.ends_with("END");
+    for (const auto& r : L.runs) {
+        shows_end |= r.text.ends_with("END");
+    }
     CHECK(shows_end);
 }
 
@@ -89,10 +96,10 @@ TEST_CASE("command line: messages, errors and INSERT") {
     REQUIRE(run_with(L.runs, "-- INSERT --"));
     CHECK(run_with(L.runs, "-- INSERT --")->bold);
     CHECK(run_with(L.runs, "-- INSERT --")->color == Token::text);
-    CHECK(run_with(L.runs, "-- INSERT --")->x == 14);  // no prompt before a mode message
+    CHECK(run_with(L.runs, "-- INSERT --")->x == 14); // no prompt before a mode message
     CHECK(run_with(L.runs, "λ") == nullptr);
 
-    v = {};  // Normal, nothing to say: empty line
+    v = {}; // Normal, nothing to say: empty line
     L = layout_command_line(v, area, Theme{}, m);
     CHECK(L.runs.empty());
 }
@@ -147,7 +154,9 @@ TEST_CASE("console: whole rows, s3/s5 padding, bottom border, prompt last") {
 TEST_CASE("console: only the newest lines that fit are shown") {
     const auto m = metrics(1);
     std::deque<ConsoleLine> log;
-    for (int i = 0; i < 100; ++i) log.push_back({ConsoleLine::Kind::output, std::to_string(i)});
+    for (int i = 0; i < 100; ++i) {
+        log.push_back({ConsoleLine::Kind::output, std::to_string(i)});
+    }
     const Rect window{0, 0, 800, 300};
     const auto L = layout_console(log, LineEditor{}, window, Theme{}, m);
     const int rows = static_cast<int>(300 * 0.4f) / m.cell_h();

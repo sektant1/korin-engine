@@ -24,6 +24,7 @@ enable_testing()
 # Layers depend downward only (docs/00-overview.md).
 add_subdirectory(core)
 add_subdirectory(engine)
+add_subdirectory(ui)         # editor UI library (tools side); runtime never links it
 add_subdirectory(editor)
 add_subdirectory(tools/cooker)
 add_subdirectory(sandbox)

@@ -1,49 +1,77 @@
+#include "korin/ui/showcase.h"
+
 #include <doctest/doctest.h>
-
-#include "vimkorin/showcase.hpp"
-
 #include <string>
 
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
-CellMetrics metrics(int scale) { return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f); }
+CellMetrics metrics(int scale) {
+    return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f);
+}
 
 std::string row_text(const ShowcaseRow& r) {
     std::string s;
-    for (const auto& run : r.runs) s += run.text + "|";
+    for (const auto& run : r.runs) {
+        s += run.text + "|";
+    }
     return s;
 }
 
 bool has_row(const ShowcaseLayout& L, const std::string& needle) {
-    for (const auto& r : L.rows)
-        if (row_text(r).find(needle) != std::string::npos) return true;
+    for (const auto& r : L.rows) {
+        if (row_text(r).find(needle) != std::string::npos) {
+            return true;
+        }
+    }
     return false;
 }
 
 // Tall enough to show the whole page at once.
-Rect tall(const CellMetrics& m) { return {0, 0, 1440 * m.scale, 400 * m.cell_h()}; }
-}  // namespace
+Rect tall(const CellMetrics& m) {
+    return {0, 0, 1440 * m.scale, 400 * m.cell_h()};
+}
+} // namespace
 
 TEST_CASE("catalog: the board's components in group order") {
     const auto cat = showcase_catalog();
     REQUIRE(cat.size() == 19);
-    const char* names[] = {"MenuBar", "TabStrip", "Panel", "ContextPanel", "StatusLine", "CommandLine",
-                           "TreeView", "PopupMenu", "Finder", "WhichKey", "Button", "TextInput", "Toggle", "Slider", "Settings",
-                           "Progress", "Diagnostic", "CodeBlock", "Table"};
+    const char* names[] = {"MenuBar",
+                           "TabStrip",
+                           "Panel",
+                           "ContextPanel",
+                           "StatusLine",
+                           "CommandLine",
+                           "TreeView",
+                           "PopupMenu",
+                           "Finder",
+                           "WhichKey",
+                           "Button",
+                           "TextInput",
+                           "Toggle",
+                           "Slider",
+                           "Settings",
+                           "Progress",
+                           "Diagnostic",
+                           "CodeBlock",
+                           "Table"};
     for (std::size_t i = 0; i < cat.size(); ++i) {
         CAPTURE(i);
         CHECK(cat[i].name == names[i]);
         CHECK(!cat[i].summary.empty());
         CHECK((cat[i].sample_rows == nullptr) == (cat[i].draw_sample == nullptr));
-        if (i > 0) CHECK(cat[i - 1].group <= cat[i].group);
+        if (i > 0) {
+            CHECK(cat[i - 1].group <= cat[i].group);
+        }
     }
     CHECK(showcase_group_name(ShowcaseGroup::feedback) == "Feedback");
 }
 
 TEST_CASE("header counts implemented components from the catalog") {
     int n = 0;
-    for (const auto& e : showcase_catalog()) n += e.implemented() ? 1 : 0;
+    for (const auto& e : showcase_catalog()) {
+        n += e.implemented() ? 1 : 0;
+    }
     CHECK(showcase_implemented_count() == n);
     CHECK(n == 7);
     const auto m = metrics(1);
@@ -59,17 +87,19 @@ TEST_CASE("placeholders say not implemented, implemented components get a sample
     const auto L = layout_showcase({}, tall(m), Theme{}, m);
     CHECK(L.samples.size() == 8);
     int placeholders = 0;
-    for (const auto& r : L.rows)
-        for (const auto& run : r.runs)
+    for (const auto& r : L.rows) {
+        for (const auto& run : r.runs) {
             if (run.text == "not implemented") {
                 ++placeholders;
                 CHECK(run.color == Token::muted);
             }
+        }
+    }
     CHECK(placeholders == 12);
-    CHECK(has_row(L, "## Layout") == false);  // marker and name are separate runs
+    CHECK(has_row(L, "## Layout") == false); // marker and name are separate runs
     CHECK(has_row(L, "##|Layout"));
     CHECK(has_row(L, "##|Text"));
-    CHECK(L.separators.size() == 4);  // between the 5 groups
+    CHECK(L.separators.size() == 4); // between the 5 groups
 }
 
 TEST_CASE("everything stays inside the area, at every scale and scroll") {
@@ -95,7 +125,9 @@ TEST_CASE("everything stays inside the area, at every scale and scroll") {
                 CHECK(smp.rect.bottom() <= area.bottom());
                 CHECK(smp.rect.right() <= area.right());
             }
-            for (const auto& sep : L.separators) CHECK(sep.bottom() <= area.bottom());
+            for (const auto& sep : L.separators) {
+                CHECK(sep.bottom() <= area.bottom());
+            }
         }
     }
 }
@@ -129,7 +161,7 @@ TEST_CASE("scroll is clamped at both ends, keys move by rows and half pages") {
     CHECK(showcase_key(st, {U'j'}, L));
     CHECK(st.scroll_rows == max_scroll);
     CHECK(showcase_key(st, {U'g'}, L));
-    CHECK(st.scroll_rows == max_scroll);  // first g waits
+    CHECK(st.scroll_rows == max_scroll); // first g waits
     CHECK(showcase_key(st, {U'g'}, L));
     CHECK(st.scroll_rows == 0);
     CHECK_FALSE(showcase_key(st, {U'x'}, L));
@@ -150,7 +182,9 @@ TEST_CASE("a sample is drawn only while all its rows are visible") {
     const int first_row = (full.samples[0].rect.y - 0) / m.cell_h();
     // Scroll so the first sample starts one row above the top: cut off, so not drawn.
     const auto L = layout_showcase({first_row + 1, false}, area, th, m);
-    for (const auto& s : L.samples) CHECK(s.entry != full.samples[0].entry);
+    for (const auto& s : L.samples) {
+        CHECK(s.entry != full.samples[0].entry);
+    }
 }
 
 TEST_CASE("draw: editor background, then the real widgets") {
@@ -166,11 +200,12 @@ TEST_CASE("draw: editor background, then the real widgets") {
     CHECK(bg->rect == L.area);
     CHECK(bg->color == Token::editor);
     bool status = false, prompt = false;
-    for (const auto& cmd : dl.cmds)
+    for (const auto& cmd : dl.cmds) {
         if (const auto* t = std::get_if<TextCmd>(&cmd)) {
             status = status || t->utf8 == "NORMAL";
             prompt = prompt || t->utf8 == kPromptGlyph;
         }
+    }
     CHECK(status);
     CHECK(prompt);
 }

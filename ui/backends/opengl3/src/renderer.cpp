@@ -1,13 +1,13 @@
-#include "vimkorin/opengl3/renderer.hpp"
+#include "korin/ui/opengl3/renderer.h"
 
-#include "gl.hpp"
-
-#include "vimkorin/error.hpp"
+#include "korin/ui/error.h"
 
 #include <cstring>
 #include <string>
 
-namespace vimkorin::opengl3 {
+#include "gl.h"
+
+namespace kr::ui::opengl3 {
 
 using namespace gl;
 
@@ -15,7 +15,7 @@ struct Renderer::Gl : gl::Api {};
 
 namespace {
 
-// The shader every vimkorin::DrawData renderer uses: color * texture. Pixel
+// The shader every kr::ui::DrawData renderer uses: color * texture. Pixel
 // coordinates (top-left origin, y down) go to clip space, y flipped for GL.
 const char* kVertex = R"(
 layout(location = 0) in vec2 in_pos;
@@ -48,8 +48,8 @@ void main() {
 )";
 
 // 0 and the log in `error` if it does not compile.
-GLuint compile(const gl::Api& g, GLenum stage, const std::string& header, const char* body,
-               std::string& error) {
+GLuint
+compile(const gl::Api& g, GLenum stage, const std::string& header, const char* body, std::string& error) {
     const GLuint s = g.CreateShader(stage);
     const GLchar* parts[2] = {header.c_str(), body};
     g.ShaderSource(s, 2, parts, nullptr);
@@ -62,7 +62,7 @@ GLuint compile(const gl::Api& g, GLenum stage, const std::string& header, const 
         std::string log(std::size_t(n > 0 ? n : 1), '\0');
         g.GetShaderInfoLog(s, n, nullptr, log.data());
         g.DeleteShader(s);
-        error = "vimkorin::opengl3: shader compile failed: " + log;
+        error = "kr::ui::opengl3: shader compile failed: " + log;
         return 0;
     }
     return s;
@@ -110,8 +110,8 @@ struct SavedState {
         g.BindBuffer(ARRAY_BUFFER, GLuint(array_buffer));
         g.BindBuffer(PIXEL_UNPACK_BUFFER, GLuint(unpack_buffer));
         g.BlendEquationSeparate(GLenum(blend_eq_rgb), GLenum(blend_eq_alpha));
-        g.BlendFuncSeparate(GLenum(blend_src_rgb), GLenum(blend_dst_rgb), GLenum(blend_src_alpha),
-                            GLenum(blend_dst_alpha));
+        g.BlendFuncSeparate(
+            GLenum(blend_src_rgb), GLenum(blend_dst_rgb), GLenum(blend_src_alpha), GLenum(blend_dst_alpha));
         set(BLEND, blend);
         set(CULL_FACE, cull);
         set(DEPTH_TEST, depth);
@@ -140,24 +140,31 @@ void upload(const gl::Api& g, const FontAtlas& atlas, Rect r) {
     g.PixelStorei(UNPACK_ALIGNMENT, align);
 }
 
-}  // namespace
+} // namespace
 
 Renderer::Renderer(const InitInfo& info, FontAtlas& atlas)
     : gl_(std::make_unique<Gl>()), atlas_(atlas), color_space_(info.color_space) {
-    if (!info.get_proc_address) fatal("vimkorin::opengl3: InitInfo::get_proc_address is null");
-    if (const char* missing = gl_->load(info.get_proc_address))
-        fatal(std::string("vimkorin::opengl3: cannot load ") + missing);
+    if (!info.get_proc_address) {
+        fatal("kr::ui::opengl3: InitInfo::get_proc_address is null");
+    }
+    if (const char* missing = gl_->load(info.get_proc_address)) {
+        fatal(std::string("kr::ui::opengl3: cannot load ") + missing);
+    }
     const Gl& g = *gl_;
     const SavedState saved(g);
 
     std::string header = info.glsl_version ? info.glsl_version : "#version 330 core";
     header += '\n';
-    if (header.find(" es") != std::string::npos) header += "precision highp float;\n";
+    if (header.find(" es") != std::string::npos) {
+        header += "precision highp float;\n";
+    }
     std::string error;
     const GLuint vs = compile(g, VERTEX_SHADER, header, kVertex, error);
     const GLuint fs = vs ? compile(g, FRAGMENT_SHADER, header, kFragment, error) : 0;
     if (!fs) {
-        if (vs) g.DeleteShader(vs);
+        if (vs) {
+            g.DeleteShader(vs);
+        }
         saved.restore(g);
         fatal(error);
     }
@@ -178,7 +185,7 @@ Renderer::Renderer(const InitInfo& info, FontAtlas& atlas)
         g.GetProgramInfoLog(program_, n, nullptr, log.data());
         g.DeleteProgram(program_);
         saved.restore(g);
-        fatal("vimkorin::opengl3: program link failed: " + log);
+        fatal("kr::ui::opengl3: program link failed: " + log);
     }
     u_viewport_ = g.GetUniformLocation(program_, "u_viewport");
     u_opaque_ = g.GetUniformLocation(program_, "u_opaque");
@@ -192,14 +199,11 @@ Renderer::Renderer(const InitInfo& info, FontAtlas& atlas)
     g.BindBuffer(ELEMENT_ARRAY_BUFFER, ibo_);
     const auto stride = GLsizei(sizeof(DrawVertex));
     g.EnableVertexAttribArray(0);
-    g.VertexAttribPointer(0, 2, FLOAT, 0, stride,
-                          reinterpret_cast<const void*>(offsetof(DrawVertex, pos)));
+    g.VertexAttribPointer(0, 2, FLOAT, 0, stride, reinterpret_cast<const void*>(offsetof(DrawVertex, pos)));
     g.EnableVertexAttribArray(1);
-    g.VertexAttribPointer(1, 2, FLOAT, 0, stride,
-                          reinterpret_cast<const void*>(offsetof(DrawVertex, uv)));
+    g.VertexAttribPointer(1, 2, FLOAT, 0, stride, reinterpret_cast<const void*>(offsetof(DrawVertex, uv)));
     g.EnableVertexAttribArray(2);
-    g.VertexAttribPointer(2, 4, FLOAT, 0, stride,
-                          reinterpret_cast<const void*>(offsetof(DrawVertex, color)));
+    g.VertexAttribPointer(2, 4, FLOAT, 0, stride, reinterpret_cast<const void*>(offsetof(DrawVertex, color)));
 
     g.GenTextures(1, &atlas_tex_);
     g.BindTexture(TEXTURE_2D, atlas_tex_);
@@ -213,8 +217,8 @@ Renderer::Renderer(const InitInfo& info, FontAtlas& atlas)
     g.TexParameteri(TEXTURE_2D, TEXTURE_SWIZZLE_B, GLint(ONE));
     g.TexParameteri(TEXTURE_2D, TEXTURE_SWIZZLE_A, GLint(RED));
     g.BindBuffer(PIXEL_UNPACK_BUFFER, 0);
-    g.TexImage2D(TEXTURE_2D, 0, GLint(R8), FontAtlas::kSize, FontAtlas::kSize, 0, RED,
-                 UNSIGNED_BYTE, nullptr);
+    g.TexImage2D(
+        TEXTURE_2D, 0, GLint(R8), FontAtlas::kSize, FontAtlas::kSize, 0, RED, UNSIGNED_BYTE, nullptr);
     upload(g, atlas_, {0, 0, FontAtlas::kSize, FontAtlas::kSize});
     atlas_.clear_dirty();
     saved.restore(g);
@@ -230,7 +234,9 @@ Renderer::~Renderer() {
 }
 
 void Renderer::update_atlas() {
-    if (!atlas_.dirty()) return;
+    if (!atlas_.dirty()) {
+        return;
+    }
     const Gl& g = *gl_;
     GLint active = 0, bound = 0, unpack = 0;
     g.GetIntegerv(ACTIVE_TEXTURE, &active);
@@ -246,8 +252,8 @@ void Renderer::update_atlas() {
     g.ActiveTexture(GLenum(active));
 }
 
-void Renderer::render(const Theme& theme, const CellMetrics& metrics, const DrawList& list,
-                      int width, int height) {
+void Renderer::render(
+    const Theme& theme, const CellMetrics& metrics, const DrawList& list, int width, int height) {
     data_.clear();
     TessellateOptions options;
     options.color_space = color_space_;
@@ -257,7 +263,9 @@ void Renderer::render(const Theme& theme, const CellMetrics& metrics, const Draw
 }
 
 void Renderer::render(const DrawData& data, int width, int height) {
-    if (data.batches.empty() || width <= 0 || height <= 0) return;
+    if (data.batches.empty() || width <= 0 || height <= 0) {
+        return;
+    }
     const Gl& g = *gl_;
     const SavedState saved(g);
 
@@ -267,7 +275,7 @@ void Renderer::render(const DrawData& data, int width, int height) {
     g.Disable(CULL_FACE);
     g.Disable(DEPTH_TEST);
     g.Disable(STENCIL_TEST);
-    g.Disable(SCISSOR_TEST);  // text is clipped on the CPU
+    g.Disable(SCISSOR_TEST); // text is clipped on the CPU
     g.Viewport(0, 0, width, height);
     g.UseProgram(program_);
     g.Uniform2f(u_viewport_, float(width), float(height));
@@ -275,10 +283,14 @@ void Renderer::render(const DrawData& data, int width, int height) {
     g.BindSampler(0, 0);
     g.BindVertexArray(vao_);
     g.BindBuffer(ARRAY_BUFFER, vbo_);
-    g.BufferData(ARRAY_BUFFER, GLsizeiptr(data.vertices.size() * sizeof(DrawVertex)),
-                 data.vertices.data(), STREAM_DRAW);
-    g.BufferData(ELEMENT_ARRAY_BUFFER, GLsizeiptr(data.indices.size() * sizeof(DrawIndex)),
-                 data.indices.data(), STREAM_DRAW);
+    g.BufferData(ARRAY_BUFFER,
+                 GLsizeiptr(data.vertices.size() * sizeof(DrawVertex)),
+                 data.vertices.data(),
+                 STREAM_DRAW);
+    g.BufferData(ELEMENT_ARRAY_BUFFER,
+                 GLsizeiptr(data.indices.size() * sizeof(DrawIndex)),
+                 data.indices.data(),
+                 STREAM_DRAW);
 
     GLuint bound = 0;
     int opaque = -1;
@@ -292,10 +304,12 @@ void Renderer::render(const DrawData& data, int width, int height) {
             opaque = int(b.opaque);
             g.Uniform1i(u_opaque_, opaque);
         }
-        g.DrawElements(TRIANGLES, GLsizei(b.index_count), UNSIGNED_INT,
+        g.DrawElements(TRIANGLES,
+                       GLsizei(b.index_count),
+                       UNSIGNED_INT,
                        reinterpret_cast<const void*>(std::size_t(b.index_offset) * sizeof(DrawIndex)));
     }
     saved.restore(g);
 }
 
-}  // namespace vimkorin::opengl3
+} // namespace kr::ui::opengl3

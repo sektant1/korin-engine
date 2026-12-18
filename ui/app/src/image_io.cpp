@@ -1,4 +1,4 @@
-#include "vimkorin/app/image_io.hpp"
+#include "korin/ui/app/image_io.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STBI_WRITE_NO_STDIO_FAILURE_REASON
@@ -12,11 +12,10 @@
 #pragma GCC diagnostic pop
 #endif
 
-namespace vimkorin::app {
+namespace kr::ui::app {
 
-bool write_png(const std::string& path, int width, int height,
-               const std::vector<std::uint8_t>& rgba) {
+bool write_png(const std::string& path, int width, int height, const std::vector<std::uint8_t>& rgba) {
     return stbi_write_png(path.c_str(), width, height, 4, rgba.data(), width * 4) != 0;
 }
 
-}  // namespace vimkorin::app
+} // namespace kr::ui::app

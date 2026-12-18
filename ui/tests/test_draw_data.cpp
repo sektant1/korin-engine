@@ -1,9 +1,9 @@
+#include "korin/ui/canvas.h"
+#include "korin/ui/draw_data.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/canvas.hpp"
-#include "vimkorin/draw_data.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
 
@@ -18,15 +18,19 @@ struct Fixture {
         data.clear();
         tessellate(list, theme, metrics, atlas, options, data);
     }
+
     const DrawVertex& vertex(std::size_t batch, std::size_t i) const {
         return data.vertices[data.indices[data.batches[batch].index_offset + i]];
     }
 };
 
 constexpr float kTexel = 1.0f / float(FontAtlas::kSize);
-float F(int v) { return static_cast<float>(v); }
 
-}  // namespace
+float F(int v) {
+    return static_cast<float>(v);
+}
+
+} // namespace
 
 TEST_CASE("draw data: the atlas keeps an opaque white texel at (0, 0)") {
     FontAtlas atlas;
@@ -47,8 +51,10 @@ TEST_CASE("draw data: a fill is one quad on the white texel in its token color")
     CHECK(f.data.vertices.size() == 4);
     float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f;
     for (const auto& v : f.data.vertices) {
-        minx = std::min(minx, v.pos[0]); maxx = std::max(maxx, v.pos[0]);
-        miny = std::min(miny, v.pos[1]); maxy = std::max(maxy, v.pos[1]);
+        minx = std::min(minx, v.pos[0]);
+        maxx = std::max(maxx, v.pos[0]);
+        miny = std::min(miny, v.pos[1]);
+        maxy = std::max(maxy, v.pos[1]);
         CHECK(v.uv[0] == doctest::Approx(0.5f * kTexel));
         CHECK(v.uv[1] == doctest::Approx(0.5f * kTexel));
         const Rgb8 a = f.theme[Token::accent];
@@ -57,7 +63,10 @@ TEST_CASE("draw data: a fill is one quad on the white texel in its token color")
         CHECK(v.color[2] == doctest::Approx(a.b / 255.0f));
         CHECK(v.color[3] == 1.0f);
     }
-    CHECK(minx == 10.0f); CHECK(miny == 20.0f); CHECK(maxx == 40.0f); CHECK(maxy == 60.0f);
+    CHECK(minx == 10.0f);
+    CHECK(miny == 20.0f);
+    CHECK(maxx == 40.0f);
+    CHECK(maxy == 60.0f);
 }
 
 TEST_CASE("draw data: linear color space converts tokens, sRGB passes them through") {
@@ -75,7 +84,7 @@ TEST_CASE("draw data: glyphs map texel for texel and skip blanks") {
     canvas.text(0, 0, f.metrics.cell_h(), FontRole::grid, Token::text, "A B");
     f.run();
     REQUIRE(f.data.batches.size() == 1);
-    CHECK(f.data.batches[0].index_count == 12);  // the space has no glyph
+    CHECK(f.data.batches[0].index_count == 12); // the space has no glyph
     const AtlasGlyph* g = f.atlas.glyph(f.metrics.grid.px_size, false, U'A');
     REQUIRE(g);
     const DrawVertex& tl = f.data.vertices[0];
@@ -84,7 +93,7 @@ TEST_CASE("draw data: glyphs map texel for texel and skip blanks") {
     CHECK(br.pos[1] - tl.pos[1] == F(g->h));
     CHECK(tl.uv[0] == doctest::Approx(F(g->u) * kTexel));
     CHECK(br.uv[0] == doctest::Approx(F(g->u + g->w) * kTexel));
-    CHECK(tl.pos[0] == F(static_cast<int>(tl.pos[0])));  // whole pixels
+    CHECK(tl.pos[0] == F(static_cast<int>(tl.pos[0]))); // whole pixels
     // Second glyph one advance to the right of the first, plus its own bearing.
     const AtlasGlyph* b = f.atlas.glyph(f.metrics.grid.px_size, false, U'B');
     CHECK(f.data.vertices[4].pos[0] - tl.pos[0] ==
@@ -115,7 +124,7 @@ TEST_CASE("draw data: text clips on the CPU and shifts its UVs") {
     CHECK(br.uv[0] == doctest::Approx(F(g->u + 5) * kTexel));
 
     f.list.cmds.clear();
-    t.clip = Rect{-100, -100, 5, 5};  // fully outside
+    t.clip = Rect{-100, -100, 5, 5}; // fully outside
     f.list.cmds.push_back(t);
     f.run();
     CHECK(f.data.vertices.empty());
@@ -136,10 +145,10 @@ TEST_CASE("draw data: images batch on their own texture, opaque, filtered by acc
     CHECK(f.data.batches[1].texture == 7);
     CHECK(f.data.batches[1].opaque);
     CHECK(f.data.batches[2].texture == kFontAtlasTexture);
-    CHECK(f.data.batches[2].index_count == 12);  // consecutive fills merge
+    CHECK(f.data.batches[2].index_count == 12); // consecutive fills merge
     const DrawVertex& tl = f.vertex(1, 0);
     CHECK(tl.uv[0] == 0.0f);
-    CHECK(tl.uv[1] == 1.0f);  // v flipped as the UvRect asked
+    CHECK(tl.uv[1] == 1.0f); // v flipped as the UvRect asked
     CHECK(tl.color[3] == 1.0f);
     std::uint32_t total = 0;
     for (const auto& b : f.data.batches) {
@@ -161,6 +170,8 @@ TEST_CASE("draw data: tessellate appends; atlas_rgba expands coverage to white R
     std::vector<std::uint8_t> rgba;
     atlas_rgba(f.atlas, {0, 0, 2, 1}, rgba);
     REQUIRE(rgba.size() == 8);
-    CHECK(rgba[0] == 255); CHECK(rgba[3] == 255);  // white texel
-    CHECK(rgba[4] == 255); CHECK(rgba[7] == 0);    // empty border
+    CHECK(rgba[0] == 255);
+    CHECK(rgba[3] == 255); // white texel
+    CHECK(rgba[4] == 255);
+    CHECK(rgba[7] == 0); // empty border
 }

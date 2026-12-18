@@ -39,21 +39,24 @@
       "name": "clang",
       "hidden": true,
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++"
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_COMPILER": "clang"
       }
     },
     {
       "name": "gcc",
       "hidden": true,
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "g++"
+        "CMAKE_CXX_COMPILER": "g++",
+        "CMAKE_C_COMPILER": "gcc"
       }
     },
     {
       "name": "msvc",
       "hidden": true,
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "cl"
+        "CMAKE_CXX_COMPILER": "cl",
+        "CMAKE_C_COMPILER": "cl"
       },
       "architecture": {
         "value": "x64",
@@ -281,6 +284,11 @@
       "configurePreset": "linux-clang-debug",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -288,6 +296,11 @@
       "configurePreset": "linux-clang-dev",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -295,6 +308,11 @@
       "configurePreset": "linux-clang-profile",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -302,6 +320,11 @@
       "configurePreset": "linux-clang-shipping",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -309,6 +332,11 @@
       "configurePreset": "linux-gcc-debug",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -316,6 +344,11 @@
       "configurePreset": "linux-gcc-dev",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -323,6 +356,11 @@
       "configurePreset": "linux-gcc-profile",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -330,6 +368,11 @@
       "configurePreset": "linux-gcc-shipping",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -337,6 +380,11 @@
       "configurePreset": "windows-msvc-debug",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -344,6 +392,11 @@
       "configurePreset": "windows-msvc-dev",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -351,6 +404,11 @@
       "configurePreset": "windows-msvc-profile",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -358,6 +416,11 @@
       "configurePreset": "windows-msvc-shipping",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -369,6 +432,11 @@
       "environment": {
         "ASAN_OPTIONS": "detect_leaks=1:strict_string_checks=1",
         "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       }
     },
     {
@@ -379,6 +447,23 @@
       },
       "environment": {
         "TSAN_OPTIONS": "halt_on_error=1"
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
+      }
+    },
+    {
+      "name": "linux-clang-debug-gpu",
+      "configurePreset": "linux-clang-debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "include": {
+          "label": "gpu"
+        }
       }
     }
   ]

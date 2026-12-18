@@ -1,12 +1,12 @@
-#include "vimkorin/error.hpp"
-
-#include "exceptions.hpp"
+#include "korin/ui/error.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
 
-namespace vimkorin {
+#include "exceptions.h"
+
+namespace kr::ui {
 
 namespace {
 FatalHandler g_handler = nullptr;
@@ -19,12 +19,16 @@ FatalHandler set_fatal_handler(FatalHandler handler) {
 }
 
 void fatal(const std::string& message) {
-    if (g_handler) g_handler(message.c_str());
-#if VIMKORIN_EXCEPTIONS
-    else throw std::runtime_error(message);
+    if (g_handler) {
+        g_handler(message.c_str());
+    }
+#if KR_UI_EXCEPTIONS
+    else {
+        throw std::runtime_error(message);
+    }
 #endif
-    std::fprintf(stderr, "vimkorin: fatal: %s\n", message.c_str());
+    std::fprintf(stderr, "korin ui: fatal: %s\n", message.c_str());
     std::abort();
 }
 
-}  // namespace vimkorin
+} // namespace kr::ui

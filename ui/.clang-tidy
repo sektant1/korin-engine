@@ -1,0 +1,5 @@
+# ui/ came from the standalone vim-korin library and still uses snake_case identifiers.
+# Same checks as the engine, minus the naming check, until the names are converted
+# (ui/README.md, "Engine conventions").
+InheritParentConfig: true
+Checks: '-readability-identifier-naming'

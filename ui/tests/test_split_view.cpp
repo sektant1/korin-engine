@@ -1,15 +1,17 @@
+#include "korin/ui/split_view.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/split_view.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
-CellMetrics metrics(int scale) { return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f); }
-}  // namespace
+CellMetrics metrics(int scale) {
+    return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f);
+}
+} // namespace
 
 TEST_CASE("cells map to whole pixels; the last row/column absorbs the remainder") {
-    const auto m = metrics(1);  // 10 x 19
+    const auto m = metrics(1); // 10 x 19
     const Rect area{0, 0, 805, 400};
     const CellRect grid = grid_for(area, m);
     CHECK(grid == CellRect{0, 0, 80, 21});
@@ -36,7 +38,7 @@ TEST_CASE("frame: editor fills, centred 1 px separators, 1 px accent focus outli
             const auto& f = std::get<FillCmd>(cmd);
             if (f.color == Token::line) {
                 ++line_rules;
-                CHECK(f.rect.w == s);  // 1 logical px
+                CHECK(f.rect.w == s); // 1 logical px
                 // centred in the separator column
                 const int col_x = views[0].px.right();
                 CHECK(f.rect.x == col_x + (m.cell_w() - s) / 2);

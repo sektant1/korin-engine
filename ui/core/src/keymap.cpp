@@ -1,21 +1,24 @@
-#include "vimkorin/keymap.hpp"
+#include "korin/ui/keymap.h"
 
-#include "vimkorin/key_notation.hpp"
+#include "korin/ui/key_notation.h"
 
 #include <algorithm>
 
-namespace vimkorin {
+namespace kr::ui {
 
-bool KeyOrder::operator()(const std::vector<KeyEvent>& a,
-                          const std::vector<KeyEvent>& b) const {
+bool KeyOrder::operator()(const std::vector<KeyEvent>& a, const std::vector<KeyEvent>& b) const {
     return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(), KeyOrder{});
 }
 
 void Keymap::set(const std::vector<KeyEvent>& lhs, KeyAction action) {
-    if (!lhs.empty()) maps_.insert_or_assign(lhs, std::move(action));
+    if (!lhs.empty()) {
+        maps_.insert_or_assign(lhs, std::move(action));
+    }
 }
 
-bool Keymap::del(const std::vector<KeyEvent>& lhs) { return maps_.erase(lhs) > 0; }
+bool Keymap::del(const std::vector<KeyEvent>& lhs) {
+    return maps_.erase(lhs) > 0;
+}
 
 const KeyAction* Keymap::find(const std::vector<KeyEvent>& lhs) const {
     const auto it = maps_.find(lhs);
@@ -26,15 +29,16 @@ bool Keymap::has_longer(const std::vector<KeyEvent>& seq) const {
     // Sequences starting with `seq` sort right after it.
     for (auto it = maps_.upper_bound(seq); it != maps_.end(); ++it) {
         const auto& k = it->first;
-        if (k.size() <= seq.size() || !std::equal(seq.begin(), seq.end(), k.begin()))
+        if (k.size() <= seq.size() || !std::equal(seq.begin(), seq.end(), k.begin())) {
             return false;
+        }
         return true;
     }
     return false;
 }
 
-std::vector<KeyFeed> KeySequencer::feed(const Keymap& map, const KeyEvent& ev,
-                                        std::int64_t now_ms, bool counts) {
+std::vector<KeyFeed>
+KeySequencer::feed(const Keymap& map, const KeyEvent& ev, std::int64_t now_ms, bool counts) {
     last_ms_ = now_ms;
     const bool idle = keys_.empty();
     if (ev == KeyEvent{key::escape} && (!idle || count_ > 0)) {
@@ -50,16 +54,19 @@ std::vector<KeyFeed> KeySequencer::feed(const Keymap& map, const KeyEvent& ev,
     return resolve(map, false);
 }
 
-std::vector<KeyFeed> KeySequencer::timeout(const Keymap& map, std::int64_t now_ms,
-                                           int timeout_ms) {
-    if (keys_.empty() || now_ms - last_ms_ < timeout_ms) return {};
+std::vector<KeyFeed> KeySequencer::timeout(const Keymap& map, std::int64_t now_ms, int timeout_ms) {
+    if (keys_.empty() || now_ms - last_ms_ < timeout_ms) {
+        return {};
+    }
     return resolve(map, true);
 }
 
 std::vector<KeyFeed> KeySequencer::resolve(const Keymap& map, bool final) {
     std::vector<KeyFeed> out;
     while (!keys_.empty()) {
-        if (!final && map.has_longer(keys_)) break;  // wait for more keys
+        if (!final && map.has_longer(keys_)) {
+            break; // wait for more keys
+        }
         if (const KeyAction* a = map.find(keys_)) {
             out.push_back({KeyFeed::Kind::matched, *a, count_, {}});
             count_ = 0;
@@ -99,4 +106,4 @@ void KeySequencer::reset() {
     count_ = 0;
 }
 
-}  // namespace vimkorin
+} // namespace kr::ui

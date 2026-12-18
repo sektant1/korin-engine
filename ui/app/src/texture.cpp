@@ -1,16 +1,17 @@
-#include "vimkorin/app/texture.hpp"
+#include "korin/ui/app/texture.h"
 
 #include <cstring>
 #include <stdexcept>
 #include <string>
 
-namespace vimkorin::app {
+namespace kr::ui::app {
 
 namespace {
 
 void check(VkResult r, const char* what) {
-    if (r != VK_SUCCESS)
+    if (r != VK_SUCCESS) {
         throw std::runtime_error(std::string(what) + " failed: VkResult " + std::to_string(r));
+    }
 }
 
 void barrier(VkCommandBuffer cmd, VkImage image, VkImageLayout from, VkImageLayout to) {
@@ -29,14 +30,14 @@ void barrier(VkCommandBuffer cmd, VkImage image, VkImageLayout from, VkImageLayo
     vkCmdPipelineBarrier2(cmd, &dep);
 }
 
-}  // namespace
+} // namespace
 
-Texture::Texture(VkContext& vk, int width, int height, std::span<const std::uint8_t> rgba,
-                 bool nearest)
+Texture::Texture(VkContext& vk, int width, int height, std::span<const std::uint8_t> rgba, bool nearest)
     : device_(vk.device()), width_(width), height_(height) {
     const auto bytes = static_cast<VkDeviceSize>(width) * static_cast<VkDeviceSize>(height) * 4;
-    if (width <= 0 || height <= 0 || rgba.size() != bytes)
-        throw std::invalid_argument("vimkorin: Texture needs width * height * 4 bytes");
+    if (width <= 0 || height <= 0 || rgba.size() != bytes) {
+        throw std::invalid_argument("korin ui: Texture needs width * height * 4 bytes");
+    }
     const VkFormat format = vk.srgb_target() ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
 
     VkImageCreateInfo ii{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
@@ -64,8 +65,8 @@ Texture::Texture(VkContext& vk, int width, int height, std::span<const std::uint
     check(vkCreateBuffer(device_, &bi, nullptr, &staging), "vkCreateBuffer(staging)");
     vkGetBufferMemoryRequirements(device_, staging, &req);
     ai.allocationSize = req.size;
-    ai.memoryTypeIndex = vk.memory_type(req.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-                                                                VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    ai.memoryTypeIndex = vk.memory_type(
+        req.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
     check(vkAllocateMemory(device_, &ai, nullptr, &staging_memory), "vkAllocateMemory(staging)");
     vkBindBufferMemory(device_, staging, staging_memory, 0);
     void* mapped = nullptr;
@@ -102,4 +103,4 @@ Texture::~Texture() {
     vkFreeMemory(device_, memory_, nullptr);
 }
 
-}  // namespace vimkorin::app
+} // namespace kr::ui::app

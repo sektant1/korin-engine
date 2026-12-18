@@ -1,9 +1,9 @@
+#include "korin/ui/key_notation.h"
+#include "korin/ui/keymap.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/key_notation.hpp"
-#include "vimkorin/keymap.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
 KeyAction named(std::string desc) {
@@ -13,8 +13,8 @@ KeyAction named(std::string desc) {
 }
 
 // Feeds a key string; returns every result, flattened.
-std::vector<KeyFeed> feed(KeySequencer& s, const Keymap& m, std::string_view keys,
-                          std::int64_t now = 0, bool counts = true) {
+std::vector<KeyFeed>
+feed(KeySequencer& s, const Keymap& m, std::string_view keys, std::int64_t now = 0, bool counts = true) {
     std::vector<KeyFeed> out;
     for (const auto& k : parse_keys(keys)) {
         auto r = s.feed(m, k, now, counts);
@@ -22,7 +22,7 @@ std::vector<KeyFeed> feed(KeySequencer& s, const Keymap& m, std::string_view key
     }
     return out;
 }
-}  // namespace
+} // namespace
 
 TEST_CASE("keymap set / find / del") {
     Keymap m;
@@ -30,7 +30,7 @@ TEST_CASE("keymap set / find / del") {
     REQUIRE(m.find(parse_keys("<C-w>h")));
     CHECK(m.find(parse_keys("<C-w>h"))->desc == "left");
     CHECK_FALSE(m.find(parse_keys("<C-w>")));
-    m.set(parse_keys("<C-w>h"), named("left2"));  // replaces
+    m.set(parse_keys("<C-w>h"), named("left2")); // replaces
     CHECK(m.find(parse_keys("<C-w>h"))->desc == "left2");
     CHECK(m.del(parse_keys("<C-w>h")));
     CHECK_FALSE(m.del(parse_keys("<C-w>h")));
@@ -85,7 +85,7 @@ TEST_CASE("a broken sequence runs the longest mapped prefix, then the rest") {
     m.set(parse_keys("gg"), named("gg"));
     m.set(parse_keys("x"), named("x"));
     KeySequencer s;
-    CHECK(feed(s, m, "g").empty());  // ambiguous: waits
+    CHECK(feed(s, m, "g").empty()); // ambiguous: waits
     const auto r = feed(s, m, "x");
     REQUIRE(r.size() == 2);
     CHECK(r[0].action.desc == "g");
@@ -124,13 +124,13 @@ TEST_CASE("counts: leading digits, 0 only after another digit") {
     KeySequencer s;
     CHECK(feed(s, m, "12").empty());
     CHECK(s.pending() == "12");
-    CHECK(feed(s, m, "0").empty());  // part of the count
+    CHECK(feed(s, m, "0").empty()); // part of the count
     CHECK(feed(s, m, "<C-w>").empty());
     CHECK(s.pending() == "120<C-w>");
     auto r = feed(s, m, "l");
     REQUIRE(r.size() == 1);
     CHECK(r[0].count == 120);
-    r = feed(s, m, "0");  // no count typed: 0 is a key
+    r = feed(s, m, "0"); // no count typed: 0 is a key
     REQUIRE(r.size() == 1);
     CHECK(r[0].action.desc == "zero");
     CHECK(r[0].count == 0);

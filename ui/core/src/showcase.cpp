@@ -1,20 +1,20 @@
-#include "vimkorin/showcase.hpp"
+#include "korin/ui/showcase.h"
 
-#include "vimkorin/console.hpp"
-#include "vimkorin/draw_list.hpp"
-#include "vimkorin/menu_bar.hpp"
-#include "vimkorin/status_line.hpp"
-#include "vimkorin/tree_view.hpp"
-#include "vimkorin/which_key.hpp"
-#include "vimkorin/finder.hpp"
-#include "vimkorin/settings_view.hpp"
+#include "korin/ui/console.h"
+#include "korin/ui/draw_list.h"
+#include "korin/ui/finder.h"
+#include "korin/ui/menu_bar.h"
+#include "korin/ui/settings_view.h"
+#include "korin/ui/status_line.h"
+#include "korin/ui/tree_view.h"
+#include "korin/ui/which_key.h"
 
 #include <algorithm>
 #include <array>
 #include <deque>
 #include <string>
 
-namespace vimkorin {
+namespace kr::ui {
 
 namespace {
 
@@ -35,8 +35,7 @@ MenuBar menu_sample() {
     b.add("Build", {.label = "Clean build", .command = "BuildGame!", .keys = "<leader>B"});
     b.add_separator("Build");
     b.add("Build", {.label = "Show grid", .command = "ToggleGrid", .checked = [] { return true; }});
-    b.add("Build", {.label = "Start debugger", .command = "DebugStart", .keys = "<F5>",
-                    .enabled = false});
+    b.add("Build", {.label = "Start debugger", .command = "DebugStart", .keys = "<F5>", .enabled = false});
     b.menu("Run");
     b.menu("Help");
     b.current = 0;
@@ -54,8 +53,8 @@ MenuBarState menu_sample_state(const MenuBar& b) {
 int menu_rows(const Theme& th, const CellMetrics& m) {
     const MenuBar b = menu_sample();
     const Rect big{0, 0, 1 << 16, 1 << 16};
-    const auto L = layout_menu_bar(b, menu_sample_state(b), {0, 0, big.w, menu_bar_height(th, m)},
-                                   big, th, m);
+    const auto L =
+        layout_menu_bar(b, menu_sample_state(b), {0, 0, big.w, menu_bar_height(th, m)}, big, th, m);
     return rows_for(L.popup.bottom(), m);
 }
 
@@ -91,7 +90,9 @@ void draw_status(Canvas& c, Rect r) {
 
 // --- CommandLine: a message with pending keys, then INSERT ---------------------------
 
-int command_rows(const Theme&, const CellMetrics&) { return 2; }
+int command_rows(const Theme&, const CellMetrics&) {
+    return 2;
+}
 
 void draw_command(Canvas& c, Rect r) {
     const int h = command_line_height(c.metrics());
@@ -106,7 +107,7 @@ void draw_command(Canvas& c, Rect r) {
 
 // --- Console: a short log and the prompt ---------------------------------------------
 
-constexpr int kConsoleRows = 6;  // 5 log lines + the prompt
+constexpr int kConsoleRows = 6; // 5 log lines + the prompt
 
 // The console sizes itself from the window it covers; the sample's theme asks for the
 // whole rect, so it gets exactly kConsoleRows.
@@ -120,7 +121,9 @@ int console_px(const Theme& th, const CellMetrics& m) {
     return kConsoleRows * m.cell_h() + 2 * m.px(th.spacing.s3) + m.px(th.lines.border);
 }
 
-int console_rows(const Theme& th, const CellMetrics& m) { return rows_for(console_px(th, m), m); }
+int console_rows(const Theme& th, const CellMetrics& m) {
+    return rows_for(console_px(th, m), m);
+}
 
 void draw_console_sample(Canvas& c, Rect r) {
     using K = ConsoleLine::Kind;
@@ -142,12 +145,17 @@ void draw_console_sample(Canvas& c, Rect r) {
 TreeView tree_sample() {
     TreeView t;
     t.items = {
-        {"scenes/", 0, true, true},         {"level_01.scene", 1},
-        {"menu.scene", 1},                  {"scripts/", 0, true, true},
+        {"scenes/", 0, true, true},
+        {"level_01.scene", 1},
+        {"menu.scene", 1},
+        {"scripts/", 0, true, true},
         {"player.lua", 1, false, false, "", true},
-        {"camera.lua", 1},                  {"shaders/", 0, true, false, "6"},
-        {"grid_overlay.frag", 1},           {"textures/", 0, true, false, "14"},
-        {"props", 0, true, false, "24"},    {"project.lua", 0},
+        {"camera.lua", 1},
+        {"shaders/", 0, true, false, "6"},
+        {"grid_overlay.frag", 1},
+        {"textures/", 0, true, false, "14"},
+        {"props", 0, true, false, "24"},
+        {"project.lua", 0},
     };
     t.active = 1;
     t.cursor = 5;
@@ -155,8 +163,8 @@ TreeView tree_sample() {
     return t;
 }
 
-constexpr int kTreeSampleRows = 10;   // visible items of tree_sample()
-constexpr int kTreeSampleCols = 36;   // the preview's 360 px side panel
+constexpr int kTreeSampleRows = 10; // visible items of tree_sample()
+constexpr int kTreeSampleCols = 36; // the preview's 360 px side panel
 
 int tree_rows(const Theme& th, const CellMetrics& m) {
     return kTreeSampleRows + rows_for(2 * m.px(th.spacing.s3), m);
@@ -167,8 +175,8 @@ void draw_tree(Canvas& c, Rect r) {
     const int pad = m.px(c.theme().spacing.s3);
     const Rect panel{r.x, r.y, std::min(r.w, kTreeSampleCols * m.cell_w()), r.h};
     c.fill(panel, Token::chrome);
-    const Rect inner{panel.x + pad, panel.y + pad, std::max(0, panel.w - 2 * pad),
-                     kTreeSampleRows * m.cell_h()};
+    const Rect inner{
+        panel.x + pad, panel.y + pad, std::max(0, panel.w - 2 * pad), kTreeSampleRows * m.cell_h()};
     draw_tree_view(c, layout_tree_view(tree_sample(), inner, c.theme(), m));
 }
 
@@ -179,8 +187,12 @@ WhichKey which_key_sample() {
     wk.open = true;
     wk.title = "scene.lua";
     wk.prefix_text = "Space";
-    wk.items = {{"b", "build the game"}, {"B", "clean build"},  {"d", "start the debugger"},
-                {"e", "toggle explorer"}, {"f", "+find", true}, {"w", "+windows", true},
+    wk.items = {{"b", "build the game"},
+                {"B", "clean build"},
+                {"d", "start the debugger"},
+                {"e", "toggle explorer"},
+                {"f", "+find", true},
+                {"w", "+windows", true},
                 {"?", "which key"}};
     return wk;
 }
@@ -202,10 +214,18 @@ void draw_which_key_sample(Canvas& c, Rect r) {
     auto L = which_key_sample_layout(big, c.theme(), c.metrics());
     // Laid out against a tall panel, then moved to the top left of the sample rect.
     const int dx = r.x - L.box.x, dy = r.y - L.box.y;
-    for (Rect* b : {&L.box, &L.title_bar, &L.foot}) b->x += dx, b->y += dy;
-    for (auto& t : L.title) t.x += dx;
-    for (auto& t : L.foot_runs) t.x += dx;
-    for (auto& cell : L.cells) cell.y += dy, cell.key.x += dx, cell.label.x += dx;
+    for (Rect* b : {&L.box, &L.title_bar, &L.foot}) {
+        b->x += dx, b->y += dy;
+    }
+    for (auto& t : L.title) {
+        t.x += dx;
+    }
+    for (auto& t : L.foot_runs) {
+        t.x += dx;
+    }
+    for (auto& cell : L.cells) {
+        cell.y += dy, cell.key.x += dx, cell.label.x += dx;
+    }
     draw_which_key(c, L);
 }
 
@@ -214,56 +234,77 @@ void draw_which_key_sample(Canvas& c, Rect r) {
 using G = ShowcaseGroup;
 
 constexpr ShowcaseEntry kCatalog[] = {
-    {"MenuBar", G::layout,
+    {"MenuBar",
+     G::layout,
      "The top bar, drawn like a PopupMenu on its side: one row of items, key letters in accent, "
      "the current item on line.",
-     menu_rows, draw_menu},
-    {"TabStrip", G::layout,
+     menu_rows,
+     draw_menu},
+    {"TabStrip",
+     G::layout,
      "A row of buffer tabs drawn like the MenuBar: number keys in accent, the active tab on line."},
-    {"Panel", G::layout,
+    {"Panel",
+     G::layout,
      "A section of a side panel or a box inside content: a title bar on bar over a chrome body."},
-    {"ContextPanel", G::layout,
+    {"ContextPanel",
+     G::layout,
      "The right side panel: follows the selection, filters with /, links every group to its "
      "source and shows the console command for the field you edit."},
-    {"StatusLine", G::layout,
+    {"StatusLine",
+     G::layout,
      "The line under the content: mode, file, type, position and other short facts in small "
      "muted on chrome.",
-     status_rows, draw_status},
-    {"CommandLine", G::layout,
+     status_rows,
+     draw_status},
+    {"CommandLine",
+     G::layout,
      "The Quake-style prompt line under the status line, and the console log that grows from it.",
-     command_rows, draw_command},
-    {"TreeView", G::navigation,
-     "A file or scene tree laid out in three columns: marker, name, meta.", tree_rows,
+     command_rows,
+     draw_command},
+    {"TreeView",
+     G::navigation,
+     "A file or scene tree laid out in three columns: marker, name, meta.",
+     tree_rows,
      draw_tree},
-    {"PopupMenu", G::navigation,
+    {"PopupMenu",
+     G::navigation,
      "Completion lists, dropdowns and context menus: a chrome box with a stroke-1 line border "
      "and no shadow."},
-    {"Finder", G::navigation, "Search workspaces, files and actions.",
-     [](const Theme&,const CellMetrics&){return 7;},
-     [](Canvas& c,Rect r){
+    {"Finder",
+     G::navigation,
+     "Search workspaces, files and actions.",
+     [](const Theme&, const CellMetrics&) { return 7; },
+     [](Canvas& c, Rect r) {
          Finder f;
-         f.reset({{"scene","Scene","previous","World / Player"},{"editor","Editor","current","player.cpp [+]"}});
-         f.draw(c,r,{{"workspaces","Workspaces"},{"files","Files"},{"actions","Actions"}},0);
+         f.reset({{"scene", "Scene", "previous", "World / Player"},
+                  {"editor", "Editor", "current", "player.cpp [+]"}});
+         f.draw(c, r, {{"workspaces", "Workspaces"}, {"files", "Files"}, {"actions", "Actions"}}, 0);
      }},
-    {"WhichKey", G::navigation,
+    {"WhichKey",
+     G::navigation,
      "The keys you can press next, after a prefix such as the leader: keys in accent, groups "
      "in link with a +.",
-     which_key_rows, draw_which_key_sample},
-    {"Button", G::controls,
-     "A square button on raised with a stroke-1 line border and a text label."},
-    {"TextInput", G::controls,
+     which_key_rows,
+     draw_which_key_sample},
+    {"Button", G::controls, "A square button on raised with a stroke-1 line border and a text label."},
+    {"TextInput",
+     G::controls,
      "A one-line text field on code_bg with a stroke-1 line border and a bar cursor."},
     {"Toggle", G::controls, "Checkboxes and radios drawn as text: [x] / [ ] and (*) / ( )."},
-    {"Slider", G::controls,
+    {"Slider",
+     G::controls,
      "Value controls drawn as text: a bracket slider [======|-----] 0.55 and a stepper number "
      "field ◂ 60 ▸."},
-    {"Settings", G::controls,
+    {"Settings",
+     G::controls,
      "The settings panel (:Settings): one row per setting under its section, values as "
      "toggles, steppers and text; * marks a changed setting.",
-     [](const Theme&,const CellMetrics&){return 6;},
-     [](Canvas& c,Rect r){
+     [](const Theme&, const CellMetrics&) { return 6; },
+     [](Canvas& c, Rect r) {
          Settings s;
-         s.add({.path = "Shortcuts.leader", .label = "leader key", .help = "<leader> in mappings",
+         s.add({.path = "Shortcuts.leader",
+                .label = "leader key",
+                .help = "<leader> in mappings",
                 .value = std::string("<Space>")});
          s.add({.path = "Game.fov", .label = "field of view", .value = 90, .range = std::pair{60, 120}});
          s.add({.path = "Game.vsync", .label = "vertical sync", .value = true, .restart = true});
@@ -271,33 +312,35 @@ constexpr ShowcaseEntry kCatalog[] = {
          SettingsBuffer panel(s);
          panel.draw(c, r, true);
      }},
-    {"Progress", G::feedback,
+    {"Progress",
+     G::feedback,
      "A row of segments with a 4 px gap: done ones filled muted, the current one accent, the "
      "rest hollow with a stroke-1 muted border."},
-    {"Diagnostic", G::feedback,
+    {"Diagnostic",
+     G::feedback,
      "Compiler-style messages laid out in rows: kind, location and message, flag. Never color "
      "alone."},
-    {"CodeBlock", G::text,
+    {"CodeBlock",
+     G::text,
      "Code on code_bg with a language tab, a relative-number gutter, syntax colors and the text "
      "cursor."},
     {"Table", G::text, "A data table with a stroke-1 line border on every cell."},
 };
 
 // The console log sample, drawn under the CommandLine sample (same component).
-constexpr ShowcaseEntry kConsoleSample = {"CommandLine", G::layout, "", console_rows,
-                                          draw_console_sample};
+constexpr ShowcaseEntry kConsoleSample = {"CommandLine", G::layout, "", console_rows, draw_console_sample};
 
 // --- Page model: what sits on which page row -------------------------------------------
 
 struct PageText {
     int row;
-    std::vector<TextRun> runs;  // x relative to the area's left edge
+    std::vector<TextRun> runs; // x relative to the area's left edge
 };
 
 struct PageSample {
     int row, rows;
     const ShowcaseEntry* entry;
-    int x;  // relative
+    int x; // relative
 };
 
 struct Page {
@@ -314,13 +357,17 @@ Page build_page(int width, const Theme& th, const CellMetrics& m) {
     const int cols = std::max(0, (width - 2 * pad) / adv);
     const int content_x = pad + kShowcaseNameCols * adv;
     const int content_cols = std::max(0, cols - kShowcaseNameCols);
-    int row = 1;  // a blank row above the title
+    int row = 1; // a blank row above the title
 
     auto text = [&](int r, int x, std::string s, Token color, bool bold, int room) {
         s = ellipsize(s, room);
-        if (s.empty()) return;
+        if (s.empty()) {
+            return;
+        }
         auto it = std::find_if(p.texts.begin(), p.texts.end(), [&](const PageText& t) { return t.row == r; });
-        if (it == p.texts.end()) it = p.texts.insert(p.texts.end(), PageText{r, {}});
+        if (it == p.texts.end()) {
+            it = p.texts.insert(p.texts.end(), PageText{r, {}});
+        }
         it->runs.push_back({x, std::move(s), color, bold});
     };
     auto heading = [&](const char* marker, std::string_view title) {
@@ -332,18 +379,21 @@ Page build_page(int width, const Theme& th, const CellMetrics& m) {
 
     // Header: title on the left, the implemented count on the right if it fits.
     const int title_cols = heading("#", "components");
-    const std::string count = "frame_time UI · " + std::to_string(showcase_implemented_count()) +
-                              " of " + std::to_string(showcase_catalog().size()) + " implemented";
+    const std::string count = "frame_time UI · " + std::to_string(showcase_implemented_count()) + " of " +
+                              std::to_string(showcase_catalog().size()) + " implemented";
     const int count_cols = codepoint_count(count);
-    if (title_cols + 2 + count_cols <= cols)
+    if (title_cols + 2 + count_cols <= cols) {
         text(row, pad + (cols - count_cols) * adv, count, Token::muted, false, count_cols);
+    }
     row += 2;
 
     bool first = true;
     G group{};
     for (const auto& e : showcase_catalog()) {
         if (first || e.group != group) {
-            if (!first) p.separator_rows.push_back(row++);
+            if (!first) {
+                p.separator_rows.push_back(row++);
+            }
             heading("##", showcase_group_name(e.group));
             row += 2;
             group = e.group;
@@ -354,7 +404,7 @@ Page build_page(int width, const Theme& th, const CellMetrics& m) {
             const int n = e.sample_rows(th, m);
             p.samples.push_back({row, n, &e, content_x});
             row += n;
-            if (e.draw_sample == draw_command) {  // the console is CommandLine's log
+            if (e.draw_sample == draw_command) { // the console is CommandLine's log
                 const int k = kConsoleSample.sample_rows(th, m);
                 p.samples.push_back({row, k, &kConsoleSample, content_x});
                 row += k;
@@ -370,28 +420,35 @@ Page build_page(int width, const Theme& th, const CellMetrics& m) {
     return p;
 }
 
-}  // namespace
+} // namespace
 
 std::string_view showcase_group_name(ShowcaseGroup g) {
     switch (g) {
-        case G::layout: return "Layout";
-        case G::navigation: return "Navigation";
-        case G::controls: return "Controls";
-        case G::feedback: return "Feedback";
-        case G::text: return "Text";
+    case G::layout:
+        return "Layout";
+    case G::navigation:
+        return "Navigation";
+    case G::controls:
+        return "Controls";
+    case G::feedback:
+        return "Feedback";
+    case G::text:
+        return "Text";
     }
     return {};
 }
 
-std::span<const ShowcaseEntry> showcase_catalog() { return kCatalog; }
-
-int showcase_implemented_count() {
-    return static_cast<int>(std::count_if(std::begin(kCatalog), std::end(kCatalog),
-                                          [](const ShowcaseEntry& e) { return e.implemented(); }));
+std::span<const ShowcaseEntry> showcase_catalog() {
+    return kCatalog;
 }
 
-ShowcaseLayout layout_showcase(const ShowcaseState& state, Rect area, const Theme& theme,
-                               const CellMetrics& m) {
+int showcase_implemented_count() {
+    return static_cast<int>(std::count_if(
+        std::begin(kCatalog), std::end(kCatalog), [](const ShowcaseEntry& e) { return e.implemented(); }));
+}
+
+ShowcaseLayout
+layout_showcase(const ShowcaseState& state, Rect area, const Theme& theme, const CellMetrics& m) {
     ShowcaseLayout L;
     L.area = area;
     L.text_h = m.cell_h();
@@ -401,21 +458,29 @@ ShowcaseLayout layout_showcase(const ShowcaseState& state, Rect area, const Them
     L.content_rows = page.rows;
     L.scroll_rows = std::clamp(state.scroll_rows, 0, std::max(0, page.rows - L.page_rows));
 
-    const int first = L.scroll_rows, last = L.scroll_rows + L.page_rows;  // [first, last)
+    const int first = L.scroll_rows, last = L.scroll_rows + L.page_rows; // [first, last)
     auto y_of = [&](int row) { return area.y + (row - first) * h; };
 
     for (const auto& t : page.texts) {
-        if (t.row < first || t.row >= last) continue;
+        if (t.row < first || t.row >= last) {
+            continue;
+        }
         ShowcaseRow r{y_of(t.row), t.runs};
-        for (auto& run : r.runs) run.x += area.x;
+        for (auto& run : r.runs) {
+            run.x += area.x;
+        }
         L.rows.push_back(std::move(r));
     }
     const int pad = m.px(theme.spacing.s5);
-    for (int row : page.separator_rows)
-        if (row >= first && row < last)
+    for (int row : page.separator_rows) {
+        if (row >= first && row < last) {
             L.separators.push_back({area.x + pad, y_of(row), std::max(0, area.w - 2 * pad), h});
+        }
+    }
     for (const auto& s : page.samples) {
-        if (s.row < first || s.row + s.rows > last) continue;
+        if (s.row < first || s.row + s.rows > last) {
+            continue;
+        }
         const int x = area.x + s.x;
         L.samples.push_back({s.entry, {x, y_of(s.row), std::max(0, area.right() - pad - x), s.rows * h}});
     }
@@ -424,13 +489,19 @@ ShowcaseLayout layout_showcase(const ShowcaseState& state, Rect area, const Them
 
 void draw_showcase(Canvas& c, const ShowcaseLayout& L) {
     c.fill(L.area, Token::editor);
-    for (const auto& sep : L.separators)
+    for (const auto& sep : L.separators) {
         c.hline(sep.x, sep.y + sep.h / 2, sep.w, c.theme().lines.border, Token::line, LineStyle::dashed);
-    for (const auto& row : L.rows)
-        for (const auto& r : row.runs)
+    }
+    for (const auto& row : L.rows) {
+        for (const auto& r : row.runs) {
             c.text(r.x, row.y, L.text_h, FontRole::grid, r.color, r.text, r.bold);
-    for (const auto& s : L.samples)
-        if (s.rect.w > 0) s.entry->draw_sample(c, s.rect);
+        }
+    }
+    for (const auto& s : L.samples) {
+        if (s.rect.w > 0) {
+            s.entry->draw_sample(c, s.rect);
+        }
+    }
 }
 
 bool showcase_key(ShowcaseState& st, const KeyEvent& ev, const ShowcaseLayout& L) {
@@ -439,19 +510,25 @@ bool showcase_key(ShowcaseState& st, const KeyEvent& ev, const ShowcaseLayout& L
     const bool g = st.pending_g;
     st.pending_g = false;
     int to = st.scroll_rows;
-    if (ev.mods == mod_none && (ev.key == U'j' || ev.key == key::down)) to += 1;
-    else if (ev.mods == mod_none && (ev.key == U'k' || ev.key == key::up)) to -= 1;
-    else if (ev.ctrl_only() && ev.key == U'd') to += half;
-    else if (ev.ctrl_only() && ev.key == U'u') to -= half;
-    else if (ev.mods == mod_none && ev.key == U'G') to = max_scroll;
-    else if (ev.mods == mod_none && ev.key == U'g') {
+    if (ev.mods == mod_none && (ev.key == U'j' || ev.key == key::down)) {
+        to += 1;
+    } else if (ev.mods == mod_none && (ev.key == U'k' || ev.key == key::up)) {
+        to -= 1;
+    } else if (ev.ctrl_only() && ev.key == U'd') {
+        to += half;
+    } else if (ev.ctrl_only() && ev.key == U'u') {
+        to -= half;
+    } else if (ev.mods == mod_none && ev.key == U'G') {
+        to = max_scroll;
+    } else if (ev.mods == mod_none && ev.key == U'g') {
         if (!g) {
             st.pending_g = true;
             return true;
         }
         to = 0;
-    } else
+    } else {
         return false;
+    }
     st.scroll_rows = std::clamp(to, 0, max_scroll);
     return true;
 }
@@ -470,4 +547,4 @@ void ShowcaseBuffer::draw(Canvas& canvas, Rect px, bool) {
     draw_showcase(canvas, layout_);
 }
 
-}  // namespace vimkorin
+} // namespace kr::ui

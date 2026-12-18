@@ -1,57 +1,65 @@
-#include <doctest/doctest.h>
-#include <vimkorin/editor.hpp>
+#include "korin/ui/editor.h"
 
-using namespace vimkorin;
+#include <doctest/doctest.h>
+
+using namespace kr::ui;
 
 TEST_CASE("finder: startup, late texture, renamed workspace and recent toggle") {
     Editor ed;
     EditorConfig cfg;
-    cfg.layout.pages = {{"Cena","game",{}}};
+    cfg.layout.pages = {{"Cena", "game", {}}};
     cfg.initial_workspace = "Cena";
     ed.input().options().leader = U',';
-    auto r=ed.start(cfg);
+    auto r = ed.start(cfg);
     REQUIRE(r.ok);
     CHECK_FALSE(r.message.empty());
     CHECK_FALSE(ed.start(cfg).ok);
-    ed.set_game_texture(1,800,600);
+    ed.set_game_texture(1, 800, 600);
     REQUIRE(ed.commands().run("GameView").ok);
-    CHECK(ed.workspace_tab()=="Cena");
+    CHECK(ed.workspace_tab() == "Cena");
     ed.game_view().set_playing(true);
-    ed.key({U','},1);
-    ed.key({U','},2);
+    ed.key({U','}, 1);
+    ed.key({U','}, 2);
     REQUIRE(ed.finder_open());
-    CHECK_FALSE(ed.draw(960,600,3).overlays.cmds.empty());
-    CHECK(ed.process_event(KeyEvent{U'w'},4)==InputTarget::editor);
-    ed.key({key::escape},5);
-    CHECK(ed.workspace_tab()=="Cena");
-    ed.key({U','},6);
-    ed.key({U','},7);
-    ed.key({key::enter},8);
-    CHECK(ed.workspace_tab()=="Editor");
-    ed.key({U','},10);
+    CHECK_FALSE(ed.draw(960, 600, 3).overlays.cmds.empty());
+    CHECK(ed.process_event(KeyEvent{U'w'}, 4) == InputTarget::editor);
+    ed.key({key::escape}, 5);
+    CHECK(ed.workspace_tab() == "Cena");
+    ed.key({U','}, 6);
+    ed.key({U','}, 7);
+    ed.key({key::enter}, 8);
+    CHECK(ed.workspace_tab() == "Editor");
+    ed.key({U','}, 10);
     ed.tick(2000);
-    ed.key({key::escape},2001);
+    ed.key({key::escape}, 2001);
     CHECK_FALSE(ed.finder_open());
 }
 
 TEST_CASE("finder: removed entities cannot activate and clicks cancel") {
     Editor ed;
-    int calls=0;
-    std::vector<FinderItem> items{{"1","Player"}};
-    REQUIRE(ed.register_finder({"entities","Entities",[&]{return items;},[&](auto){++calls;return CommandResult{};}}).ok);
+    int calls = 0;
+    std::vector<FinderItem> items{{"1", "Player"}};
+    REQUIRE(ed.register_finder({"entities",
+                                "Entities",
+                                [&] { return items; },
+                                [&](auto) {
+                                    ++calls;
+                                    return CommandResult{};
+                                }})
+                .ok);
     REQUIRE(ed.start().ok);
     REQUIRE(ed.commands().run("Find entities").ok);
     items.clear();
-    ed.key({key::enter},1);
-    CHECK(calls==0);
-    items.push_back({"2","World"});
+    ed.key({key::enter}, 1);
+    CHECK(calls == 0);
+    items.push_back({"2", "World"});
     REQUIRE(ed.open_finder("entities").ok);
-    ed.draw(960,600,2);
-    ed.mouse({MouseEvent::Kind::down,1,1,MouseButton::left},3);
+    ed.draw(960, 600, 2);
+    ed.mouse({MouseEvent::Kind::down, 1, 1, MouseButton::left}, 3);
     CHECK_FALSE(ed.finder_open());
     REQUIRE(ed.open_finder("entities").ok);
-    ed.key({key::enter},4);
-    CHECK(calls==1);
+    ed.key({key::enter}, 4);
+    CHECK(calls == 1);
 }
 
 TEST_CASE("editor API: letterboxing excludes bars and live texture replacement updates the next frame") {
@@ -69,8 +77,10 @@ TEST_CASE("editor API: letterboxing excludes bars and live texture replacement u
     CHECK_FALSE(game.to_texture(r.right(), r.y));
     game.set_playing(true);
     CHECK(ed.process_event(MouseEvent{MouseEvent::Kind::move, r.x, r.y - 1}, 0) == InputTarget::editor);
-    CHECK(ed.process_event(MouseEvent{MouseEvent::Kind::down, r.x, r.y, MouseButton::left}, 0) == InputTarget::game);
-    CHECK(ed.process_event(MouseEvent{MouseEvent::Kind::up, 0, 0, MouseButton::left}, 0) == InputTarget::game);
+    CHECK(ed.process_event(MouseEvent{MouseEvent::Kind::down, r.x, r.y, MouseButton::left}, 0) ==
+          InputTarget::game);
+    CHECK(ed.process_event(MouseEvent{MouseEvent::Kind::up, 0, 0, MouseButton::left}, 0) ==
+          InputTarget::game);
     CHECK(ed.process_event(KeyEvent{U'w'}, 0) == InputTarget::game);
     CHECK(ed.process_event(KeyEvent{U':'}, 0) == InputTarget::editor);
     CHECK(ed.process_event(KeyEvent{U'w'}, 0) == InputTarget::editor);
@@ -78,12 +88,13 @@ TEST_CASE("editor API: letterboxing excludes bars and live texture replacement u
     ed.set_game_texture(9, 512, 512);
     ed.draw(1280, 900, 1);
     int images = 0;
-    for (const auto& cmd : frame.windows.cmds)
+    for (const auto& cmd : frame.windows.cmds) {
         if (auto* image = std::get_if<ImageCmd>(&cmd)) {
             ++images;
             CHECK(image->texture == 9);
             CHECK(image->rect.w == image->rect.h);
         }
+    }
     CHECK(images == 1);
     ed.set_scale(2);
     CHECK(ed.metrics().scale == 2);
@@ -92,12 +103,17 @@ TEST_CASE("editor API: letterboxing excludes bars and live texture replacement u
     CHECK(game.image_rect().empty());
 }
 
-TEST_CASE("editor API: engine selection follows the hierarchy in both directions without rebuilding each frame") {
+TEST_CASE(
+    "editor API: engine selection follows the hierarchy in both directions without rebuilding each frame") {
     Editor ed;
     std::uint64_t selected = 1;
     std::vector<SceneNode> nodes{{1, "World"}, {2, "Player"}};
     int snapshots = 0;
-    ed.set_scene({[&] { ++snapshots; return nodes; }, [&] { return selected; },
+    ed.set_scene({[&] {
+                      ++snapshots;
+                      return nodes;
+                  },
+                  [&] { return selected; },
                   [&](std::uint64_t id) { selected = id; }});
     REQUIRE(ed.commands().run("Hierarchy").ok);
     ed.draw(900, 600, 0);
@@ -121,8 +137,14 @@ TEST_CASE("editor start: actions first, then user settings, then palette, text a
     Editor ed;
     EditorConfig cfg;
     int builds = 0;
-    cfg.actions = {{.name = "BuildGame", .label = "Build game", .menu = "Build", .keys = "<F5>",
-                    .run = [&](const CommandArgs&) { ++builds; return CommandResult{}; }}};
+    cfg.actions = {{.name = "BuildGame",
+                    .label = "Build game",
+                    .menu = "Build",
+                    .keys = "<F5>",
+                    .run = [&](const CommandArgs&) {
+                        ++builds;
+                        return CommandResult{};
+                    }}};
     cfg.layout.pages = {{"Cena", "game", {}}};
     Palette seen{};
     cfg.setup = [&](Editor& e) {
@@ -157,39 +179,47 @@ TEST_CASE("editor start: actions first, then user settings, then palette, text a
 TEST_CASE("finder: Alt+number confirms that row once") {
     Editor ed;
     std::vector<std::string> picked;
-    REQUIRE(ed.register_finder({"entities","Entities",
-        []{return std::vector<FinderItem>{{"1","Player"},{"2","World"}};},
-        [&](std::string_view id){picked.emplace_back(id);return CommandResult{};}}).ok);
+    REQUIRE(ed.register_finder({"entities",
+                                "Entities",
+                                [] { return std::vector<FinderItem>{{"1", "Player"}, {"2", "World"}}; },
+                                [&](std::string_view id) {
+                                    picked.emplace_back(id);
+                                    return CommandResult{};
+                                }})
+                .ok);
     REQUIRE(ed.start().ok);
     REQUIRE(ed.open_finder("entities").ok);
-    ed.draw(960,600,1);
-    ed.key({U'7',mod_alt},2);  // no seventh row: stays open
+    ed.draw(960, 600, 1);
+    ed.key({U'7', mod_alt}, 2); // no seventh row: stays open
     CHECK(ed.finder_open());
-    ed.key({U'2',mod_alt},3);
+    ed.key({U'2', mod_alt}, 3);
     CHECK_FALSE(ed.finder_open());
-    CHECK(picked==std::vector<std::string>{"2"});
+    CHECK(picked == std::vector<std::string>{"2"});
     REQUIRE(ed.open_finder("entities").ok);
-    ed.key({U'2'},4);  // a plain digit still types into the query
+    ed.key({U'2'}, 4); // a plain digit still types into the query
     CHECK(ed.finder_open());
-    CHECK(ed.finder().count()==0);
+    CHECK(ed.finder().count() == 0);
 }
 
 TEST_CASE("finder: Shift+j / Shift+k move the selection") {
     Editor ed;
-    REQUIRE(ed.register_finder({"entities","Entities",
-        []{return std::vector<FinderItem>{{"1","Player"},{"2","World"},{"3","Sun"}};},
-        [](std::string_view){return CommandResult{};}}).ok);
+    REQUIRE(ed.register_finder(
+                  {"entities",
+                   "Entities",
+                   [] { return std::vector<FinderItem>{{"1", "Player"}, {"2", "World"}, {"3", "Sun"}}; },
+                   [](std::string_view) { return CommandResult{}; }})
+                .ok);
     REQUIRE(ed.start().ok);
     REQUIRE(ed.open_finder("entities").ok);
-    ed.key({U'J'},1);
-    CHECK(ed.finder().selected_id()=="2");
-    ed.key({U'j',mod_shift},2);
-    CHECK(ed.finder().selected_id()=="3");
-    ed.key({U'K'},3);
-    CHECK(ed.finder().selected_id()=="2");
-    ed.key({U'k',mod_shift},4);
-    CHECK(ed.finder().selected_id()=="1");
-    CHECK(ed.finder().count()==3);  // nothing was typed into the query
+    ed.key({U'J'}, 1);
+    CHECK(ed.finder().selected_id() == "2");
+    ed.key({U'j', mod_shift}, 2);
+    CHECK(ed.finder().selected_id() == "3");
+    ed.key({U'K'}, 3);
+    CHECK(ed.finder().selected_id() == "2");
+    ed.key({U'k', mod_shift}, 4);
+    CHECK(ed.finder().selected_id() == "1");
+    CHECK(ed.finder().count() == 3); // nothing was typed into the query
 }
 
 TEST_CASE("editor: pointer motion with no visible change asks for no frame") {
@@ -207,17 +237,17 @@ TEST_CASE("editor: pointer motion with no visible change asks for no frame") {
 }
 
 TEST_CASE("editor: two instances in one process keep separate state") {
-    vimkorin::Editor a({.name = "a"}), b({.name = "b"}, {}, 2);
+    kr::ui::Editor a({.name = "a"}), b({.name = "b"}, {}, 2);
     REQUIRE(a.start().ok);
     REQUIRE(b.start().ok);
     CHECK(&a.atlas() != &b.atlas());
     CHECK(a.metrics().scale == 1);
     CHECK(b.metrics().scale == 2);
-    a.process_event(vimkorin::KeyEvent{U':'}, 1);
-    CHECK(a.input().mode() == vimkorin::Mode::command);
-    CHECK(b.input().mode() == vimkorin::Mode::normal);
-    a.process_event(vimkorin::KeyEvent{U'q'}, 2);
-    a.process_event(vimkorin::KeyEvent{vimkorin::key::enter}, 3);
+    a.process_event(kr::ui::KeyEvent{U':'}, 1);
+    CHECK(a.input().mode() == kr::ui::Mode::command);
+    CHECK(b.input().mode() == kr::ui::Mode::normal);
+    a.process_event(kr::ui::KeyEvent{U'q'}, 2);
+    a.process_event(kr::ui::KeyEvent{kr::ui::key::enter}, 3);
     CHECK(a.quit());
     CHECK_FALSE(b.quit());
     const auto& fa = a.draw(800, 600, 4);

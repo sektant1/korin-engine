@@ -1,13 +1,14 @@
+#include "korin/ui/menu_bar.h"
+
 #include <doctest/doctest.h>
-
-#include "vimkorin/menu_bar.hpp"
-
 #include <variant>
 
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
-CellMetrics metrics(int scale) { return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f); }
+CellMetrics metrics(int scale) {
+    return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f);
+}
 
 bool grid_on = true;
 
@@ -15,7 +16,9 @@ MenuBar sample() {
     MenuBar b;
     b.name = "engine";
     b.tagline = "sandbox · vulkan · debug";
-    for (const char* t : {"Scene", "Assets"}) b.menu(t);
+    for (const char* t : {"Scene", "Assets"}) {
+        b.menu(t);
+    }
     b.add("Build", {.label = "Build game", .command = "BuildGame", .keys = "<leader>b"});
     b.add("Build", {.label = "Clean build", .command = "BuildGame!", .keys = "<leader>B"});
     b.add_separator("Build");
@@ -29,14 +32,18 @@ MenuBar sample() {
 
 constexpr int kBuild = 2;
 
-Rect screen(const CellMetrics& m) { return {0, 0, 1440 * m.scale, 900 * m.scale}; }
+Rect screen(const CellMetrics& m) {
+    return {0, 0, 1440 * m.scale, 900 * m.scale};
+}
 
 MenuBarLayout lay(const MenuBar& b, const MenuBarState& st, const CellMetrics& m) {
     const Theme th;
     return layout_menu_bar(b, st, {0, 0, screen(m).w, menu_bar_height(th, m)}, screen(m), th, m);
 }
 
-KeyEvent k(char32_t c, std::uint8_t mods = mod_none) { return {c, mods}; }
+KeyEvent k(char32_t c, std::uint8_t mods = mod_none) {
+    return {c, mods};
+}
 
 MouseEvent mouse(MouseEvent::Kind kind, int x, int y, MouseButton b = MouseButton::left) {
     MouseEvent e;
@@ -47,9 +54,14 @@ MouseEvent mouse(MouseEvent::Kind kind, int x, int y, MouseButton b = MouseButto
     return e;
 }
 
-int cx(Rect r) { return r.x + r.w / 2; }
-int cy(Rect r) { return r.y + r.h / 2; }
-}  // namespace
+int cx(Rect r) {
+    return r.x + r.w / 2;
+}
+
+int cy(Rect r) {
+    return r.y + r.h / 2;
+}
+} // namespace
 
 // --- Bar layout --------------------------------------------------------------------------
 
@@ -70,7 +82,7 @@ TEST_CASE("menu bar: a popup row on its side, on whole physical pixels") {
         CHECK(L.bottom_border == Rect{0, L.area.h - s, L.area.w, s});
         CHECK(L.text_y == 2 * s);
         CHECK(L.text_h == m.cell_h());
-        CHECK(L.name_x == (4 + 6) * s);  // s2 bar padding + s3 name padding
+        CHECK(L.name_x == (4 + 6) * s); // s2 bar padding + s3 name padding
         CHECK(L.mark_x == L.name_x + 6 * adv);
         REQUIRE(L.items.size() == 5);
         // s3 after the `_`, then s4, then titles padded s3 with no gaps.
@@ -101,14 +113,14 @@ TEST_CASE("menu bar: a popup row on its side, on whole physical pixels") {
 
 TEST_CASE("menu bar: an explicit key letter splits the title and answers Alt+letter") {
     MenuBar bar = sample();
-    bar.menus[1].key = U's';  // Assets: the first s
+    bar.menus[1].key = U's'; // Assets: the first s
     const auto m = metrics(1);
     const auto L = lay(bar, {}, m);
     CHECK(L.items[1].before == "A");
     CHECK(L.items[1].key == "s");
     CHECK(L.items[1].after == "sets");
     CHECK(L.items[1].key_x == L.items[1].text_x + m.grid.advance);
-    CHECK(menu_bar_find_key(bar, U'S') == 0);  // Scene keeps its S
+    CHECK(menu_bar_find_key(bar, U'S') == 0); // Scene keeps its S
     bar.menus[0].key = U'c';
     CHECK(menu_bar_find_key(bar, U'S') == 1);
     MenuBarState st;
@@ -146,18 +158,22 @@ TEST_CASE("menu bar draw: current on line with an underlined key, key letters in
             accent_fills += r->color == Token::accent;
             underline += r->color == Token::text && r->rect == L.items[0].underline;
         } else if (const auto* t = std::get_if<TextCmd>(&cmd)) {
-            if (t->color == Token::accent) accent_text.push_back(t->utf8);
-            if (t->utf8 == "S") CHECK(t->color == Token::text);  // the current key letter
+            if (t->color == Token::accent) {
+                accent_text.push_back(t->utf8);
+            }
+            if (t->utf8 == "S") {
+                CHECK(t->color == Token::text); // the current key letter
+            }
             if (t->utf8 == L.tagline) {
                 CHECK(t->color == Token::muted);
                 CHECK(t->role == FontRole::grid);
             }
         }
     }
-    CHECK(raised == 1);  // hover only; the current item is on line
+    CHECK(raised == 1); // hover only; the current item is on line
     CHECK(line == 1);
     CHECK(underline == 1);
-    CHECK(accent_fills == 0);  // no accent underlines any more
+    CHECK(accent_fills == 0); // no accent underlines any more
     CHECK(accent_text == std::vector<std::string>{"_", "A", "B", "R", "H"});
 }
 
@@ -173,7 +189,7 @@ TEST_CASE("dropdown: under its title, sharing the bar border, whole rows, marker
         CHECK(st.selected == 0);
         const auto L = lay(bar, st, m);
         CHECK(L.items[kBuild].current);  // the open title looks current
-        CHECK_FALSE(L.items[0].current);  // one accent underline at a time
+        CHECK_FALSE(L.items[0].current); // one accent underline at a time
         CHECK(L.popup_menu == kBuild);
         CHECK(L.popup.x == L.items[kBuild].rect.x);
         CHECK(L.popup.y == L.bottom_border.y);
@@ -182,8 +198,12 @@ TEST_CASE("dropdown: under its title, sharing the bar border, whole rows, marker
         CHECK(L.rows[2].separator);
         CHECK(L.rows[2].rect.h == (4 + 1 + 4) * s);
         CHECK(L.rows[0].selected);
-        CHECK(L.rows[0].text == "> " "    " "Build game");  // toggle column for every row
-        CHECK(L.rows[1].text == "  " "    " "Clean build");
+        CHECK(L.rows[0].text == "> "
+                                "    "
+                                "Build game"); // toggle column for every row
+        CHECK(L.rows[1].text == "  "
+                                "    "
+                                "Clean build");
         CHECK(L.rows[3].text == "  [x] Show grid");
         CHECK(L.rows[0].keys == "<leader>b");
         CHECK_FALSE(L.rows[4].enabled);
@@ -228,13 +248,17 @@ TEST_CASE("dropdown draw: chrome box with a line border, selected row on line, d
             selected_bg = selected_bg || (r->color == Token::line && r->rect == L.rows[0].rect);
             CHECK(r->color != Token::accent);
         } else if (const auto* t = std::get_if<TextCmd>(&cmd)) {
-            if (t->utf8.ends_with("Start debugger")) muted_disabled = t->color == Token::muted;
-            if (t->utf8 == L.rows[0].keys) selected_keys_text = t->color == Token::text;
+            if (t->utf8.ends_with("Start debugger")) {
+                muted_disabled = t->color == Token::muted;
+            }
+            if (t->utf8 == L.rows[0].keys) {
+                selected_keys_text = t->color == Token::text;
+            }
         }
     }
     CHECK(selected_bg);
     CHECK(muted_disabled);
-    CHECK(selected_keys_text);  // muted doesn't read on line
+    CHECK(selected_keys_text); // muted doesn't read on line
     // Nothing is drawn while closed.
     DrawList none;
     Canvas c2(th, m, none);
@@ -252,7 +276,7 @@ TEST_CASE("model: add makes menus, remove_owned_by drops a script's entries and 
     b.add_separator("Tools", &owner);
     CHECK(b.menus.size() == 6);
     CHECK(b.remove_owned_by(&owner) == 3);
-    CHECK(b.menus.size() == 5);  // Tools went away; Build and the empty Run stay
+    CHECK(b.menus.size() == 5); // Tools went away; Build and the empty Run stay
     CHECK(b.menu("Build").entries.size() == 5);
     CHECK(b.remove("Help", "Keymaps"));
     CHECK_FALSE(b.remove("Help", "Keymaps"));
@@ -267,7 +291,7 @@ TEST_CASE("sync_menu_bar enables entries whose command is registered") {
     sync_menu_bar(b, reg);
     const auto& e = b.menu("Build").entries;
     CHECK(e[0].enabled);
-    CHECK(e[1].enabled);  // "BuildGame!" is BuildGame with a bang
+    CHECK(e[1].enabled); // "BuildGame!" is BuildGame with a bang
     CHECK_FALSE(e[3].enabled);
     CHECK_FALSE(b.menu("Help").entries[0].enabled);
 }
@@ -303,23 +327,23 @@ TEST_CASE("keys: j/k skip separators and disabled entries and wrap; h/l switch m
     menu_bar_key(bar, st, k(U'j'));
     CHECK(st.selected == 1);
     menu_bar_key(bar, st, k(U'j'));
-    CHECK(st.selected == 3);  // past the rule
+    CHECK(st.selected == 3); // past the rule
     menu_bar_key(bar, st, k(key::down));
-    CHECK(st.selected == 0);  // past the disabled entry, wrapped
+    CHECK(st.selected == 0); // past the disabled entry, wrapped
     menu_bar_key(bar, st, k(U'k'));
     CHECK(st.selected == 3);
     menu_bar_key(bar, st, k(key::tab, mod_shift));
     CHECK(st.selected == 1);
     menu_bar_key(bar, st, k(U'l'));
-    CHECK(st.open == 3);  // Run: no entries
+    CHECK(st.open == 3); // Run: no entries
     CHECK(st.selected == -1);
     menu_bar_key(bar, st, k(key::right));
     CHECK(st.open == 4);
     menu_bar_key(bar, st, k(U'l'));
-    CHECK(st.open == 0);  // wraps
+    CHECK(st.open == 0); // wraps
     menu_bar_key(bar, st, k(U'h'));
     CHECK(st.open == 4);
-    CHECK(menu_bar_key(bar, st, k(U'x')).consumed);  // modal: every key is the menu's
+    CHECK(menu_bar_key(bar, st, k(U'x')).consumed); // modal: every key is the menu's
     CHECK(menu_bar_key(bar, st, k(key::escape)).consumed);
     CHECK_FALSE(st.is_open());
 }
@@ -335,15 +359,15 @@ TEST_CASE("keys: Enter runs the selected entry and closes; a unique letter runs 
     CHECK_FALSE(st.is_open());
 
     menu_bar_open(bar, st, kBuild);
-    a = menu_bar_key(bar, st, k(U's'));  // Show grid; Start debugger is disabled
+    a = menu_bar_key(bar, st, k(U's')); // Show grid; Start debugger is disabled
     CHECK(a.command == "ToggleGrid");
     CHECK_FALSE(st.is_open());
 
     menu_bar_open(bar, st, kBuild);
-    a = menu_bar_key(bar, st, k(U'b'));  // only "Build game" starts with b
+    a = menu_bar_key(bar, st, k(U'b')); // only "Build game" starts with b
     CHECK(a.command == "BuildGame");
 
-    menu_bar_open(bar, st, 3);  // empty menu: Enter just stays
+    menu_bar_open(bar, st, 3); // empty menu: Enter just stays
     a = menu_bar_key(bar, st, k(key::enter));
     CHECK(a.command.empty());
 }
@@ -376,7 +400,7 @@ TEST_CASE("mouse: hover, click a title to open and again to close") {
     CHECK_FALSE(st.is_open());
     CHECK(menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::down, cx(build), cy(build))).consumed);
     CHECK(st.open == kBuild);
-    CHECK(st.selected == -1);  // the pointer selects, not the open
+    CHECK(st.selected == -1); // the pointer selects, not the open
     L = lay(bar, st, m);
     menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::down, cx(build), cy(build)));
     CHECK_FALSE(st.is_open());
@@ -397,7 +421,7 @@ TEST_CASE("mouse: moving over another title while open switches menus; rows sele
     menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::move, cx(L.rows[3].rect), cy(L.rows[3].rect)));
     CHECK(st.selected == 3);
     menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::move, cx(L.rows[4].rect), cy(L.rows[4].rect)));
-    CHECK(st.selected == 3);  // disabled rows don't take the selection
+    CHECK(st.selected == 3); // disabled rows don't take the selection
     menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::move, cx(help), cy(help)));
     CHECK(st.open == 4);
 }
@@ -421,8 +445,10 @@ TEST_CASE("mouse: release over an entry runs it; press outside closes and is swa
     menu_bar_open(bar, st, kBuild);
     L = lay(bar, st, m);
     // Release on the disabled row or the separator does nothing.
-    CHECK(menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::up, cx(L.rows[4].rect), cy(L.rows[4].rect))).command.empty());
-    CHECK(menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::up, cx(L.rows[2].rect), cy(L.rows[2].rect))).command.empty());
+    CHECK(menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::up, cx(L.rows[4].rect), cy(L.rows[4].rect)))
+              .command.empty());
+    CHECK(menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::up, cx(L.rows[2].rect), cy(L.rows[2].rect)))
+              .command.empty());
     CHECK(st.is_open());
     a = menu_bar_mouse(bar, st, L, mouse(MouseEvent::Kind::down, 10, 1000));
     CHECK(a.consumed);
@@ -434,10 +460,10 @@ TEST_CASE("menu bar keys: Shift+j / Shift+k step through the open menu") {
     MenuBarState st;
     menu_bar_open(bar, st, kBuild);
     REQUIRE(st.selected == 0);
-    CHECK(menu_bar_key(bar, st, k(U'J')).consumed);  // SDL sends Shift+j as J
+    CHECK(menu_bar_key(bar, st, k(U'J')).consumed); // SDL sends Shift+j as J
     CHECK(st.selected == 1);
     CHECK(menu_bar_key(bar, st, k(U'j', mod_shift)).consumed);
-    CHECK(st.selected == 3);  // over the separator; the disabled entry is skipped next
+    CHECK(st.selected == 3); // over the separator; the disabled entry is skipped next
     CHECK(menu_bar_key(bar, st, k(U'K')).consumed);
     CHECK(st.selected == 1);
     CHECK(menu_bar_key(bar, st, k(U'k', mod_shift)).consumed);

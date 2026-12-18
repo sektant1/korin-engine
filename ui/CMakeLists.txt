@@ -1,120 +1,104 @@
-cmake_minimum_required(VERSION 3.25)
-project(vimkorin VERSION 0.1.0 LANGUAGES CXX
-        DESCRIPTION "vim-korin: a vim-modal, text-grid editor UI library for game engines")
-
-# vim-korin is consumed like Dear ImGui: the host engine owns the window, the GPU
-# device and the swapchain. The core produces draw data; optional backends render it
-# (Vulkan) and translate platform input (SDL3); an optional app helper creates a
-# window + swapchain for standalone tools.
+# Korin UI (ui/): the vim-modal, text-grid editor UI. Layer 9 (tools), docs/00-overview.md.
+# Look and feel: the frame_time design guide, ui/docs/design-guide/design-guide.md.
 #
-#   add_subdirectory(vim-korin) / FetchContent -> link vimkorin::core (+ backends)
-#   cmake --install, then find_package(vimkorin) -> same targets
+# Consumed like Dear ImGui: the host owns the window, the GPU device and the swapchain.
+# korin::ui (core) owns layout, input state and widgets and produces backend-neutral draw
+# data. Backends render it (korin::ui_vulkan, korin::ui_opengl3) and translate platform input
+# (korin::ui_sdl3, korin::ui_glfw). Runtime targets (korin_engine, sandbox) never link ui/.
 #
-# Tests, sandbox and tools are built only when this is the top-level project.
+# Every module but the core is optional. Modules whose dependency is missing switch off
+# with a status message instead of failing the configure.
 
-if(NOT DEFINED CMAKE_CXX_STANDARD)
-    set(CMAKE_CXX_STANDARD 20)
-    set(CMAKE_CXX_STANDARD_REQUIRED ON)
-    set(CMAKE_CXX_EXTENSIONS OFF)
-endif()
-if(PROJECT_IS_TOP_LEVEL)
-    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+option(KORIN_UI "Build the editor UI library (ui/)" ON)
+if(NOT KORIN_UI)
+    return()
 endif()
 
-# As a subproject only the core and the two backends build by default: the modules
-# that download dependencies (Lua + sol2, msgpack, Dear ImGui) or that only standalone
-# tools need (the app helper) are opt-in. Top level, everything builds.
-option(VIMKORIN_BACKEND_VULKAN "Build the Vulkan renderer backend (vimkorin::vulkan)" ON)
-option(VIMKORIN_BACKEND_SDL3   "Build the SDL3 platform backend (vimkorin::sdl3)" ON)
-# GLFW is optional: on by default only for this repo's own builds where it is installed.
-set(vimkorin_glfw_default OFF)
-if(PROJECT_IS_TOP_LEVEL)
-    find_package(glfw3 3.3 CONFIG QUIET)
-    set(vimkorin_glfw_default ${glfw3_FOUND})
+find_package(Freetype QUIET)
+if(NOT Freetype_FOUND)
+    message(STATUS "Korin UI: disabled (FreeType not found)")
+    return()
 endif()
-option(VIMKORIN_BACKEND_GLFW   "Build the GLFW platform backend (vimkorin::glfw)" ${vimkorin_glfw_default})
-option(VIMKORIN_BACKEND_OPENGL3 "Build the OpenGL 3.3 / GLES 3 renderer backend (vimkorin::opengl3)" ON)
-option(VIMKORIN_APP            "Build the standalone app helper (vimkorin::app)" ${PROJECT_IS_TOP_LEVEL})
-option(VIMKORIN_LUA            "Build Lua config and scripting (vimkorin::lua)" ${PROJECT_IS_TOP_LEVEL})
-option(VIMKORIN_NEOVIM         "Build embedded Neovim text editing (Linux)" ${PROJECT_IS_TOP_LEVEL})
-option(VIMKORIN_IMGUI          "Build the Dear ImGui inspector panels (vimkorin::imgui)" ${PROJECT_IS_TOP_LEVEL})
-option(VIMKORIN_BUILD_TESTS    "Build unit tests (no window or GPU needed)" ${PROJECT_IS_TOP_LEVEL})
-option(VIMKORIN_BUILD_SANDBOX  "Build the sandbox app and render_check tool" ${PROJECT_IS_TOP_LEVEL})
-option(VIMKORIN_INSTALL        "Generate install rules and a vimkorin CMake package" ${PROJECT_IS_TOP_LEVEL})
 
-include(GNUInstallDirs)
-include(cmake/VimkorinModule.cmake)
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(KorinUi)
 
-# Build-only warnings; never exported to consumers. Vulkan's `Info{sType}` idiom
-# trips -Wmissing-field-initializers, so that one is off.
-add_library(vimkorin_warnings INTERFACE)
-target_compile_options(vimkorin_warnings INTERFACE
-    $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wshadow -Wconversion
-        -Wno-sign-conversion -Wno-missing-field-initializers>)
+# --- optional modules: default ON when their dependency is installed -----------------------------
+find_package(Vulkan QUIET COMPONENTS glslc)
+find_package(SDL3 CONFIG QUIET)
+find_package(glfw3 3.3 CONFIG QUIET)
 
-set(VIMKORIN_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets")
-set(VIMKORIN_EXPORT_TARGETS "" CACHE INTERNAL "")
-set(VIMKORIN_INCLUDE_DIRS   "" CACHE INTERNAL "")
+set(_ui_vulkan_default OFF)
+if(Vulkan_FOUND AND TARGET Vulkan::glslc)
+    set(_ui_vulkan_default ON)
+endif()
+set(_ui_app_default OFF)
+if(_ui_vulkan_default AND SDL3_FOUND)
+    set(_ui_app_default ON)
+endif()
+set(_ui_posix_default OFF)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(_ui_posix_default ON)
+endif()
+
+option(KORIN_UI_VULKAN   "Vulkan renderer backend (korin::ui_vulkan)" ${_ui_vulkan_default})
+option(KORIN_UI_OPENGL3  "OpenGL 3.3 / GLES 3 renderer backend (korin::ui_opengl3)" ON)
+option(KORIN_UI_SDL3     "SDL3 platform backend (korin::ui_sdl3)" ${SDL3_FOUND})
+option(KORIN_UI_GLFW     "GLFW platform backend (korin::ui_glfw)" ${glfw3_FOUND})
+option(KORIN_UI_APP      "SDL3 window + Vulkan swapchain helper (korin::ui_app)" ${_ui_app_default})
+option(KORIN_UI_LUA      "Lua 5.4 config and scripting (korin::ui_lua; downloads Lua + sol2)"
+       ${_ui_posix_default})
+option(KORIN_UI_NEOVIM   "Embedded Neovim text panels (korin::ui_neovim; Linux; downloads msgpack)"
+       ${_ui_posix_default})
+option(KORIN_UI_IMGUI    "Dear ImGui inspector panels (korin::ui_imgui; downloads Dear ImGui)" ON)
+option(KORIN_UI_TESTS    "UI unit tests (doctest; no window or GPU)" ON)
+option(KORIN_UI_APPS     "UI sandbox, showcase, examples and pixel checks" ON)
+
+set(KORIN_UI_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets")
 
 add_subdirectory(core)
 add_subdirectory(editor)
-if(VIMKORIN_NEOVIM AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(KORIN_UI_NEOVIM AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_subdirectory(neovim)
 endif()
-if(VIMKORIN_LUA)
+if(KORIN_UI_LUA)
     add_subdirectory(lua)
 endif()
-if(VIMKORIN_IMGUI)
+if(KORIN_UI_IMGUI)
     add_subdirectory(imgui)
 endif()
-if(VIMKORIN_BACKEND_VULKAN)
+if(KORIN_UI_VULKAN)
     add_subdirectory(backends/vulkan)
 endif()
-if(VIMKORIN_BACKEND_OPENGL3)
+if(KORIN_UI_OPENGL3)
     add_subdirectory(backends/opengl3)
 endif()
-if(VIMKORIN_BACKEND_GLFW)
+if(KORIN_UI_GLFW)
     add_subdirectory(backends/glfw)
 endif()
-if(VIMKORIN_BACKEND_SDL3)
+if(KORIN_UI_SDL3)
     add_subdirectory(backends/sdl3)
 endif()
-if(VIMKORIN_APP)
+if(KORIN_UI_APP)
     add_subdirectory(app)
 endif()
 
-if(VIMKORIN_BUILD_TESTS)
-    enable_testing()
+if(KORIN_UI_TESTS)
     add_subdirectory(tests)
 endif()
 
-set(VIMKORIN_HAVE_ALL_MODULES OFF)
-if(VIMKORIN_BACKEND_VULKAN AND VIMKORIN_BACKEND_SDL3 AND VIMKORIN_APP)
-    set(VIMKORIN_HAVE_ALL_MODULES ON)
-endif()
-if(VIMKORIN_BUILD_SANDBOX AND VIMKORIN_HAVE_ALL_MODULES)
-    add_subdirectory(sandbox)
-    add_subdirectory(showcase)
-    add_subdirectory(tools)
+if(KORIN_UI_APPS)
+    add_subdirectory(examples)
+    if(TARGET korin_ui_vulkan AND TARGET korin_ui_sdl3 AND TARGET korin_ui_app)
+        add_subdirectory(sandbox)
+        add_subdirectory(showcase)
+        add_subdirectory(tools)
+    else()
+        message(STATUS "Korin UI: sandbox, showcase and pixel checks skipped "
+                       "(need KORIN_UI_VULKAN, KORIN_UI_SDL3 and KORIN_UI_APP)")
+    endif()
 endif()
 
-if(VIMKORIN_INSTALL)
-    include(CMakePackageConfigHelpers)
-    foreach(dir IN LISTS VIMKORIN_INCLUDE_DIRS)
-        install(DIRECTORY "${dir}/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-    endforeach()
-    install(TARGETS ${VIMKORIN_EXPORT_TARGETS} EXPORT vimkorinTargets
-            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
-    install(EXPORT vimkorinTargets NAMESPACE vimkorin::
-            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/vimkorin)
-    configure_package_config_file(cmake/vimkorinConfig.cmake.in
-        "${CMAKE_CURRENT_BINARY_DIR}/vimkorinConfig.cmake"
-        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/vimkorin)
-    write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/vimkorinConfigVersion.cmake"
-        COMPATIBILITY SameMinorVersion)
-    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/vimkorinConfig.cmake"
-                  "${CMAKE_CURRENT_BINARY_DIR}/vimkorinConfigVersion.cmake"
-            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/vimkorin)
-    install(FILES assets/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/vimkorin/fonts)
-endif()
+message(STATUS "Korin UI: vulkan=${KORIN_UI_VULKAN} opengl3=${KORIN_UI_OPENGL3} "
+               "sdl3=${KORIN_UI_SDL3} glfw=${KORIN_UI_GLFW} app=${KORIN_UI_APP} "
+               "lua=${KORIN_UI_LUA} neovim=${KORIN_UI_NEOVIM} imgui=${KORIN_UI_IMGUI}")

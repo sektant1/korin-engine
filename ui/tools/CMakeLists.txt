@@ -1,36 +1,37 @@
-add_executable(render_check render_check/main.cpp)
-target_link_libraries(render_check PRIVATE
-    vimkorin::core vimkorin::vulkan vimkorin::sdl3 vimkorin::app vimkorin_warnings)
+# Pixel checks: render_check (Vulkan) and gl_check (OpenGL) draw the same card (card.h) and must
+# read back identical pixels. Need a display and a GPU: label `gpu`.
+korin_ui_executable(korin_ui_render_check EXCEPTIONS
+    SOURCES render_check/main.cpp
+    LINKS korin::ui korin::ui_vulkan korin::ui_sdl3 korin::ui_app)
 
-# Needs a display and a Vulkan GPU: run with `ctest --preset gpu`.
 foreach(scale 1 2 3)
-    add_test(NAME render_check_${scale}x
-             COMMAND render_check --scale ${scale}
+    add_test(NAME ui.render_check_${scale}x
+             COMMAND korin_ui_render_check --scale ${scale}
                      --out ${CMAKE_CURRENT_BINARY_DIR}/render_check_${scale}x.png)
-    set_tests_properties(render_check_${scale}x PROPERTIES LABELS gpu TIMEOUT 60)
+    set_tests_properties(ui.render_check_${scale}x PROPERTIES LABELS "ui;gpu" TIMEOUT 60)
 endforeach()
-add_test(NAME render_check_unorm COMMAND render_check --scale 1 --unorm
+add_test(NAME ui.render_check_unorm COMMAND korin_ui_render_check --scale 1 --unorm
          --out ${CMAKE_CURRENT_BINARY_DIR}/render_check_unorm.png)
-set_tests_properties(render_check_unorm PROPERTIES LABELS gpu TIMEOUT 60)
+set_tests_properties(ui.render_check_unorm PROPERTIES LABELS "ui;gpu" TIMEOUT 60)
 
 # The same card through the OpenGL backend. Links the system GL only for the tool's own
-# offscreen framebuffer and readback; vimkorin::opengl3 itself links no GL.
-if(VIMKORIN_BACKEND_OPENGL3)
+# offscreen framebuffer and readback; korin::ui_opengl3 itself links no GL.
+if(TARGET korin_ui_opengl3)
     find_package(OpenGL COMPONENTS OpenGL)
     if(OpenGL_OpenGL_FOUND)
-        add_executable(gl_check gl_check/main.cpp)
-        target_link_libraries(gl_check PRIVATE
-            vimkorin::core vimkorin::opengl3 vimkorin::app OpenGL::OpenGL vimkorin_warnings)
+        korin_ui_executable(korin_ui_gl_check EXCEPTIONS
+            SOURCES gl_check/main.cpp
+            LINKS korin::ui korin::ui_opengl3 korin::ui_app OpenGL::OpenGL)
         foreach(scale 1 2 3)
-            add_test(NAME gl_check_${scale}x
-                     COMMAND gl_check --scale ${scale}
+            add_test(NAME ui.gl_check_${scale}x
+                     COMMAND korin_ui_gl_check --scale ${scale}
                              --out ${CMAKE_CURRENT_BINARY_DIR}/gl_check_${scale}x.png)
-            set_tests_properties(gl_check_${scale}x PROPERTIES LABELS gpu TIMEOUT 60)
+            set_tests_properties(ui.gl_check_${scale}x PROPERTIES LABELS "ui;gpu" TIMEOUT 60)
         endforeach()
-        add_test(NAME gl_check_unorm COMMAND gl_check --unorm
+        add_test(NAME ui.gl_check_unorm COMMAND korin_ui_gl_check --unorm
                  --out ${CMAKE_CURRENT_BINARY_DIR}/gl_check_unorm.png)
-        add_test(NAME gl_check_es COMMAND gl_check --es
+        add_test(NAME ui.gl_check_es COMMAND korin_ui_gl_check --es
                  --out ${CMAKE_CURRENT_BINARY_DIR}/gl_check_es.png)
-        set_tests_properties(gl_check_unorm gl_check_es PROPERTIES LABELS gpu TIMEOUT 60)
+        set_tests_properties(ui.gl_check_unorm ui.gl_check_es PROPERTIES LABELS "ui;gpu" TIMEOUT 60)
     endif()
 endif()

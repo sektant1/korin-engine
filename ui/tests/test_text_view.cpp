@@ -1,7 +1,8 @@
-#include <doctest/doctest.h>
-#include "vimkorin/text_view.hpp"
+#include "korin/ui/text_view.h"
 
-using namespace vimkorin;
+#include <doctest/doctest.h>
+
+using namespace kr::ui;
 
 TEST_CASE("text cursor: only Insert blinks and motion restarts visible time") {
     Theme theme;
@@ -33,9 +34,11 @@ TEST_CASE("text view: blocks reverse wide glyphs and clip clusters at each scale
     for (int scale : {1, 2, 3}) {
         auto m = make_cell_metrics(theme, scale, .6f, 1.02f, .3f);
         TextState state;
-        state.grid = {3, 1, {{"界", Token::code_text, Token::code_bg, false, 2},
-                            {"", Token::code_text, Token::code_bg, false, 0},
-                            {"é"}}};
+        state.grid = {3,
+                      1,
+                      {{"界", Token::code_text, Token::code_bg, false, 2},
+                       {"", Token::code_text, Token::code_bg, false, 0},
+                       {"é"}}};
         state.cursor = {0, 0, 2};
         for (auto mode : {Mode::normal, Mode::insert}) {
             state.mode = mode;
@@ -51,7 +54,9 @@ TEST_CASE("text view: blocks reverse wide glyphs and clip clusters at each scale
                 }
                 if (auto t = std::get_if<TextCmd>(&cmd)) {
                     CHECK(t->clip.has_value());
-                    if (t->utf8 == "界" && t->color == Token::desk) reverse = true;
+                    if (t->utf8 == "界" && t->color == Token::desk) {
+                        reverse = true;
+                    }
                     if (t->utf8 == "é") {
                         CHECK(t->x == 10 + 2 * m.cell_w());
                         CHECK(t->cluster);
@@ -77,9 +82,12 @@ TEST_CASE("text view: unfocused outline and hidden cursor preserve text") {
         draw_text_view(canvas, state, {0, 0, m.cell_w(), m.cell_h()}, focused, false);
         int accent_rects = 0;
         for (const auto& cmd : list.cmds) {
-            if (auto f = std::get_if<FillCmd>(&cmd); f && f->color == Token::accent)
+            if (auto f = std::get_if<FillCmd>(&cmd); f && f->color == Token::accent) {
                 ++accent_rects;
-            if (auto t = std::get_if<TextCmd>(&cmd)) CHECK(t->color == Token::code_text);
+            }
+            if (auto t = std::get_if<TextCmd>(&cmd)) {
+                CHECK(t->color == Token::code_text);
+            }
         }
         CHECK(accent_rects == (focused ? 0 : 4));
     }

@@ -20,6 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
+      - name: Install UI dependencies
+        # ui/ needs FreeType; Vulkan + glslc and GLFW turn on its renderer and platform backends.
+        # SDL3 is not packaged on Ubuntu 24.04, so the ui sandbox/showcase are skipped here.
+        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libvulkan-dev glslc libglfw3-dev
       - name: Configure
         run: cmake --preset linux-${{ matrix.compiler }}-${{ matrix.config }}
       - name: Build
@@ -61,6 +65,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
+      - name: Install UI dependencies
+        # ui/ needs FreeType; Vulkan + glslc and GLFW turn on its renderer and platform backends.
+        # SDL3 is not packaged on Ubuntu 24.04, so the ui sandbox/showcase are skipped here.
+        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libvulkan-dev glslc libglfw3-dev
       - name: Configure
         run: cmake --preset linux-clang-${{ matrix.sanitizer }}
       - name: Build
@@ -91,6 +99,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
+      - name: Install UI dependencies
+        # ui/ needs FreeType; Vulkan + glslc and GLFW turn on its renderer and platform backends.
+        # SDL3 is not packaged on Ubuntu 24.04, so the ui sandbox/showcase are skipped here.
+        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libvulkan-dev glslc libglfw3-dev
       - name: Install clang-tidy
         run: sudo apt-get update && sudo apt-get install -y clang-tidy-18
       - name: Configure

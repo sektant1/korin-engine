@@ -1,13 +1,26 @@
+# UI unit tests: doctest, no window or GPU. Each binary links as little as it can: the core
+# tests link only korin::ui. Every test is registered with ctest under `ui.` with label `ui`.
 include(FetchContent)
-FetchContent_Declare(doctest
+FetchContent_Declare(korin_ui_doctest
     GIT_REPOSITORY https://github.com/doctest/doctest.git
     GIT_TAG        v2.4.11
-    GIT_SHALLOW    TRUE)
-set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(doctest)
+    GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  do-not-configure)  # header + ctest script only: don't run doctest's CMake
+FetchContent_MakeAvailable(korin_ui_doctest)
+include(${korin_ui_doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake)
+add_library(korin_ui_doctest INTERFACE)
+target_include_directories(korin_ui_doctest SYSTEM INTERFACE ${korin_ui_doctest_SOURCE_DIR})
 
-add_executable(vimkorin_tests
-    main.cpp
+# korin_ui_test(<name> PREFIX <ctest prefix> SOURCES ... LINKS ...)
+function(korin_ui_test name)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "PREFIX" "SOURCES;LINKS")
+    korin_ui_executable(${name} EXCEPTIONS
+        SOURCES main.cpp ${arg_SOURCES}
+        LINKS ${arg_LINKS} korin_ui_doctest)
+    doctest_discover_tests(${name} TEST_PREFIX "${arg_PREFIX}" PROPERTIES LABELS ui)
+endfunction()
+
+korin_ui_test(korin_ui_tests PREFIX "ui." LINKS korin::ui SOURCES
     test_theme.cpp
     test_canvas.cpp
     test_layout_tree.cpp
@@ -37,65 +50,53 @@ add_executable(vimkorin_tests
     test_settings.cpp
     test_texture_usage.cpp
 )
-target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)
 
-include(${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake)
-doctest_discover_tests(vimkorin_tests)
+set(_editor_test_sources test_editor_api.cpp)
+set(_editor_test_links korin::ui_editor)
+if(TARGET korin_ui_glfw)
+    list(APPEND _editor_test_sources test_glfw_router.cpp)
+    list(APPEND _editor_test_links korin::ui_glfw)
+endif()
+if(TARGET korin_ui_sdl3)
+    list(APPEND _editor_test_sources test_input_router.cpp)
+    list(APPEND _editor_test_links korin::ui_sdl3)
+endif()
+korin_ui_test(korin_ui_editor_tests PREFIX "ui.editor." SOURCES ${_editor_test_sources}
+    LINKS ${_editor_test_links})
 
-add_executable(vimkorin_editor_tests main.cpp test_editor_api.cpp)
-target_link_libraries(vimkorin_editor_tests PRIVATE vimkorin::editor doctest::doctest vimkorin_warnings)
-doctest_discover_tests(vimkorin_editor_tests)
-if(VIMKORIN_INSTALL AND PROJECT_IS_TOP_LEVEL)
-    add_test(NAME external_consumer COMMAND ${CMAKE_COMMAND}
-        "-DROOT=${PROJECT_SOURCE_DIR}" "-DBUILD=${PROJECT_BINARY_DIR}"
-        "-DGENERATOR=${CMAKE_GENERATOR}" "-DCOMPILER=${CMAKE_CXX_COMPILER}"
-        "-DCONFIG=$<CONFIG>" "-DLIBDIR=${CMAKE_INSTALL_LIBDIR}"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/consumer.cmake")
-endif()
-if(TARGET vimkorin::glfw)
-    target_sources(vimkorin_editor_tests PRIVATE test_glfw_router.cpp)
-    target_link_libraries(vimkorin_editor_tests PRIVATE vimkorin::glfw)
-endif()
-if(TARGET vimkorin::sdl3)
-    target_sources(vimkorin_editor_tests PRIVATE test_input_router.cpp)
-    target_link_libraries(vimkorin_editor_tests PRIVATE vimkorin::sdl3)
-endif()
-
-if(TARGET vimkorin::neovim)
-    add_executable(vimkorin_neovim_tests main.cpp
-        ${PROJECT_SOURCE_DIR}/neovim/tests/test_rpc.cpp
-        ${PROJECT_SOURCE_DIR}/neovim/tests/test_grid.cpp)
-    find_program(VIMKORIN_NVIM_EXECUTABLE nvim)
-    if(VIMKORIN_NVIM_EXECUTABLE)
-        target_sources(vimkorin_neovim_tests PRIVATE ${PROJECT_SOURCE_DIR}/neovim/tests/test_session.cpp)
-        if(TARGET vimkorin::lua)
-            target_sources(vimkorin_neovim_tests PRIVATE
-                ${PROJECT_SOURCE_DIR}/sandbox/test_editor.cpp ${PROJECT_SOURCE_DIR}/sandbox/editor.cpp)
-            target_include_directories(vimkorin_neovim_tests PRIVATE ${PROJECT_SOURCE_DIR}/sandbox)
-            target_link_libraries(vimkorin_neovim_tests PRIVATE vimkorin::lua vimkorin::editor)
+if(TARGET korin_ui_neovim)
+    set(_nvim_dir "${CMAKE_CURRENT_SOURCE_DIR}/../neovim")
+    set(_sandbox_dir "${CMAKE_CURRENT_SOURCE_DIR}/../sandbox")
+    set(_nvim_sources ${_nvim_dir}/tests/test_rpc.cpp ${_nvim_dir}/tests/test_grid.cpp)
+    set(_nvim_links korin::ui_neovim)
+    find_program(KORIN_UI_NVIM_EXECUTABLE nvim)
+    if(KORIN_UI_NVIM_EXECUTABLE)
+        list(APPEND _nvim_sources ${_nvim_dir}/tests/test_session.cpp)
+        if(TARGET korin_ui_lua)
+            list(APPEND _nvim_sources ${_sandbox_dir}/test_editor.cpp ${_sandbox_dir}/editor.cpp)
+            list(APPEND _nvim_links korin::ui_lua korin::ui_editor)
         endif()
     else()
-        message(STATUS "neovim: integration tests skipped (no nvim on PATH); "
+        message(STATUS "Korin UI: Neovim integration tests skipped (no nvim on PATH); "
                        "RPC and grid tests still run")
     endif()
-    target_include_directories(vimkorin_neovim_tests PRIVATE ${PROJECT_SOURCE_DIR}/neovim/src)
-    target_include_directories(vimkorin_neovim_tests SYSTEM PRIVATE "${VIMKORIN_MSGPACK_INCLUDE}")
-    target_compile_definitions(vimkorin_neovim_tests PRIVATE MSGPACK_NO_BOOST
-        VIMKORIN_RPC_PEER="${PROJECT_SOURCE_DIR}/neovim/tests/rpc_peer.py")
-    target_link_libraries(vimkorin_neovim_tests PRIVATE vimkorin::neovim doctest::doctest vimkorin_warnings)
-    doctest_discover_tests(vimkorin_neovim_tests TEST_PREFIX "neovim: ")
+    korin_ui_test(korin_ui_neovim_tests PREFIX "ui.neovim." SOURCES ${_nvim_sources}
+        LINKS ${_nvim_links})
+    target_include_directories(korin_ui_neovim_tests PRIVATE ${_nvim_dir}/src ${_sandbox_dir})
+    target_include_directories(korin_ui_neovim_tests SYSTEM PRIVATE "${KORIN_UI_MSGPACK_INCLUDE}")
+    target_compile_definitions(korin_ui_neovim_tests PRIVATE MSGPACK_NO_BOOST
+        KR_UI_RPC_PEER="${_nvim_dir}/tests/rpc_peer.py")
 endif()
 
-# Lua runtime tests: a separate binary, so vimkorin_tests keeps linking only the core.
-if(TARGET vimkorin::lua)
-    add_executable(vimkorin_lua_tests main.cpp ${PROJECT_SOURCE_DIR}/lua/tests/test_lua_runtime.cpp)
-    target_link_libraries(vimkorin_lua_tests PRIVATE vimkorin::lua doctest::doctest vimkorin_warnings)
-    doctest_discover_tests(vimkorin_lua_tests TEST_PREFIX "lua: ")
+if(TARGET korin_ui_lua)
+    korin_ui_test(korin_ui_lua_tests PREFIX "ui.lua."
+        SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../lua/tests/test_lua_runtime.cpp
+        LINKS korin::ui_lua)
 endif()
 
 # Dear ImGui panels: headless ImGui, no window or GPU.
-if(TARGET vimkorin::imgui)
-    add_executable(vimkorin_imgui_tests main.cpp ${PROJECT_SOURCE_DIR}/imgui/tests/test_imgui_panel.cpp)
-    target_link_libraries(vimkorin_imgui_tests PRIVATE vimkorin::imgui doctest::doctest vimkorin_warnings)
-    doctest_discover_tests(vimkorin_imgui_tests TEST_PREFIX "imgui: ")
+if(TARGET korin_ui_imgui)
+    korin_ui_test(korin_ui_imgui_tests PREFIX "ui.imgui."
+        SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../imgui/tests/test_imgui_panel.cpp
+        LINKS korin::ui_imgui)
 endif()

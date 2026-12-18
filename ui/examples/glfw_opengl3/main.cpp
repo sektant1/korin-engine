@@ -1,17 +1,16 @@
 // A host engine on GLFW + OpenGL 3.3: no SDL, no Vulkan, no GL headers or library.
 // The engine owns the window, the context and the game's render target; vim-korin
-// routes input (vimkorin::glfw) and draws the editor (vimkorin::opengl3).
+// routes input (kr::ui::glfw) and draws the editor (kr::ui::opengl3).
 //
 //   glfw_opengl3 [--frames N] [--screenshot out.ppm]
 //
 // --frames: quit after N frames (smoke test). --screenshot: write the last frame.
-#include <vimkorin/editor.hpp>
-#include <vimkorin/glfw/input_router.hpp>
-#include <vimkorin/opengl3/renderer.hpp>
+#include "korin/ui/editor.h"
+#include "korin/ui/glfw/input_router.h"
+#include "korin/ui/opengl3/renderer.h"
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
-
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -20,7 +19,9 @@
 
 namespace {
 
-void* gl_proc(const char* name) { return reinterpret_cast<void*>(glfwGetProcAddress(name)); }
+void* gl_proc(const char* name) {
+    return reinterpret_cast<void*>(glfwGetProcAddress(name));
+}
 
 // The few GL calls the "engine" itself makes: clear, a game texture, a screenshot.
 struct EngineGl {
@@ -42,19 +43,22 @@ struct EngineGl {
     Viewport viewport = reinterpret_cast<Viewport>(gl_proc("glViewport"));
 };
 
-constexpr unsigned kColorBufferBit = 0x4000, kTexture2D = 0x0DE1, kRgba = 0x1908,
-                   kRgba8 = 0x8058, kUnsignedByte = 0x1401, kNearest = 0x2600,
-                   kMinFilter = 0x2801, kMagFilter = 0x2800;
+constexpr unsigned kColorBufferBit = 0x4000, kTexture2D = 0x0DE1, kRgba = 0x1908, kRgba8 = 0x8058,
+                   kUnsignedByte = 0x1401, kNearest = 0x2600, kMinFilter = 0x2801, kMagFilter = 0x2800;
 
 // Stands in for the game's render target: a checkerboard.
 unsigned make_game_texture(const EngineGl& gl, int w, int h) {
     std::vector<unsigned char> px(std::size_t(w) * h * 4);
-    for (int y = 0; y < h; ++y)
+    for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
             const bool on = ((x / 32) + (y / 32)) % 2;
             unsigned char* p = &px[(std::size_t(y) * w + x) * 4];
-            p[0] = on ? 0x3A : 0x22; p[1] = on ? 0x5A : 0x2E; p[2] = on ? 0x7A : 0x3A; p[3] = 255;
+            p[0] = on ? 0x3A : 0x22;
+            p[1] = on ? 0x5A : 0x2E;
+            p[2] = on ? 0x7A : 0x3A;
+            p[3] = 255;
         }
+    }
     unsigned tex = 0;
     gl.gen_textures(1, &tex);
     gl.bind_texture(kTexture2D, tex);
@@ -71,24 +75,29 @@ std::int64_t now_ms() {
 }
 
 struct Host {
-    vimkorin::Editor* editor = nullptr;
-    vimkorin::glfw::InputRouter* input = nullptr;
-    int game_keys = 0;  // keys the editor handed to the game
+    kr::ui::Editor* editor = nullptr;
+    kr::ui::glfw::InputRouter* input = nullptr;
+    int game_keys = 0; // keys the editor handed to the game
 };
 
 void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screenshot);
 
-}  // namespace
+} // namespace
 
 int main(int argc, char** argv) {
     int frames = -1;
     const char* screenshot = nullptr;
     for (int i = 1; i < argc; ++i) {
-        if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) frames = std::atoi(argv[++i]);
-        else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) screenshot = argv[++i];
+        if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) {
+            frames = std::atoi(argv[++i]);
+        } else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) {
+            screenshot = argv[++i];
+        }
     }
 
-    if (!glfwInit()) return 2;
+    if (!glfwInit()) {
+        return 2;
+    }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -111,16 +120,20 @@ int main(int argc, char** argv) {
 namespace {
 
 void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screenshot) {
-    using namespace vimkorin;
+    using namespace kr::ui;
     Editor editor({.name = "glfw-opengl3"}, {}, glfw::integer_scale(window));
     std::uint64_t selected = 1;
     EditorConfig config;
     config.scene = {[] { return std::vector<SceneNode>{{1, "Player", {}, {}}, {2, "Camera", {}, {}}}; },
-                    [&] { return selected; }, [&](std::uint64_t id) { selected = id; }};
+                    [&] { return selected; },
+                    [&](std::uint64_t id) { selected = id; }};
     config.layout.tabs = {"hierarchy", "explorer"};
     config.layout.initial = "hierarchy";
     config.layout.pages = {{"Game", "game", {}}};
-    config.actions = {{.name = "BuildGame", .label = "Build game", .menu = "Build", .keys = "<F5>",
+    config.actions = {{.name = "BuildGame",
+                       .label = "Build game",
+                       .menu = "Build",
+                       .keys = "<F5>",
                        .run = [](const CommandArgs&) { return CommandResult{true, "build: ok"}; }}};
     config.initial_workspace = "Game";
 
@@ -130,8 +143,9 @@ void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screens
     const unsigned game_tex = make_game_texture(gl, 640, 360);
     editor.set_game_texture(opengl3::texture_id(game_tex), 640, 360);
     // After the game texture: the initial workspace shows it.
-    if (const auto started = editor.start(config); !started.ok)
+    if (const auto started = editor.start(config); !started.ok) {
         std::fprintf(stderr, "start: %s\n", started.message.c_str());
+    }
 
     glfw::InputRouter input(editor, window);
     editor.set_clipboard(glfw::clipboard(window));
@@ -139,11 +153,15 @@ void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screens
     glfwSetWindowUserPointer(window, &host);
     glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int sc, int action, int mods) {
         auto* h = static_cast<Host*>(glfwGetWindowUserPointer(w));
-        if (h->input->key(key, sc, action, mods, now_ms()) == InputTarget::game) ++h->game_keys;
+        if (h->input->key(key, sc, action, mods, now_ms()) == InputTarget::game) {
+            ++h->game_keys;
+        }
     });
     glfwSetCharCallback(window, [](GLFWwindow* w, unsigned cp) {
         auto* h = static_cast<Host*>(glfwGetWindowUserPointer(w));
-        if (h->input->character(cp, now_ms()) == InputTarget::game) ++h->game_keys;
+        if (h->input->character(cp, now_ms()) == InputTarget::game) {
+            ++h->game_keys;
+        }
     });
     glfwSetCursorPosCallback(window, [](GLFWwindow* w, double x, double y) {
         static_cast<Host*>(glfwGetWindowUserPointer(w))->input->cursor(x, y, now_ms());
@@ -166,10 +184,14 @@ void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screens
     token_color(editor.theme(), Token::desk, ui.color_space(), desk);
     int w = 0, h = 0;
     for (int frame = 0; !glfwWindowShouldClose(window) && !editor.quit(); ++frame) {
-        if (frames >= 0 && frame >= frames) break;
+        if (frames >= 0 && frame >= frames) {
+            break;
+        }
         glfwPollEvents();
         glfwGetFramebufferSize(window, &w, &h);
-        if (w == 0 || h == 0) continue;  // minimized
+        if (w == 0 || h == 0) {
+            continue; // minimized
+        }
         gl.viewport(0, 0, w, h);
         gl.clear_color(desk[0], desk[1], desk[2], 1.0f);
         gl.clear(kColorBufferBit);
@@ -182,8 +204,11 @@ void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screens
             gl.read_pixels(0, 0, w, h, kRgba, kUnsignedByte, px.data());
             if (FILE* f = std::fopen(screenshot, "wb")) {
                 std::fprintf(f, "P6\n%d %d\n255\n", w, h);
-                for (int y = h - 1; y >= 0; --y)
-                    for (int x = 0; x < w; ++x) std::fwrite(&px[(std::size_t(y) * w + x) * 4], 1, 3, f);
+                for (int y = h - 1; y >= 0; --y) {
+                    for (int x = 0; x < w; ++x) {
+                        std::fwrite(&px[(std::size_t(y) * w + x) * 4], 1, 3, f);
+                    }
+                }
                 std::fclose(f);
             }
         }
@@ -192,4 +217,4 @@ void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screens
     std::printf("%d keys went to the game\n", host.game_keys);
 }
 
-}  // namespace
+} // namespace

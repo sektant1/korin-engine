@@ -1,5 +1,5 @@
 #version 450
-// color * texture, as for any vimkorin::DrawData renderer. The atlas view swizzles its
+// color * texture, as for any kr::ui::DrawData renderer. The atlas view swizzles its
 // R8 coverage to (1, 1, 1, R) and samples NEAREST, so glyphs map texel for texel and
 // flat fills read the white texel. Host images (opaque batches) drop their alpha.
 layout(set = 0, binding = 0) uniform sampler2D tex;

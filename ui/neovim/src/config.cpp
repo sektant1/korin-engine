@@ -1,7 +1,8 @@
-#include "config.hpp"
+#include "config.h"
+
 #include <cstdio>
 
-namespace vimkorin::neovim {
+namespace kr::ui::neovim {
 
 std::string bundled_config(const Palette& palette) {
     std::string code = R"lua(
@@ -33,13 +34,13 @@ vim.o.guicursor = 'n-v-c:block-blinkon0,i:block-blinkwait500-blinkon530-blinkoff
 vim.cmd('filetype on')
 vim.cmd('syntax enable')
 vim.cmd('highlight clear')
-_G.vimkorin_ui = { views = {} }
-function vimkorin_ui.snapshot()
-  for win, _ in pairs(vimkorin_ui.views) do
+_G.korin_ui = { views = {} }
+function korin_ui.snapshot()
+  for win, _ in pairs(korin_ui.views) do
     if vim.api.nvim_win_is_valid(win) then
       local buf = vim.api.nvim_win_get_buf(win)
       local pos = vim.api.nvim_win_get_cursor(win)
-      vim.rpcnotify(channel, 'vimkorin_state', win, buf, vim.api.nvim_buf_get_name(buf),
+      vim.rpcnotify(channel, 'korin_ui_state', win, buf, vim.api.nvim_buf_get_name(buf),
         vim.bo[buf].modified, pos[1], pos[2] + 1)
     end
   end
@@ -47,7 +48,7 @@ end
 vim.api.nvim_create_autocmd(
   {'TextChanged', 'TextChangedI', 'TextChangedP', 'BufEnter',
    'BufFilePost', 'BufWritePost', 'CursorMoved', 'CursorMovedI', 'ModeChanged'},
-  {callback = function() vimkorin_ui.snapshot() end})
+  {callback = function() korin_ui.snapshot() end})
 )lua";
     auto hex = [&](Token token) {
         const auto c = color(palette, token);
@@ -56,8 +57,8 @@ vim.api.nvim_create_autocmd(
         return std::string(buf);
     };
     auto highlight = [&](const char* name, Token fg, Token bg, bool bold = false) {
-        code += "vim.api.nvim_set_hl(0, '" + std::string(name) + "', {fg='" + hex(fg) +
-                "', bg='" + hex(bg) + "', bold=" + (bold ? "true" : "false") + "})\n";
+        code += "vim.api.nvim_set_hl(0, '" + std::string(name) + "', {fg='" + hex(fg) + "', bg='" + hex(bg) +
+                "', bold=" + (bold ? "true" : "false") + "})\n";
     };
     highlight("Normal", Token::code_text, Token::code_bg);
     highlight("NormalFloat", Token::code_text, Token::code_bg);
@@ -70,16 +71,23 @@ vim.api.nvim_create_autocmd(
     highlight("IncSearch", Token::desk, Token::accent);
     highlight("Pmenu", Token::text, Token::chrome);
     highlight("PmenuSel", Token::text, Token::line);
-    for (const char* name : {"Statement", "Conditional", "Repeat", "Keyword", "Operator", "Exception"})
+    for (const char* name : {"Statement", "Conditional", "Repeat", "Keyword", "Operator", "Exception"}) {
         highlight(name, Token::code_kw, Token::code_bg);
-    for (const char* name : {"Type", "Structure", "StorageClass", "Typedef"})
+    }
+    for (const char* name : {"Type", "Structure", "StorageClass", "Typedef"}) {
         highlight(name, Token::code_ty, Token::code_bg);
-    for (const char* name : {"Function", "Identifier"}) highlight(name, Token::code_fn, Token::code_bg);
-    for (const char* name : {"String", "Character"}) highlight(name, Token::code_str, Token::code_bg);
-    for (const char* name : {"Number", "Boolean", "Float", "Constant"})
+    }
+    for (const char* name : {"Function", "Identifier"}) {
+        highlight(name, Token::code_fn, Token::code_bg);
+    }
+    for (const char* name : {"String", "Character"}) {
+        highlight(name, Token::code_str, Token::code_bg);
+    }
+    for (const char* name : {"Number", "Boolean", "Float", "Constant"}) {
         highlight(name, Token::code_num, Token::code_bg);
+    }
     highlight("Comment", Token::code_cm, Token::code_bg);
     return code;
 }
 
-}
+} // namespace kr::ui::neovim

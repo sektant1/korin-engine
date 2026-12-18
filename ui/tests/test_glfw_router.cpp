@@ -1,8 +1,9 @@
-#include <doctest/doctest.h>
-#include <vimkorin/glfw/input_router.hpp>
-#include <GLFW/glfw3.h>
+#include "korin/ui/glfw/input_router.h"
 
-using namespace vimkorin;
+#include <GLFW/glfw3.h>
+#include <doctest/doctest.h>
+
+using namespace kr::ui;
 
 // GLFW is never initialized here: glfwGetKeyName gives nothing and the router falls
 // back to the US characters GLFW_KEY_* codes are made of.
@@ -20,7 +21,7 @@ TEST_CASE("GLFW input: a printable key routes on press; its char callback is not
     Editor editor;
     glfw::InputRouter input(editor, nullptr);
     CHECK(input.key(GLFW_KEY_SEMICOLON, 39, GLFW_PRESS, GLFW_MOD_SHIFT, 1) == InputTarget::ignored);
-    CHECK(input.character(':', 1) == InputTarget::editor);  // Shift+; typed ':'
+    CHECK(input.character(':', 1) == InputTarget::editor); // Shift+; typed ':'
     CHECK(editor.input().mode() == Mode::command);
     CHECK(input.key(GLFW_KEY_SEMICOLON, 39, GLFW_RELEASE, GLFW_MOD_SHIFT, 2) == InputTarget::editor);
     CHECK(input.key(GLFW_KEY_W, 25, GLFW_PRESS, 0, 3) == InputTarget::editor);

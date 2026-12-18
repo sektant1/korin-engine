@@ -1,15 +1,17 @@
+#include "korin/ui/key_notation.h"
+#include "korin/ui/line_editor.h"
+
 #include <doctest/doctest.h>
 
-#include "vimkorin/key_notation.hpp"
-#include "vimkorin/line_editor.hpp"
-
-using namespace vimkorin;
+using namespace kr::ui;
 
 namespace {
 void type(LineEditor& e, std::string_view keys) {
-    for (const auto& k : parse_keys(keys)) e.handle(k);
+    for (const auto& k : parse_keys(keys)) {
+        e.handle(k);
+    }
 }
-}  // namespace
+} // namespace
 
 TEST_CASE("typing, cursor movement and backspace") {
     LineEditor e;
@@ -22,7 +24,7 @@ TEST_CASE("typing, cursor movement and backspace") {
     type(e, "<BS><BS>");
     CHECK(e.text() == "sp");
     CHECK(e.cursor() == 0);
-    type(e, "<BS><Left>");  // at the start: nothing happens
+    type(e, "<BS><Left>"); // at the start: nothing happens
     CHECK(e.text() == "sp");
     type(e, "<Right><Right><Right>");
     CHECK(e.cursor() == 2);
@@ -57,7 +59,7 @@ TEST_CASE("history: up/down walk entries, the draft comes back") {
     type(e, "<Up>");
     CHECK(e.text() == "echo 2");
     CHECK(e.cursor() == 6);
-    type(e, "<Up><Up>");  // stops at the oldest
+    type(e, "<Up><Up>"); // stops at the oldest
     CHECK(e.text() == "echo 1");
     type(e, "<Down>");
     CHECK(e.text() == "echo 2");
@@ -71,7 +73,7 @@ TEST_CASE("commit skips empty lines and repeats of the last entry") {
     e.commit();
     e.set("a");
     e.commit();
-    e.commit();  // empty
+    e.commit(); // empty
     type(e, "<Up>");
     CHECK(e.text() == "a");
     type(e, "<Up>");
