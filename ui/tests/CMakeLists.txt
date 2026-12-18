@@ -27,11 +27,34 @@ add_executable(vimkorin_tests
     test_key_help.cpp
     test_which_key.cpp
     test_text_view.cpp
+    test_workspace.cpp
+    test_font_atlas.cpp
+    test_draw_data.cpp
+    test_hierarchy.cpp
+    test_finder.cpp
+    test_actions.cpp
+    test_settings.cpp
+    test_texture_usage.cpp
 )
 target_link_libraries(vimkorin_tests PRIVATE vimkorin::core doctest::doctest vimkorin_warnings)
 
 include(${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake)
 doctest_discover_tests(vimkorin_tests)
+
+add_executable(vimkorin_editor_tests main.cpp test_editor_api.cpp)
+target_link_libraries(vimkorin_editor_tests PRIVATE vimkorin::editor doctest::doctest vimkorin_warnings)
+doctest_discover_tests(vimkorin_editor_tests)
+if(VIMKORIN_INSTALL AND PROJECT_IS_TOP_LEVEL)
+    add_test(NAME external_consumer COMMAND ${CMAKE_COMMAND}
+        "-DROOT=${PROJECT_SOURCE_DIR}" "-DBUILD=${PROJECT_BINARY_DIR}"
+        "-DGENERATOR=${CMAKE_GENERATOR}" "-DCOMPILER=${CMAKE_CXX_COMPILER}"
+        "-DCONFIG=$<CONFIG>" "-DLIBDIR=${CMAKE_INSTALL_LIBDIR}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/consumer.cmake")
+endif()
+if(TARGET vimkorin::sdl3)
+    target_sources(vimkorin_editor_tests PRIVATE test_input_router.cpp)
+    target_link_libraries(vimkorin_editor_tests PRIVATE vimkorin::sdl3)
+endif()
 
 if(TARGET vimkorin::neovim)
     add_executable(vimkorin_neovim_tests main.cpp
@@ -44,7 +67,7 @@ if(TARGET vimkorin::neovim)
             target_sources(vimkorin_neovim_tests PRIVATE
                 ${PROJECT_SOURCE_DIR}/sandbox/test_editor.cpp ${PROJECT_SOURCE_DIR}/sandbox/editor.cpp)
             target_include_directories(vimkorin_neovim_tests PRIVATE ${PROJECT_SOURCE_DIR}/sandbox)
-            target_link_libraries(vimkorin_neovim_tests PRIVATE vimkorin::lua)
+            target_link_libraries(vimkorin_neovim_tests PRIVATE vimkorin::lua vimkorin::editor)
         endif()
     else()
         message(STATUS "neovim: integration tests skipped (no nvim on PATH); "
@@ -63,4 +86,11 @@ if(TARGET vimkorin::lua)
     add_executable(vimkorin_lua_tests main.cpp ${PROJECT_SOURCE_DIR}/lua/tests/test_lua_runtime.cpp)
     target_link_libraries(vimkorin_lua_tests PRIVATE vimkorin::lua doctest::doctest vimkorin_warnings)
     doctest_discover_tests(vimkorin_lua_tests TEST_PREFIX "lua: ")
+endif()
+
+# Dear ImGui panels: headless ImGui, no window or GPU.
+if(TARGET vimkorin::imgui)
+    add_executable(vimkorin_imgui_tests main.cpp ${PROJECT_SOURCE_DIR}/imgui/tests/test_imgui_panel.cpp)
+    target_link_libraries(vimkorin_imgui_tests PRIVATE vimkorin::imgui doctest::doctest vimkorin_warnings)
+    doctest_discover_tests(vimkorin_imgui_tests TEST_PREFIX "imgui: ")
 endif()

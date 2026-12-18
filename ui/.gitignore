@@ -4,3 +4,4 @@
 !docs/*.png
 compile_commands.json
 .cache/
+/.superpowers/

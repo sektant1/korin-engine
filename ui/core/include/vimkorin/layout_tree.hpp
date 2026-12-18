@@ -10,6 +10,9 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace vimkorin {
@@ -99,6 +102,16 @@ public:
     bool contains(WindowId id) const;
     std::size_t window_count() const;
     std::vector<WindowId> windows() const;  // tree order
+
+    // --- Layout files -----------------------------------------------------------------
+    // Text form, one node per line in pre-order, ids and sizes as they are:
+    //   pinned <id> <cols>              (first, when a window is pinned)
+    //   split <v|h> <ratio> <cells>     (then its two children)
+    //   window <id>
+    std::string serialize() const;
+    // The tree serialize() wrote; nullopt for anything malformed (unknown words,
+    // duplicate or zero ids, a missing child, a pinned window that isn't the far left).
+    static std::optional<LayoutTree> parse(std::string_view text);
 
     // Places every window and separator inside `area` (in cells). Windows that would get
     // less than one cell are still listed, with a zero-sized rect.

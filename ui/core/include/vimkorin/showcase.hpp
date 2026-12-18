@@ -19,6 +19,7 @@
 // page, gg/G top and bottom.
 #pragma once
 
+#include "vimkorin/buffer.hpp"
 #include "vimkorin/canvas.hpp"
 #include "vimkorin/command_line.hpp"
 #include "vimkorin/geometry.hpp"
@@ -85,5 +86,23 @@ void draw_showcase(Canvas& canvas, const ShowcaseLayout& layout);
 // Scroll keys; uses the last layout for the page size and the end of the content.
 // Returns true when the key was one of them.
 bool showcase_key(ShowcaseState& state, const KeyEvent& ev, const ShowcaseLayout& layout);
+
+// The page as a window's content: `ws.open(std::make_shared<ShowcaseBuffer>())`, the
+// counterpart of ImGui::ShowDemoWindow(). Saved layouts restore it under type
+// "showcase" once the host registers a factory for it.
+class ShowcaseBuffer final : public Buffer {
+public:
+    std::string title() const override { return "showcase"; }
+    std::string menu() const override { return "Showcase"; }
+    std::string type() const override { return "showcase"; }
+    std::vector<HelpKey> help() const override { return {{"j k", "scroll down / up"}}; }
+    StatusLine status() const override;
+    bool key(const KeyEvent& key) override { return showcase_key(state_, key, layout_); }
+    void draw(Canvas& canvas, Rect px, bool focused) override;
+
+private:
+    ShowcaseState state_;
+    ShowcaseLayout layout_;
+};
 
 }  // namespace vimkorin

@@ -319,3 +319,47 @@ TEST_CASE("pinned: maximizing another window never squeezes the pinned one") {
     CHECK_FALSE(t.resize(1, SplitAxis::vertical, -5, kArea));  // only the pinned split is left
     check_pinned(t, pin, 20);
 }
+
+TEST_CASE("layout files: serialize and parse give back the same windows and sizes") {
+    LayoutTree t;
+    const CellRect area{0, 0, 120, 40};
+    const WindowId pinned = t.pin_left(30);
+    const WindowId a = t.vsplit(1);
+    const WindowId b = t.hsplit(1);
+    t.resize(a, SplitAxis::vertical, 7, area);
+    t.resize(b, SplitAxis::horizontal, -3, area);
+    const std::string text = t.serialize();
+    CHECK(text.starts_with("pinned "));
+
+    auto back = LayoutTree::parse(text);
+    REQUIRE(back);
+    CHECK(back->pinned() == pinned);
+    CHECK(back->windows() == t.windows());
+    const Layout la = t.layout(area), lb = back->layout(area);
+    REQUIRE(la.windows.size() == lb.windows.size());
+    for (std::size_t i = 0; i < la.windows.size(); ++i) {
+        CHECK(la.windows[i].id == lb.windows[i].id);
+        CHECK(la.windows[i].rect == lb.windows[i].rect);
+    }
+    CHECK(back->serialize() == text);
+    // New windows never reuse an id from the file.
+    const WindowId fresh = back->vsplit(a);
+    CHECK(fresh > std::max(std::max(pinned, a), std::max(b, WindowId{1})));
+}
+
+TEST_CASE("layout files: malformed text is refused") {
+    CHECK_FALSE(LayoutTree::parse(""));
+    CHECK_FALSE(LayoutTree::parse("window 0\n"));
+    CHECK_FALSE(LayoutTree::parse("split v 0.5 0\nwindow 1\n"));             // missing child
+    CHECK_FALSE(LayoutTree::parse("split v 0.5 0\nwindow 1\nwindow 1\n"));   // duplicate id
+    CHECK_FALSE(LayoutTree::parse("split x 0.5 0\nwindow 1\nwindow 2\n"));   // axis
+    CHECK_FALSE(LayoutTree::parse("split v 1.5 0\nwindow 1\nwindow 2\n"));   // ratio
+    CHECK_FALSE(LayoutTree::parse("window 1\nwindow 2\n"));                  // trailing node
+    CHECK_FALSE(LayoutTree::parse("pinned 2 30\nsplit v 0.5 30\nwindow 1\nwindow 2\n"));  // not left
+    std::string deep;
+    for (int i = 0; i < 1000; ++i) deep += "split v 0.5 0\n";
+    CHECK_FALSE(LayoutTree::parse(deep));
+    auto one = LayoutTree::parse("window 7\n");
+    REQUIRE(one);
+    CHECK(one->windows() == std::vector<WindowId>{7});
+}

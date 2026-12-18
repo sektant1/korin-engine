@@ -92,3 +92,19 @@ TEST_CASE("text runs sit on the character grid") {
     CHECK(t.color == Token::text);
     CHECK(codepoint_count("héllo") == 5);
 }
+
+TEST_CASE("images keep the host's texture id and skip empty rects and no texture") {
+    const Theme th;
+    const auto m = metrics(1);
+    DrawList dl;
+    Canvas c(th, m, dl);
+    c.image({10, 20, 300, 200}, 7, {0.0f, 1.0f, 1.0f, 0.0f});  // flipped v
+    c.image({0, 0, 0, 10}, 7);
+    c.image({0, 0, 10, 10}, kNoTexture);
+    REQUIRE(dl.cmds.size() == 1);
+    const auto* img = std::get_if<ImageCmd>(&dl.cmds[0]);
+    REQUIRE(img);
+    CHECK(img->rect == Rect{10, 20, 300, 200});
+    CHECK(img->texture == 7);
+    CHECK(img->uv == UvRect{0.0f, 1.0f, 1.0f, 0.0f});
+}

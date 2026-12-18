@@ -1,19 +1,81 @@
 #include "vimkorin/lua/runtime.hpp"
 
 #include "vimkorin/key_notation.hpp"
+#include "vimkorin/workspace.hpp"
 
 #define SOL_ALL_SAFETIES_ON 1
 #define SOL_PRINT_ERRORS 0
 #include <sol/sol.hpp>
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <map>
+#include <optional>
 #include <sstream>
 #include <vector>
 
 namespace vimkorin::lua {
 
 namespace {
+
+template<class T>
+T setting(const sol::table& t, const char* key, T fallback) {
+    auto value = t.get<sol::object>(key);
+    if (!value.valid()) return fallback;
+    if (!value.is<T>()) throw sol::error(std::string("Invalid workspace setting: ") + key);
+    return value.as<T>();
+}
+
+static int width_setting(const sol::table& t, const char* key, int fallback) {
+    const auto n = setting(t,key,static_cast<lua_Integer>(fallback));
+    if (n < 1 || n > 65535) throw sol::error("Workspace width must be between 1 and 65535");
+    return static_cast<int>(n);
+}
+
+static std::size_t sequence_size(const sol::table& t) {
+    std::size_t n = 0;
+    for (const auto& [key, value] : t) {
+        if (!key.is<int>() || key.as<int>() <= 0) throw sol::error("Expected workspace array");
+        ++n;
+    }
+    for (std::size_t i = 1; i <= n; ++i)
+        if (!t.get<sol::object>(i).valid()) throw sol::error("Sparse workspace array");
+    return n;
+}
+
+static void check_keys(const sol::table& t, std::initializer_list<std::string_view> keys) {
+    for (const auto& [key, value] : t)
+        if (!key.is<std::string>() || std::find(keys.begin(),keys.end(),key.as<std::string>()) == keys.end())
+            throw sol::error("Unknown workspace setting");
+}
+
+static WorkspaceLayout layout_spec(const sol::table& t) {
+    check_keys(t,{"width","initial","open_sidebar","tabs","pages"});
+    WorkspaceLayout spec;
+    spec.width = width_setting(t,"width",spec.width);
+    spec.initial = setting(t,"initial",spec.initial);
+    spec.open_sidebar = setting(t,"open_sidebar",true);
+    if (auto tabs = t.get<sol::object>("tabs"); tabs.valid()) {
+        if (!tabs.is<sol::table>()) throw sol::error("Expected tabs array");
+        auto a = tabs.as<sol::table>();
+        spec.tabs.clear();
+        const auto n = sequence_size(a);
+        for (std::size_t i = 1; i <= n; ++i) spec.tabs.push_back(a.get<std::string>(i));
+    }
+    if (auto pages = t.get<sol::object>("pages"); pages.valid()) {
+        if (!pages.is<sol::table>()) throw sol::error("Expected pages array");
+        auto a = pages.as<sol::table>();
+        const auto n = sequence_size(a);
+        for (std::size_t i = 1; i <= n; ++i) {
+            auto p = a.get<sol::table>(i);
+            check_keys(p,{"name","center","right","right_width"});
+            spec.pages.push_back({setting(p,"name",std::string{}), setting(p,"center",std::string{}),
+                                  setting(p,"right",std::string{}), width_setting(p,"right_width",38)});
+        }
+    }
+    return spec;
+}
 
 CommandResult failed(const sol::protected_function_result& r) {
     const sol::error e = r;
@@ -58,12 +120,60 @@ bool nargs_zero(const sol::object& o) {
     return false;
 }
 
+ActionSettings action_settings(const sol::table& t) {
+    ActionSettings s;
+    for (const auto& [key, value] : t) {
+        const auto name = key.is<std::string>() ? key.as<std::string>() : std::string();
+        std::optional<std::string>* field = name == "keys"  ? &s.keys
+                                          : name == "menu"  ? &s.menu
+                                          : name == "label" ? &s.label
+                                                            : nullptr;
+        if (!field) throw sol::error("unknown action setting '" + name + "' (use keys, menu or label)");
+        if (value.is<bool>() && !value.as<bool>()) *field = std::string();
+        else if (value.is<std::string>()) *field = value.as<std::string>();
+        else throw sol::error("action setting '" + name + "' must be a string or false");
+    }
+    return s;
+}
+
+int hex_digit(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+std::map<std::string, Rgb8> palette_settings(const sol::table& t) {
+    std::map<std::string, Rgb8> out;
+    for (const auto& [key, value] : t) {
+        if (!key.is<std::string>()) throw sol::error("palette colors are named");
+        const auto name = key.as<std::string>();
+        bool known = false;
+        for (int i = 0; i < kTokenCount; ++i) known |= token_name(static_cast<Token>(i)) == name;
+        if (!known) throw sol::error("unknown palette color '" + name + "'");
+        const auto hex = value.is<std::string>() ? value.as<std::string>() : std::string();
+        int d[6];
+        bool ok = hex.size() == 7 && hex[0] == '#';
+        for (int i = 0; ok && i < 6; ++i) ok = (d[i] = hex_digit(hex[static_cast<std::size_t>(i) + 1])) >= 0;
+        if (!ok) throw sol::error("palette color '" + name + "' must be \"#RRGGBB\"");
+        out[name] = {static_cast<std::uint8_t>(d[0] * 16 + d[1]), static_cast<std::uint8_t>(d[2] * 16 + d[3]),
+                     static_cast<std::uint8_t>(d[4] * 16 + d[5])};
+    }
+    return out;
+}
+
 }  // namespace
 
 struct Runtime::Impl {
     ModalInput& input;
     CommandRegistry& reg;
     MenuBar* bar = nullptr;
+    Workspace* ws = nullptr;
+    // While a config file runs, vk.action / vk.theme settings collect here and apply as
+    // one batch when it finishes (and only if it succeeds).
+    int collecting = 0;
+    std::map<std::string, ActionSettings> actions;
+    std::map<std::string, Rgb8> colors;
     sol::state L;
 
     explicit Impl(ModalInput& in, MenuBar* menu) : input(in), reg(in.registry()), bar(menu) {
@@ -138,9 +248,26 @@ struct Runtime::Impl {
         menu_add(menu_label, std::move(e));
     }
 
+    const void* managed() const { return ws ? ws->action_owner() : nullptr; }
+
+    // Actions (Workspace::register_action) own their shortcut, command and menu item.
+    void guard_keys(Mode m, const std::string& lhs) {
+        const Keymap* map = input.keymap(m);
+        const KeyAction* a = map && managed() ? map->find(parse_keys(lhs, input.options().leader)) : nullptr;
+        if (a && a->owner == managed())
+            throw sol::error("'" + lhs + "' is the shortcut of action " + a->desc +
+                             "; use vk.action.configure");
+    }
+    void guard_command(const std::string& name) {
+        const CommandInfo* c = managed() ? reg.find(name) : nullptr;
+        if (c && c->name == name && c->owner == managed())
+            throw sol::error("command " + name + " belongs to an action; use vk.action.configure");
+    }
+
     void keymap_set(const sol::object& mode, const std::string& lhs, const sol::object& rhs,
                     sol::optional<sol::table> opts) {
         apply_leader();
+        for (Mode m : modes_of(mode)) guard_keys(m, lhs);
         KeyAction a;
         a.owner = this;
         if (opts) a.desc = opts->get_or<std::string>("desc", "");
@@ -160,6 +287,7 @@ struct Runtime::Impl {
 
     void keymap_del(const sol::object& mode, const std::string& lhs) {
         apply_leader();
+        for (Mode m : modes_of(mode)) guard_keys(m, lhs);
         for (Mode m : modes_of(mode)) input.unmap(m, lhs);
     }
 
@@ -190,6 +318,7 @@ struct Runtime::Impl {
         } else {
             throw sol::error("command must be a string or a function");
         }
+        guard_command(name);
         const bool upper = !name.empty() && name[0] >= 'A' && name[0] <= 'Z';
         if (!upper || !reg.add(name, std::move(fn), {.help = desc, .owner = this}))
             throw sol::error("invalid command name '" + name +
@@ -230,7 +359,10 @@ struct Runtime::Impl {
                                             sol::optional<sol::table> opts) {
             create_user_command(name, cmd, opts);
         };
-        api["del_user_command"] = [this](const std::string& name) { reg.remove(name); };
+        api["del_user_command"] = [this](const std::string& name) {
+            guard_command(name);
+            reg.remove(name);
+        };
         vk["api"] = api;
 
         sol::table menu = L.create_table();
@@ -251,7 +383,13 @@ struct Runtime::Impl {
             bar->add_separator(menu_label, this);
         };
         menu["remove"] = [this](const std::string& menu_label, const std::string& label) {
-            return bar ? bar->remove(menu_label, label) : false;
+            if (!bar) return false;
+            for (const auto& m : bar->menus)
+                for (const auto& e : m.entries)
+                    if (m.label == menu_label && e.label == label && managed() && e.owner == managed())
+                        throw sol::error("menu item " + label + " belongs to action " + e.command +
+                                         "; use vk.action.configure");
+            return bar->remove(menu_label, label);
         };
         vk["menu"] = menu;
 
@@ -280,6 +418,61 @@ struct Runtime::Impl {
     }
 
     void add_commands();
+
+    // Validated as a batch by the Workspace: a failure keeps the active settings.
+    CommandResult apply_settings() {
+        apply_leader();
+        if (auto r = ws->configure_actions(actions); !r.ok) return r;
+        return ws->configure_palette(colors);
+    }
+
+    void setup_settings_api() {
+        sol::table action = L.create_table();
+        action["configure"] = [this](const std::string& name, const sol::table& t) {
+            auto settings = action_settings(t);
+            if (collecting) {
+                actions[name] = std::move(settings);
+                return;
+            }
+            apply_leader();
+            auto next = ws->action_settings();
+            next[name] = std::move(settings);
+            if (auto r = ws->configure_actions(std::move(next)); !r.ok) throw sol::error(r.message);
+        };
+        L["vk"]["action"] = action;
+        sol::table theme = L.create_table();
+        theme["configure"] = [this](const sol::table& t) {
+            auto next = collecting ? colors : ws->palette_overrides();
+            for (auto& [k, v] : palette_settings(t)) next[k] = v;
+            if (collecting) {
+                colors = std::move(next);
+                return;
+            }
+            const auto r = ws->configure_palette(std::move(next));
+            if (!r.ok) throw sol::error(r.message);
+            if (!r.message.empty()) input.echo(r.message);
+        };
+        L["vk"]["theme"] = theme;
+        sol::table settings = L.create_table();
+        settings["set"] = [this](const std::string& path, const sol::object& value) {
+            SettingValue v;
+            if (value.is<bool>()) v = value.as<bool>();
+            else if (value.get_type() == sol::type::number) {
+                const double d = value.as<double>();
+                if (d != static_cast<double>(static_cast<int>(d))) throw sol::error(path + ": not a whole number");
+                v = static_cast<int>(d);
+            } else if (value.is<std::string>()) v = value.as<std::string>();
+            else throw sol::error(path + ": a boolean, number or string");
+            const auto r = ws->settings().set(path, std::move(v));
+            if (!r.ok) throw sol::error(r.message);
+        };
+        settings["get"] = [this](const std::string& path) -> sol::object {
+            const auto v = ws->settings().value(path);
+            if (!v) return sol::lua_nil;
+            return std::visit([&](const auto& x) { return sol::make_object(L, x); }, *v);
+        };
+        L["vk"]["settings"] = settings;
+    }
 };
 
 void Runtime::Impl::add_commands() {
@@ -294,14 +487,34 @@ void Runtime::Impl::add_commands() {
         const std::string path(a.args);
         if (path.empty()) return {false, "E471: Argument required"};
         if (!std::filesystem::exists(path)) return {false, "E484: Can't open file " + path};
+        if (ws && collecting++ == 0) {
+            actions.clear();
+            colors.clear();
+        }
         auto r = L.safe_script_file(path, sol::script_pass_on_error);
-        return r.valid() ? CommandResult{} : failed(r);
+        CommandResult result = r.valid() ? CommandResult{} : failed(r);
+        if (ws && --collecting == 0 && result.ok) result = apply_settings();
+        return result;
     };
     reg.add("source", source, {.min_abbrev = 2, .help = "run a Lua file", .owner = this});
     reg.add("luafile", source, {.min_abbrev = 4, .help = "run a Lua file", .owner = this});
 }
 
 Runtime::Runtime(ModalInput& input, MenuBar* menu) : impl_(std::make_unique<Impl>(input, menu)) {}
+Runtime::Runtime(Workspace& ws) : Runtime(ws.input(), &ws.menu_bar()) {
+    impl_->ws = &ws;
+    impl_->setup_settings_api();
+    auto workspace = impl_->L.create_table();
+    workspace["configure"] = [&ws](const sol::table& t) {
+        const auto spec = layout_spec(t);
+        if (auto r = ws.configure_layout(spec); !r.ok) {
+            // A reload cannot rebuild live pages: the new layout waits for a restart.
+            if (!r.message.starts_with("Layout already in use")) throw sol::error(r.message);
+            ws.input().echo("note: workspace layout changes apply after a restart");
+        }
+    };
+    impl_->L["vk"]["workspace"] = workspace;
+}
 Runtime::~Runtime() = default;
 
 CommandResult Runtime::run(std::string_view code, std::string_view chunk_name) {
@@ -316,6 +529,22 @@ CommandResult Runtime::run_file(const std::string& path) {
 CommandResult Runtime::load_config(const std::string& path) {
     if (!std::filesystem::exists(path)) return {};
     return run_file(path);
+}
+
+CommandResult Runtime::load_configs(const std::vector<std::string>& paths) {
+    auto& impl = *impl_;
+    if (impl.ws && impl.collecting++ == 0) {
+        impl.actions.clear();
+        impl.colors.clear();
+    }
+    CommandResult result;
+    for (const auto& path : paths) {
+        if (path.empty() || !std::filesystem::exists(path)) continue;
+        result = run_file(path);
+        if (!result.ok) break;
+    }
+    if (impl.ws && --impl.collecting == 0 && result.ok) result = impl.apply_settings();
+    return result;
 }
 
 std::string default_config_path(std::string_view app_name) {

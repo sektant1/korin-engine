@@ -5,10 +5,24 @@
 vk.g.mapleader = " "    -- <leader> is Space (the default; set it to change it)
 vk.o.timeoutlen = 800   -- ms to wait for the rest of a key sequence
 
--- Host commands (registered by the engine in C++) bound to keys.
-vk.keymap.set("n", "<leader>b", ":BuildGame<CR>", { desc = "build the game" })
+if vk.workspace and vk.g.inspector then
+    vk.workspace.configure {
+        tabs = { "explorer", "hierarchy" }, width = 30, open_sidebar = false,
+        pages = { { name = "GameView", center = "game", right = "inspector", right_width = 38 } },
+    }
+end
+
+-- Host actions (registered by the engine in C++ with a command, menu item and
+-- shortcut) are moved here, not remapped: keys, menu and label; false hides or clears.
+-- Leaving one out restores its default on :ReloadConfig.
+if vk.action then
+    vk.action.configure("DebugStart", { keys = "<leader>d", label = "Start debugger" })
+end
+-- Palette tokens as "#RRGGBB" (sRGB); they apply at the next start.
+-- vk.theme.configure { accent = "#FF8877" }
+
+-- Plain host commands bound to keys.
 vk.keymap.set("n", "<leader>B", ":BuildGame!<CR>", { desc = "clean build" })
-vk.keymap.set("n", "<leader>d", ":DebugStart<CR>", { desc = "start the debugger" })
 
 -- Menus are data too: F10 / Alt+letter, the mouse, and :Menu Build>Build game.
 -- The host made the Build menu; the config extends it. A `checked` function makes
@@ -37,6 +51,8 @@ end, { desc = "count clicks" })
 
 -- Insert mode: jk leaves INSERT, as in many vim configs.
 vk.keymap.set("i", "jk", "<Esc>", { desc = "leave insert" })
+vk.keymap.set("n", "<leader>w", ":w<CR>", { desc = "save file" })
+vk.keymap.set("n", "<leader>q", ":q<CR>", { desc = "close buffer" })
 
 -- Command mode: <C-b> types a command for you.
 vk.keymap.set("c", "<C-b>", "BuildGame", { desc = "type BuildGame" })

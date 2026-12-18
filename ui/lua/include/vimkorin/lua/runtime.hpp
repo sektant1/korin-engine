@@ -26,6 +26,8 @@
 //   vk.menu.remove(menu, label)
 //   vk.cmd(line)                          runs a command line; raises on failure
 //   vk.notify(msg, level)                 command line message; level "error" fails it
+//   vk.settings.set(path, value)          a Workspace setting ("Game.fov", 90); see :Settings
+//   vk.settings.get(path)                 its current value
 //   vk.g.mapleader                        leader, read when a mapping is set
 //   vk.o.timeoutlen                       key sequence timeout, ms
 //   print(...)                            to the console log
@@ -43,6 +45,9 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
+
+namespace vimkorin { class Workspace; }
 
 namespace vimkorin::lua {
 
@@ -50,6 +55,7 @@ class Runtime {
 public:
     // Commands go to input.registry(); menus (when given) receive vk.menu entries.
     explicit Runtime(ModalInput& input, MenuBar* menu = nullptr);
+    explicit Runtime(Workspace&);
     ~Runtime();
     Runtime(const Runtime&) = delete;
     Runtime& operator=(const Runtime&) = delete;
@@ -58,6 +64,10 @@ public:
     CommandResult run_file(const std::string& path);
     // Runs `path` if it exists; a missing file is not an error.
     CommandResult load_config(const std::string& path);
+    // Runs each existing file in order as one config: vk.action / vk.theme settings
+    // from all of them apply together at the end (the settings panel's file first,
+    // then init.lua, so hand-written settings win).
+    CommandResult load_configs(const std::vector<std::string>& paths);
 
 private:
     struct Impl;

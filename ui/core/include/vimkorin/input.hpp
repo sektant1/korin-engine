@@ -6,6 +6,8 @@
 
 namespace vimkorin {
 
+enum class InputTarget { editor, game, panel, host, ignored };
+
 enum Mod : std::uint8_t {
     mod_none  = 0,
     mod_ctrl  = 1 << 0,

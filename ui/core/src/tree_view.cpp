@@ -3,11 +3,48 @@
 #include "vimkorin/draw_list.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 
 namespace vimkorin {
 
 namespace {
+
+using Icon = std::array<unsigned, 12>;
+
+Icon pixels(TreeIcon icon) {
+    switch (icon) {
+        case TreeIcon::world:  return {0x0F0,0x318,0x52A,0x52A,0xA25,0xFFF,0xA25,0xA25,0x52A,0x52A,0x318,0x0F0};
+        case TreeIcon::entity: return {0x0F0,0x108,0x108,0x108,0x0F0,0x000,0x1F8,0x204,0x402,0x402,0x402,0x7FE};
+        case TreeIcon::camera: return {0,0,0xFF0,0x813,0x815,0x819,0x819,0x815,0x813,0xFF0,0,0};
+        case TreeIcon::weapon: return {0x007,0x00F,0x01F,0x03E,0x07C,0x0F8,0x4F0,0x2E0,0x1C0,0x360,0x630,0xC00};
+        case TreeIcon::light:  return {0x060,0x462,0x204,0x0F0,0x108,0xD0B,0xD0B,0x108,0x0F0,0x204,0x462,0x060};
+        case TreeIcon::mesh:   return {0x060,0x198,0x606,0x801,0xE07,0x999,0x861,0x861,0x861,0x666,0x198,0x060};
+        case TreeIcon::ui:     return {0,0xFFF,0x801,0xFFF,0x901,0x901,0x901,0x901,0x901,0x901,0xFFF,0};
+        default: return {};
+    }
+}
+
+void draw_icon(Canvas& canvas, const TreeRow& row, int height) {
+    const auto mask = pixels(row.icon);
+    constexpr int size = static_cast<int>(Icon{}.size());
+    const int unit = std::min(canvas.metrics().scale, std::min(height, 2 * canvas.metrics().cell_w()) / size);
+    if (!unit) return;
+    const int top = row.y + (height - size * unit) / 2;
+    for (int y = 0; y < size; ++y) {
+        const auto bits = mask[static_cast<std::size_t>(y)];
+        int x = 0;
+        while (x < size) {
+            if (!(bits & (1u << (size - x - 1)))) {
+                ++x;
+                continue;
+            }
+            const int start = x;
+            while (x < size && (bits & (1u << (size - x - 1)))) ++x;
+            canvas.fill({row.icon_x + start * unit, top + y * unit, (x - start) * unit, unit}, row.marker_color);
+        }
+    }
+}
 
 int count(const TreeView& t) { return static_cast<int>(t.items.size()); }
 
@@ -81,13 +118,21 @@ TreeLayout layout_tree_view(const TreeView& t, Rect area, const Theme& th, const
         r.item = idx;
         r.y = area.y + row * L.row_h;
         const int x0 = area.x + it.depth * indent;
-        for (int k = 0; k < it.depth; ++k)
+        for (int k = 0; k < it.depth && area.x + k * indent + adv + line_w <= area.right(); ++k)
             r.guides.push_back({area.x + k * indent + adv, r.y, line_w, L.row_h});
 
-        r.marker_x = x0 + pad;
+        const bool has_icon = it.icon != TreeIcon::none;
+        r.marker_x = x0 + (has_icon ? std::max(adv, pad) : pad);
         if (it.folder) r.marker = it.open ? "▾" : "▸";
-        else if (idx == t.active) r.marker = ">";
+        else if (!has_icon && idx == t.active) r.marker = ">";
         r.name_x = r.marker_x + th.tree.marker_cells * adv + gap;
+        r.icon_x = r.name_x;
+        if (has_icon) {
+            r.selected = idx == t.active && area.x + adv <= area.right();
+            if (r.icon_x + 2 * adv <= area.right()) r.icon = it.icon;
+            r.name_x += 2 * adv;
+        }
+        if (r.marker_x + adv > area.right()) r.marker.clear();
 
         // Meta (then `[+]`) right-aligned in the small font; the name gets what is left.
         int right = area.right() - pad;
@@ -96,7 +141,7 @@ TreeLayout layout_tree_view(const TreeView& t, Rect area, const Theme& th, const
             r.dirty_x = right - 3 * sadv;
             right = r.dirty_x - (it.meta.empty() ? 0 : sadv);
         }
-        if (!it.meta.empty()) {
+        if (!it.meta.empty() && (!has_icon || right - codepoint_count(it.meta) * sadv >= r.name_x + adv + gap)) {
             r.meta = it.meta;
             r.meta_x = right - codepoint_count(it.meta) * sadv;
             right = r.meta_x;
@@ -128,6 +173,9 @@ void draw_tree_view(Canvas& c, const TreeLayout& L) {
         for (const auto& g : r.guides) c.fill(g, Token::line);
     }
     for (const auto& r : L.rows) {
+        if (r.selected)
+            c.text(L.area.x, r.y, L.row_h, FontRole::grid, r.marker_color, ">", true);
+        if (r.icon != TreeIcon::none) draw_icon(c, r, L.row_h);
         if (!r.marker.empty())
             c.text(r.marker_x, r.y, L.row_h, FontRole::grid, r.marker_color, r.marker, r.bold);
         if (!r.name.empty())

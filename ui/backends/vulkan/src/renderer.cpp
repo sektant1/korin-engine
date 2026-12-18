@@ -1,4 +1,6 @@
 #include "vimkorin/vulkan/renderer.hpp"
+#include "texture_usage.hpp"
+#include <utility>
 
 #include <cstring>
 #include <algorithm>
@@ -16,6 +18,12 @@ const std::uint32_t kVertSpv[] =
 const std::uint32_t kFragSpv[] =
 #include "cell.frag.inc"
     ;
+
+// Matches the shaders' push constant block.
+struct Push {
+    float viewport[2];
+    std::uint32_t opaque;
+};
 
 void check(VkResult r, const char* what) {
     if (r != VK_SUCCESS)
@@ -49,16 +57,6 @@ void transition(VkCommandBuffer cmd, VkImage image, VkImageLayout from, VkImageL
     vkCmdPipelineBarrier2(cmd, &dep);
 }
 
-void to_target(const Theme& theme, Token t, bool linear, float out[3]) {
-    const Rgb8 c = theme[t];
-    if (linear) {
-        const LinearRgb l = to_linear(c);
-        out[0] = l.r; out[1] = l.g; out[2] = l.b;
-    } else {
-        out[0] = c.r / 255.0f; out[1] = c.g / 255.0f; out[2] = c.b / 255.0f;
-    }
-}
-
 }  // namespace
 
 bool is_srgb_format(VkFormat f) {
@@ -74,7 +72,7 @@ bool is_srgb_format(VkFormat f) {
 
 VkClearColorValue clear_color(const Theme& theme, Token token, VkFormat format) {
     float c[3];
-    to_target(theme, token, is_srgb_format(format), c);
+    token_color(theme, token, is_srgb_format(format) ? ColorSpace::linear : ColorSpace::srgb, c);
     VkClearColorValue v{};
     v.float32[0] = c[0]; v.float32[1] = c[1]; v.float32[2] = c[2]; v.float32[3] = 1.0f;
     return v;
@@ -82,7 +80,8 @@ VkClearColorValue clear_color(const Theme& theme, Token token, VkFormat format) 
 
 Renderer::Renderer(const InitInfo& info, FontAtlas& atlas)
     : info_(info), atlas_(atlas), linear_(is_srgb_format(info.color_format)),
-      frames_(info.frames_in_flight) {
+      usage_(std::make_unique<TextureUsage>(info.frames_in_flight)), frames_(info.frames_in_flight) {
+    if (info.frames_in_flight == 0) throw std::invalid_argument("vimkorin: frames_in_flight is 0");
     create_atlas();
     create_pipeline();
 }
@@ -90,13 +89,17 @@ Renderer::Renderer(const InitInfo& info, FontAtlas& atlas)
 Renderer::~Renderer() {
     VkDevice d = info_.device;
     vkDeviceWaitIdle(d);
+    usage_->drain();
     for (auto& f : frames_) {
         if (f.buffer) vkDestroyBuffer(d, f.buffer, nullptr);
         if (f.memory) vkFreeMemory(d, f.memory, nullptr);
     }
-    vkDestroyBuffer(d, staging_, nullptr);
-    vkFreeMemory(d, staging_memory_, nullptr);
+    for (auto& st : staging_) {
+        vkDestroyBuffer(d, st.buffer, nullptr);
+        vkFreeMemory(d, st.memory, nullptr);
+    }
     vkDestroySampler(d, sampler_, nullptr);
+    vkDestroySampler(d, image_sampler_, nullptr);
     vkDestroyImageView(d, atlas_view_, nullptr);
     vkDestroyImage(d, atlas_image_, nullptr);
     vkFreeMemory(d, atlas_memory_, nullptr);
@@ -156,6 +159,9 @@ void Renderer::create_atlas() {
     vi.image = atlas_image_;
     vi.viewType = VK_IMAGE_VIEW_TYPE_2D;
     vi.format = VK_FORMAT_R8_UNORM;
+    // Coverage in alpha, white in color: the DrawData shader is color * texture.
+    vi.components = {VK_COMPONENT_SWIZZLE_ONE, VK_COMPONENT_SWIZZLE_ONE, VK_COMPONENT_SWIZZLE_ONE,
+                     VK_COMPONENT_SWIZZLE_R};
     vi.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
     check(vkCreateImageView(d, &vi, nullptr, &atlas_view_), "vkCreateImageView(atlas)");
 
@@ -163,14 +169,19 @@ void Renderer::create_atlas() {
     si.magFilter = si.minFilter = VK_FILTER_NEAREST;
     si.addressModeU = si.addressModeV = si.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     check(vkCreateSampler(d, &si, nullptr, &sampler_), "vkCreateSampler");
+    si.magFilter = si.minFilter = VK_FILTER_LINEAR;
+    check(vkCreateSampler(d, &si, nullptr, &image_sampler_), "vkCreateSampler(image)");
 
-    make_buffer(VkDeviceSize{FontAtlas::kSize} * FontAtlas::kSize,
-                VK_BUFFER_USAGE_TRANSFER_SRC_BIT, staging_, staging_memory_, &staging_mapped_);
+    staging_.resize(info_.frames_in_flight);
+    for (auto& st : staging_)
+        make_buffer(VkDeviceSize{FontAtlas::kSize} * FontAtlas::kSize,
+                    VK_BUFFER_USAGE_TRANSFER_SRC_BIT, st.buffer, st.memory, &st.mapped);
 }
 
 void Renderer::create_pipeline() {
     VkDevice d = info_.device;
 
+    // binding 0: the batch's texture (the glyph atlas or a host image).
     VkDescriptorSetLayoutBinding b{};
     b.binding = 0;
     b.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
@@ -181,26 +192,17 @@ void Renderer::create_pipeline() {
     sl.pBindings = &b;
     check(vkCreateDescriptorSetLayout(d, &sl, nullptr, &set_layout_), "set layout");
 
-    VkDescriptorPoolSize ps{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1};
+    VkDescriptorPoolSize ps{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, kMaxTextures + 1};
     VkDescriptorPoolCreateInfo dp{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
-    dp.maxSets = 1;
+    dp.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+    dp.maxSets = kMaxTextures + 1;
     dp.poolSizeCount = 1;
     dp.pPoolSizes = &ps;
     check(vkCreateDescriptorPool(d, &dp, nullptr, &desc_pool_), "descriptor pool");
-    VkDescriptorSetAllocateInfo da{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-    da.descriptorPool = desc_pool_;
-    da.descriptorSetCount = 1;
-    da.pSetLayouts = &set_layout_;
-    check(vkAllocateDescriptorSets(d, &da, &set_), "descriptor set");
-    VkDescriptorImageInfo img{sampler_, atlas_view_, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    VkWriteDescriptorSet w{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-    w.dstSet = set_;
-    w.descriptorCount = 1;
-    w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    w.pImageInfo = &img;
-    vkUpdateDescriptorSets(d, 1, &w, 0, nullptr);
+    set_ = make_set(atlas_view_, sampler_);
 
-    VkPushConstantRange pr{VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(float) * 2};
+    VkPushConstantRange pr{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+                           sizeof(Push)};
     VkPipelineLayoutCreateInfo pl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     pl.setLayoutCount = 1;
     pl.pSetLayouts = &set_layout_;
@@ -220,11 +222,11 @@ void Renderer::create_pipeline() {
     stages[1].module = fs;
     stages[1].pName = "main";
 
-    VkVertexInputBindingDescription bind{0, sizeof(Instance), VK_VERTEX_INPUT_RATE_INSTANCE};
+    VkVertexInputBindingDescription bind{0, sizeof(DrawVertex), VK_VERTEX_INPUT_RATE_VERTEX};
     VkVertexInputAttributeDescription attrs[3] = {
-        {0, 0, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(Instance, rect)},
-        {1, 0, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(Instance, uv)},
-        {2, 0, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(Instance, color)},
+        {0, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(DrawVertex, pos)},
+        {1, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(DrawVertex, uv)},
+        {2, 0, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(DrawVertex, color)},
     };
     VkPipelineVertexInputStateCreateInfo vin{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
     vin.vertexBindingDescriptionCount = 1;
@@ -287,111 +289,192 @@ void Renderer::create_pipeline() {
     vkDestroyShaderModule(d, fs, nullptr);
 }
 
-void Renderer::ensure_capacity(FrameBuffer& fb, std::size_t count) {
-    if (count <= fb.capacity) return;
+VkDescriptorSet Renderer::make_set(VkImageView image, VkSampler sampler) {
+    VkDescriptorSetAllocateInfo da{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+    da.descriptorPool = desc_pool_;
+    da.descriptorSetCount = 1;
+    da.pSetLayouts = &set_layout_;
+    VkDescriptorSet set;
+    check(vkAllocateDescriptorSets(info_.device, &da, &set), "descriptor set");
+    const VkDescriptorImageInfo img{sampler, image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    VkWriteDescriptorSet w{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+    w.dstSet = set;
+    w.descriptorCount = 1;
+    w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    w.pImageInfo = &img;
+    vkUpdateDescriptorSets(info_.device, 1, &w, 0, nullptr);
+    return set;
+}
+
+TextureId Renderer::add_texture(VkImageView view, VkSampler sampler) {
+    if (!view) throw std::invalid_argument("vimkorin: add_texture needs an image view");
+    if (textures_.size() >= kMaxTextures) throw std::runtime_error("vimkorin: too many textures");
+    const TextureId id = next_texture_++;
+    textures_[id] = make_set(view, sampler ? sampler : image_sampler_);
+    return id;
+}
+
+TextureRegistration::~TextureRegistration() { reset(); }
+
+TextureRegistration::TextureRegistration(TextureRegistration&& other) noexcept
+    : renderer_(std::exchange(other.renderer_, nullptr)), id_(std::exchange(other.id_, kNoTexture)) {}
+
+TextureRegistration& TextureRegistration::operator=(TextureRegistration&& other) noexcept {
+    if (this != &other) {
+        reset();
+        renderer_ = std::exchange(other.renderer_, nullptr);
+        id_ = std::exchange(other.id_, kNoTexture);
+    }
+    return *this;
+}
+
+void TextureRegistration::replace(VkImageView view, VkSampler sampler, std::function<void()> released) {
+    if (!renderer_) throw std::logic_error("vimkorin: empty texture registration");
+    *this = renderer_->register_texture(view, sampler, std::move(released));
+}
+
+void TextureRegistration::reset() noexcept {
+    auto* owner = std::exchange(renderer_, nullptr);
+    if (owner) owner->usage_->retire(std::exchange(id_, kNoTexture));
+}
+
+TextureRegistration Renderer::register_texture(VkImageView view, VkSampler sampler, std::function<void()> released) {
+    const auto id = add_texture(view, sampler);
+    try {
+        usage_->track(id, [this, id, released = std::move(released)] {
+            remove_texture(id);
+            if (released) released();
+        });
+    } catch (...) {
+        remove_texture(id);
+        throw;
+    }
+    return TextureRegistration(*this, id);
+}
+
+void Renderer::complete_frame(std::uint32_t index) {
+    if (index >= info_.frames_in_flight) throw std::out_of_range("vimkorin: invalid frame slot");
+    usage_->complete(index);
+}
+
+void Renderer::remove_texture(TextureId id) {
+    if (usage_->managed(id)) return;
+    const auto it = textures_.find(id);
+    if (it == textures_.end()) return;
+    vkFreeDescriptorSets(info_.device, desc_pool_, 1, &it->second);
+    textures_.erase(it);
+}
+
+void Renderer::ensure_capacity(FrameBuffer& fb, std::size_t bytes) {
+    if (bytes <= fb.capacity) return;
     // Safe: the host waited for this frame slot before calling prepare().
     if (fb.buffer) {
         vkDestroyBuffer(info_.device, fb.buffer, nullptr);
         vkFreeMemory(info_.device, fb.memory, nullptr);
     }
-    std::size_t cap = 1024;
-    while (cap < count) cap *= 2;
-    make_buffer(cap * sizeof(Instance), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, fb.buffer, fb.memory,
-                &fb.mapped);
+    std::size_t cap = std::size_t{64} * 1024;
+    while (cap < bytes) cap *= 2;
+    make_buffer(cap, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT, fb.buffer,
+                fb.memory, &fb.mapped);
     fb.capacity = cap;
 }
 
-void Renderer::upload_atlas(VkCommandBuffer cmd) {
-    // New glyphs are rare (first use of a character or a new scale); waiting for the
-    // GPU keeps the shared staging buffer simple.
-    vkDeviceWaitIdle(info_.device);
-    std::memcpy(staging_mapped_, atlas_.pixels().data(), atlas_.pixels().size());
+Renderer::FrameBuffer& Renderer::slot(std::uint32_t frame_index, std::uint32_t target) {
+    if (frame_index >= info_.frames_in_flight)
+        throw std::out_of_range("vimkorin: frame_index >= frames_in_flight");
+    const std::size_t i = std::size_t(target) * info_.frames_in_flight + frame_index;
+    if (i >= frames_.size()) frames_.resize(i + 1);
+    return frames_[i];
+}
+
+// Copies the atlas' dirty rect into this frame slot's staging buffer (at the same
+// texels) and records the copy. The barrier before it waits, on the GPU, for earlier
+// frames still sampling the atlas; nothing waits on the CPU.
+void Renderer::upload_atlas(VkCommandBuffer cmd, std::uint32_t frame_index) {
+    // Until the first upload the image holds nothing worth keeping: send it all.
+    const Rect r = atlas_initialized_ ? atlas_.dirty_rect()
+                                      : Rect{0, 0, FontAtlas::kSize, FontAtlas::kSize};
+    Staging& st = staging_.at(frame_index);
+    const auto* src = atlas_.pixels().data();
+    auto* dst = static_cast<std::uint8_t*>(st.mapped);
+    for (int y = r.y; y < r.bottom(); ++y) {
+        const std::size_t at = std::size_t(y) * FontAtlas::kSize + std::size_t(r.x);
+        std::memcpy(dst + at, src + at, std::size_t(r.w));
+    }
     transition(cmd, atlas_image_,
-                     atlas_initialized_ ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-                                        : VK_IMAGE_LAYOUT_UNDEFINED,
-                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+               atlas_initialized_ ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED,
+               VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     VkBufferImageCopy region{};
+    region.bufferOffset = VkDeviceSize(r.y) * FontAtlas::kSize + VkDeviceSize(r.x);
+    region.bufferRowLength = FontAtlas::kSize;
     region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    region.imageExtent = {FontAtlas::kSize, FontAtlas::kSize, 1};
-    vkCmdCopyBufferToImage(cmd, staging_, atlas_image_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
+    region.imageOffset = {r.x, r.y, 0};
+    region.imageExtent = {std::uint32_t(r.w), std::uint32_t(r.h), 1};
+    vkCmdCopyBufferToImage(cmd, st.buffer, atlas_image_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
                            &region);
     transition(cmd, atlas_image_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     atlas_initialized_ = true;
     atlas_.clear_dirty();
 }
 
 void Renderer::prepare(VkCommandBuffer cmd, std::uint32_t frame_index, const Theme& theme,
-                       const CellMetrics& metrics, const DrawList& list) {
-    scratch_.clear();
-    for (const auto& c : list.cmds) {
-        if (const auto* f = std::get_if<FillCmd>(&c)) {
-            Instance in{};
-            in.rect[0] = float(f->rect.x); in.rect[1] = float(f->rect.y);
-            in.rect[2] = float(f->rect.w); in.rect[3] = float(f->rect.h);
-            to_target(theme, f->color, linear_, in.color);
-            in.color[3] = 0.0f;
-            scratch_.push_back(in);
-        } else if (const auto* t = std::get_if<TextCmd>(&c)) {
-            const FontMetrics& fm = metrics.font(t->role);
-            const int baseline = t->y + fm.baseline_in(t->box_h);
-            float color[3];
-            to_target(theme, t->color, linear_, color);
-            int pen = t->x;
-            for (std::size_t i = 0; i < t->utf8.size(); pen += t->cluster ? 0 : fm.advance) {
-                const char32_t cp = next_codepoint(t->utf8, i);
-                const AtlasGlyph* g = atlas_.glyph(fm.px_size, t->bold, cp);
-                if (!g) continue;
-                Instance in{};
-                in.rect[0] = float(pen + g->bearing_x);
-                in.rect[1] = float(baseline - g->bearing_y);
-                in.rect[2] = float(g->w);
-                in.rect[3] = float(g->h);
-                in.uv[0] = float(g->u); in.uv[1] = float(g->v);
-                in.uv[2] = float(g->w); in.uv[3] = float(g->h);
-                if (t->clip) {
-                    const float x = std::max(in.rect[0], float(t->clip->x));
-                    const float y = std::max(in.rect[1], float(t->clip->y));
-                    const float right = std::min(in.rect[0] + in.rect[2], float(t->clip->right()));
-                    const float bottom = std::min(in.rect[1] + in.rect[3], float(t->clip->bottom()));
-                    if (right <= x || bottom <= y) continue;
-                    in.uv[0] += x - in.rect[0];
-                    in.uv[1] += y - in.rect[1];
-                    in.rect[0] = x; in.rect[1] = y;
-                    in.rect[2] = in.uv[2] = right - x;
-                    in.rect[3] = in.uv[3] = bottom - y;
-                }
-                std::memcpy(in.color, color, sizeof color);
-                in.color[3] = 1.0f;
-                scratch_.push_back(in);
-            }
-        }
-    }
+                       const CellMetrics& metrics, const DrawList& list, std::uint32_t target) {
+    FrameBuffer& fb = slot(frame_index, target);
+    fb.batches.clear();
+    data_.clear();
+    TessellateOptions options;
+    options.color_space = linear_ ? ColorSpace::linear : ColorSpace::srgb;
+    options.accept_image = [&](TextureId id) {
+        return textures_.contains(id) && usage_->use(id, frame_index);
+    };
+    tessellate(list, theme, metrics, atlas_, options, data_);
+    for (const DrawBatch& b : data_.batches)
+        fb.batches.push_back({b.index_offset, b.index_count,
+                              b.texture == kFontAtlasTexture ? set_ : textures_.at(b.texture),
+                              b.opaque});
 
-    if (atlas_.dirty()) upload_atlas(cmd);
+    if (atlas_.dirty() || !atlas_initialized_) upload_atlas(cmd, frame_index);
 
-    FrameBuffer& fb = frames_.at(frame_index);
-    ensure_capacity(fb, scratch_.size());
-    if (!scratch_.empty())
-        std::memcpy(fb.mapped, scratch_.data(), scratch_.size() * sizeof(Instance));
-    fb.count = static_cast<std::uint32_t>(scratch_.size());
+    const std::size_t vbytes = data_.vertices.size() * sizeof(DrawVertex);
+    const std::size_t ibytes = data_.indices.size() * sizeof(DrawIndex);
+    ensure_capacity(fb, vbytes + ibytes);
+    fb.index_offset = vbytes;  // DrawVertex is 32 bytes: indices stay 4-byte aligned
+    auto* dst = static_cast<std::uint8_t*>(fb.mapped);
+    if (vbytes) std::memcpy(dst, data_.vertices.data(), vbytes);
+    if (ibytes) std::memcpy(dst + vbytes, data_.indices.data(), ibytes);
 }
 
-void Renderer::draw(VkCommandBuffer cmd, std::uint32_t frame_index, VkExtent2D target) {
-    FrameBuffer& fb = frames_.at(frame_index);
-    if (fb.count == 0 || !atlas_initialized_) return;
-    VkViewport viewport{0, 0, float(target.width), float(target.height), 0, 1};
-    VkRect2D scissor{{0, 0}, target};
+void Renderer::draw(VkCommandBuffer cmd, std::uint32_t frame_index, VkExtent2D extent,
+                    std::uint32_t target) {
+    FrameBuffer& fb = slot(frame_index, target);
+    if (fb.batches.empty() || !atlas_initialized_) return;
+    VkViewport viewport{0, 0, float(extent.width), float(extent.height), 0, 1};
+    VkRect2D scissor{{0, 0}, extent};
     vkCmdSetViewport(cmd, 0, 1, &viewport);
     vkCmdSetScissor(cmd, 0, 1, &scissor);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout_, 0, 1, &set_, 0,
-                            nullptr);
-    const float vp[2] = {float(target.width), float(target.height)};
-    vkCmdPushConstants(cmd, layout_, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof vp, vp);
     VkDeviceSize offset = 0;
     vkCmdBindVertexBuffers(cmd, 0, 1, &fb.buffer, &offset);
-    vkCmdDraw(cmd, 6, fb.count, 0, 0);
+    vkCmdBindIndexBuffer(cmd, fb.buffer, fb.index_offset, VK_INDEX_TYPE_UINT32);
+    Push push{{float(extent.width), float(extent.height)}, 0};
+    VkDescriptorSet bound = VK_NULL_HANDLE;
+    bool pushed = false;
+    for (const Batch& b : fb.batches) {
+        if (b.set != bound) {
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout_, 0, 1, &b.set, 0,
+                                    nullptr);
+            bound = b.set;
+        }
+        const std::uint32_t opaque = b.opaque ? 1u : 0u;
+        if (!pushed || push.opaque != opaque) {
+            push.opaque = opaque;
+            vkCmdPushConstants(cmd, layout_, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                               0, sizeof push, &push);
+            pushed = true;
+        }
+        vkCmdDrawIndexed(cmd, b.index_count, 1, b.index_offset, 0, 0);
+    }
 }
 
 }  // namespace vimkorin::vulkan

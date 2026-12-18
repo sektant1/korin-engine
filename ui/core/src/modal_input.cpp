@@ -22,6 +22,10 @@ Keymap* ModalInput::keymap(Mode mode) {
     }
 }
 
+const Keymap* ModalInput::keymap(Mode mode) const {
+    return const_cast<ModalInput*>(this)->keymap(mode);
+}
+
 void ModalInput::set_mode(Mode m) {
     mode_ = m;
     seq_.reset();

@@ -28,6 +28,10 @@ std::uint64_t key(int px, bool bold, char32_t cp) {
 }
 }  // namespace
 
+std::span<const unsigned char> embedded_font_ttf(bool bold) {
+    return bold ? std::span<const unsigned char>(kBoldTtf) : std::span<const unsigned char>(kRegularTtf);
+}
+
 struct FontAtlas::Impl {
     FT_Library lib = nullptr;
     FT_Face regular = nullptr;
@@ -42,6 +46,7 @@ FontAtlas::FontAtlas()
         FT_New_Memory_Face(impl_->lib, kBoldTtf, sizeof kBoldTtf, 0, &impl_->bold))
         throw std::runtime_error("cannot load embedded font");
     init_check();
+    pixels_[0] = 255;
 }
 
 FontAtlas::FontAtlas(const std::string& regular_ttf, const std::string& bold_ttf)
@@ -52,6 +57,7 @@ FontAtlas::FontAtlas(const std::string& regular_ttf, const std::string& bold_ttf
     if (FT_New_Face(impl_->lib, bold_ttf.c_str(), 0, &impl_->bold))
         throw std::runtime_error("cannot load font: " + bold_ttf);
     init_check();
+    pixels_[0] = 255;
 }
 
 void FontAtlas::init_check() {
@@ -108,7 +114,7 @@ const AtlasGlyph* FontAtlas::glyph(int px_size, bool bold, char32_t cp) {
                             bm.buffer + std::ptrdiff_t(y) * bm.pitch, std::size_t(g.w));
             shelf_x_ += g.w + 1;
             shelf_h_ = std::max(shelf_h_, g.h);
-            dirty_ = true;
+            mark_dirty({g.u, g.v, g.w, g.h});
         }
     }
     auto [it, _] = glyphs_.emplace(k, g);
@@ -118,9 +124,20 @@ const AtlasGlyph* FontAtlas::glyph(int px_size, bool bold, char32_t cp) {
 void FontAtlas::reset() {
     glyphs_.clear();
     std::fill(pixels_.begin(), pixels_.end(), std::uint8_t{0});
+    pixels_[0] = 255;  // the white texel flat fills sample (draw_data.hpp)
     shelf_x_ = shelf_y_ = 1;
     shelf_h_ = 0;
-    dirty_ = true;
+    dirty_ = {0, 0, kSize, kSize};
+}
+
+void FontAtlas::mark_dirty(Rect r) {
+    if (dirty_.empty()) {
+        dirty_ = r;
+        return;
+    }
+    const int x0 = std::min(dirty_.x, r.x), y0 = std::min(dirty_.y, r.y);
+    const int x1 = std::max(dirty_.right(), r.right()), y1 = std::max(dirty_.bottom(), r.bottom());
+    dirty_ = {x0, y0, x1 - x0, y1 - y0};
 }
 
 CellMetrics measure_cell_metrics(FontAtlas& atlas, const Theme& theme, int scale) {

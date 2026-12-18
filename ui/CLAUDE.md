@@ -109,8 +109,10 @@ left-aligned monospace text >= 14 px.
 ## Layout of the repo
 
 - `core/` — `vimkorin::core`: theme, cell metrics, draw list, canvas, font atlas (CPU,
-  FreeType, embedded JetBrains Mono NL), layout tree, focus, widgets. No SDL, no
-  Vulkan. Everything here is unit-testable.
+  FreeType, embedded JetBrains Mono NL), layout tree, focus, widgets, and
+  `vimkorin::Workspace` (the whole editor behind `key`/`mouse`/`tick`/`frame`; host panels
+  are `Buffer`s, text comes from a `TextBackend`). No SDL, no Vulkan. Everything here is
+  unit-testable; `tests/test_workspace.cpp` drives the Workspace with a fake TextBackend.
 - `backends/vulkan/` — `vimkorin::vulkan`: renders a DrawList into the host's command
   buffer (dynamic rendering). `backends/sdl3/` — `vimkorin::sdl3`: input and DPI.
 - `app/` — `vimkorin::app`: SDL3 window + Vulkan swapchain helper, PNG screenshots.

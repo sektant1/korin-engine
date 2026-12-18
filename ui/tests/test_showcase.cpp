@@ -25,11 +25,11 @@ bool has_row(const ShowcaseLayout& L, const std::string& needle) {
 Rect tall(const CellMetrics& m) { return {0, 0, 1440 * m.scale, 400 * m.cell_h()}; }
 }  // namespace
 
-TEST_CASE("catalog: the board's 17 components in its group order") {
+TEST_CASE("catalog: the board's components in group order") {
     const auto cat = showcase_catalog();
-    REQUIRE(cat.size() == 17);
+    REQUIRE(cat.size() == 19);
     const char* names[] = {"MenuBar", "TabStrip", "Panel", "ContextPanel", "StatusLine", "CommandLine",
-                           "TreeView", "PopupMenu", "WhichKey", "Button", "TextInput", "Toggle", "Slider",
+                           "TreeView", "PopupMenu", "Finder", "WhichKey", "Button", "TextInput", "Toggle", "Slider", "Settings",
                            "Progress", "Diagnostic", "CodeBlock", "Table"};
     for (std::size_t i = 0; i < cat.size(); ++i) {
         CAPTURE(i);
@@ -45,10 +45,10 @@ TEST_CASE("header counts implemented components from the catalog") {
     int n = 0;
     for (const auto& e : showcase_catalog()) n += e.implemented() ? 1 : 0;
     CHECK(showcase_implemented_count() == n);
-    CHECK(n == 5);  // MenuBar, StatusLine, CommandLine (the console is its log), TreeView
+    CHECK(n == 7);
     const auto m = metrics(1);
     const auto L = layout_showcase({}, tall(m), Theme{}, m);
-    CHECK(has_row(L, "frame_time UI · 5 of 17 implemented"));
+    CHECK(has_row(L, "frame_time UI · 7 of 19 implemented"));
     REQUIRE(!L.rows.empty());
     CHECK(L.rows[0].runs.at(0).text == "#");
     CHECK(L.rows[0].runs.at(0).color == Token::accent);
@@ -57,7 +57,7 @@ TEST_CASE("header counts implemented components from the catalog") {
 TEST_CASE("placeholders say not implemented, implemented components get a sample") {
     const auto m = metrics(1);
     const auto L = layout_showcase({}, tall(m), Theme{}, m);
-    CHECK(L.samples.size() == 6);  // menu, status, command line, console, tree
+    CHECK(L.samples.size() == 8);
     int placeholders = 0;
     for (const auto& r : L.rows)
         for (const auto& run : r.runs)
@@ -146,7 +146,7 @@ TEST_CASE("a sample is drawn only while all its rows are visible") {
     const Theme th;
     const Rect area{0, 0, 1440, 12 * m.cell_h()};
     const auto full = layout_showcase({}, tall(m), th, m);
-    REQUIRE(full.samples.size() == 6);
+    REQUIRE(full.samples.size() == 8);
     const int first_row = (full.samples[0].rect.y - 0) / m.cell_h();
     // Scroll so the first sample starts one row above the top: cut off, so not drawn.
     const auto L = layout_showcase({first_row + 1, false}, area, th, m);

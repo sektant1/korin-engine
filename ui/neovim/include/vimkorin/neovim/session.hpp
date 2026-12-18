@@ -11,21 +11,21 @@ struct SessionOptions {
     Palette palette;
 };
 
-class Session {
+class Session final : public TextBackend {
 public:
     explicit Session(SessionOptions options = {});
-    ~Session();
+    ~Session() override;
     Session(const Session&) = delete;
     Session& operator=(const Session&) = delete;
-    std::shared_ptr<TextBuffer> create_view();
-    std::shared_ptr<TextBuffer> split_view(const TextBuffer&);
-    CommandResult focus(TextBuffer&);
-    CommandResult close(TextBuffer&, bool force = false);
-    bool poll();
-    const TextPrompt& prompt() const;
-    const TextPopup& popup() const;
-    const CommandResult& message() const;
-    bool alive() const;
+    std::shared_ptr<TextBuffer> create_view() override;
+    std::shared_ptr<TextBuffer> split_view(const TextBuffer&) override;
+    CommandResult focus(TextBuffer&) override;
+    CommandResult close(TextBuffer&, bool force = false) override;
+    bool poll() override;
+    const TextPrompt& prompt() const override;
+    const TextPopup& popup() const override;
+    const CommandResult& message() const override;
+    bool alive() const override;
 private:
     struct Impl;
     std::shared_ptr<Impl> impl_;

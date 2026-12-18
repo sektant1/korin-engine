@@ -31,6 +31,8 @@
 
 namespace vimkorin {
 
+enum class TreeIcon { none, world, entity, camera, weapon, light, mesh, ui };
+
 struct TreeItem {
     std::string name;   // shown as is: folders usually end in "/" in file trees
     int depth = 0;      // 0 for top-level items
@@ -38,6 +40,7 @@ struct TreeItem {
     bool open = false;  // folders only
     std::string meta;   // optional right-hand text: a count, a scene name
     bool dirty = false; // adds `[+]` to the meta
+    TreeIcon icon = TreeIcon::none;
 };
 
 // The tree as the host gives it: every item in pre-order (a folder's children follow
@@ -68,6 +71,9 @@ struct TreeRow {
     Token background_color = Token::raised;
     std::vector<Rect> guides; // 1 px vertical lines, one per nesting level
     int marker_x = 0;
+    int icon_x = 0;
+    TreeIcon icon = TreeIcon::none;
+    bool selected = false;
     std::string marker;       // "▾", "▸", ">" or empty
     Token marker_color = Token::muted;
     int name_x = 0;

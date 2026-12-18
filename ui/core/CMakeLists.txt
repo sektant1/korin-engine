@@ -19,6 +19,7 @@ vimkorin_module(core SOURCES
     src/theme.cpp
     src/cell_metrics.cpp
     src/draw_list.cpp
+    src/draw_data.cpp
     src/canvas.cpp
     src/font_atlas.cpp
     src/layout_tree.cpp
@@ -36,9 +37,18 @@ vimkorin_module(core SOURCES
     src/showcase.cpp
     src/tree_view.cpp
     src/file_tree.cpp
+    src/finder.cpp
     src/key_help.cpp
     src/which_key.cpp
     src/text_view.cpp
+    src/workspace.cpp
+    src/workspace_finder.cpp
+    src/navigation.cpp
+    src/actions.cpp
+    src/settings.cpp
+    src/settings_view.cpp
+    src/workspace_settings.cpp
+    src/hierarchy.cpp
     ${font_incs}
 )
 target_include_directories(vimkorin_core PRIVATE "${gen_dir}")

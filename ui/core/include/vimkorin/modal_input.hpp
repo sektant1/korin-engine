@@ -80,8 +80,10 @@ public:
     // Removes every mapping added with this owner, in every mode.
     void unmap_owned_by(const void* owner);
     Keymap* keymap(Mode mode);
+    const Keymap* keymap(Mode mode) const;
 
     InputOptions& options() { return options_; }
+    const InputOptions& options() const { return options_; }
     CommandRegistry& registry() { return registry_; }
 
 private:

@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -39,9 +40,14 @@ public:
     // such as space.
     const AtlasGlyph* glyph(int px_size, bool bold, char32_t cp);
 
+    // R8 coverage, kSize x kSize. Texel (0, 0) is always 255: flat fills sample it
+    // (vimkorin::tessellate); glyphs start at (1, 1).
     const std::vector<std::uint8_t>& pixels() const { return pixels_; }
-    bool dirty() const { return dirty_; }
-    void clear_dirty() { dirty_ = false; }
+    // Texels changed since clear_dirty(): every glyph rasterized since, or the whole
+    // atlas after construction and reset(). A backend uploads just this rect.
+    bool dirty() const { return !dirty_.empty(); }
+    Rect dirty_rect() const { return dirty_; }
+    void clear_dirty() { dirty_ = {}; }
     // Drops every glyph (used when the UI scale changes).
     void reset();
 
@@ -52,8 +58,13 @@ private:
     std::vector<std::uint8_t> pixels_;
     std::unordered_map<std::uint64_t, AtlasGlyph> glyphs_;  // key: size|bold|cp
     int shelf_x_ = 1, shelf_y_ = 1, shelf_h_ = 0;
-    bool dirty_ = true;
+    Rect dirty_{0, 0, kSize, kSize};
+    void mark_dirty(Rect r);
 };
+
+// The embedded JetBrains Mono NL font files, for other renderers that must use the
+// same one font (Dear ImGui panels). The bytes live as long as the program.
+std::span<const unsigned char> embedded_font_ttf(bool bold);
 
 // Cell metrics for `theme` at integer `scale`, measured from the atlas' real font.
 CellMetrics measure_cell_metrics(FontAtlas& atlas, const Theme& theme, int scale);

@@ -21,6 +21,9 @@ public:
     const CellMetrics& metrics() const { return m_; }
 
     void fill(Rect r, Token color);
+    // A host image (a game view's render target) over `r`; nothing for kNoTexture or
+    // an empty rect.
+    void image(Rect r, TextureId texture, UvRect uv = {});
 
     // Horizontal / vertical line starting at (x, y) in physical px, `length` px long.
     // `width_logical` is in logical px (1 for borders, 2-3 for accent edges) and is
@@ -37,6 +40,8 @@ public:
     int text(int x, int y, int box_h, FontRole role, Token color, const std::string& utf8,
               bool bold = false);
     void cluster(Rect cell, Token color, const std::string& utf8, bool bold = false);
+    // One code point per grid cell from run.x, clipped to `run` (a row of grid cells).
+    void grid_run(Rect run, Token color, const std::string& utf8, bool bold = false);
 
 private:
     void line(int x, int y, int length, int width_logical, Token color, LineStyle style,

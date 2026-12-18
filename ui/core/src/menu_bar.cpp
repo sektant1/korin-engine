@@ -384,11 +384,11 @@ MenuAction menu_bar_key(const MenuBar& bar, MenuBarState& st, const KeyEvent& ev
         switch_menu(bar, st, 1);
     } else if (const int i = alt_menu(); i >= 0) {
         menu_bar_open(bar, st, i);
-    } else if ((plain && (k == U'j' || k == key::down || k == key::tab)) ||
-               (ev.ctrl_only() && k == U'n')) {
+    } else if ((plain && (k == U'j' || k == U'J' || k == key::down || k == key::tab)) ||
+               (ev.mods == mod_shift && k == U'j') || (ev.ctrl_only() && k == U'n')) {
         st.selected = step(*menu, st.selected, 1);
-    } else if ((plain && (k == U'k' || k == key::up)) || (ev.mods == mod_shift && k == key::tab) ||
-               (ev.ctrl_only() && k == U'p')) {
+    } else if ((plain && (k == U'k' || k == U'K' || k == key::up)) ||
+               (ev.mods == mod_shift && (k == key::tab || k == U'k')) || (ev.ctrl_only() && k == U'p')) {
         st.selected = step(*menu, st.selected, -1);
     } else if (plain && (k == key::enter || k == U' ')) {
         return choose(bar, st, st.selected);

@@ -5,10 +5,12 @@
 #include <filesystem>
 #include <fstream>
 #include <unistd.h>
+#include <chrono>
+#include <thread>
 
 namespace fs = std::filesystem;
 
-using namespace vimkorin;
+namespace vimkorin::sandbox {
 
 namespace {
 void type(Editor& editor, std::string_view keys) {
@@ -25,7 +27,7 @@ struct Frame {
     void draw(Editor& e) {
         dl.clear();
         Canvas c(theme, m, dl);
-        e.build_frame(c, 1280, 600);
+        e.frame(c, 1280, 600);
     }
 };
 
@@ -107,8 +109,6 @@ TEST_CASE("editor: missing Neovim keeps host console usable") {
     CHECK(editor.input().console_log().back().text == "alive");
 }
 
-#include <chrono>
-#include <thread>
 
 TEST_CASE("editor: resizing to the window keeps text Neovim does not resend") {
     const fs::path dir = fs::temp_directory_path() / "vimkorin_editor_resize";
@@ -121,7 +121,7 @@ TEST_CASE("editor: resizing to the window keeps text Neovim does not resend") {
     auto frame = [&] {
         DrawList dl;
         Canvas c(th, m, dl);
-        editor.build_frame(c, 1280, 600);
+        editor.frame(c, 1280, 600);
     };
     auto row = [&](int r) {
         const auto& g = editor.current_text()->state().grid;
@@ -187,6 +187,149 @@ struct TempDir {
 };
 }  // namespace
 
+TEST_CASE("editor: init.lua moves host actions; the finder has workspaces, files and actions") {
+    const auto dir = fs::temp_directory_path() / ("vk-sandbox-" + std::to_string(getpid()));
+    fs::create_directories(dir);
+    const auto init = dir / "init.lua";
+    std::ofstream(init) << "vk.action.configure('BuildGame', {keys = '<F5>', label = 'Compilar'})\n"
+                           "vk.theme.configure{accent = '#FF8877'}\n";
+    {
+        Editor e(init.string());
+        CHECK(e.theme().palette.accent == Rgb8{0xFF, 0x88, 0x77});
+        type(e, "<F5>");
+        CHECK(e.input().message().message.starts_with("ok build started"));
+        CHECK_FALSE(e.input().execute("lua vk.keymap.set('n', '<F5>', ':q<CR>')").ok);
+        CHECK_FALSE(e.open_finder("entities").ok);
+        CHECK_FALSE(e.open_finder("views").ok);
+        type(e, "<Space>f");
+        CHECK(e.finder_open());
+        type(e, "<Esc><Space><Space>");
+        CHECK(e.finder_open());
+        type(e, "<Esc>");
+    }
+    std::ofstream(init) << "vk.keymap.set('n', '<leader>b', ':q<CR>')\n";  // refused: an action's key
+    {
+        Editor e(init.string());
+        CHECK_FALSE(e.input().message().ok);
+        type(e, " b");
+        CHECK(e.input().message().message.starts_with("ok build started"));
+    }
+    fs::remove_all(dir);
+}
+
+TEST_CASE("editor: scene tabs preserve the text view and hierarchy across switches") {
+    Editor e("");
+    Frame frame;
+    e.set_game_texture(1, 640, 480);
+    e.register_buffer("inspector", [](std::string_view) { return std::make_shared<Hierarchy>(); });
+    const auto main = e.focused_window();
+    const auto text = e.current_text();
+    REQUIRE(e.explore().ok);
+    const auto side = e.focused_window();
+    REQUIRE(e.commands().run("Hierarchy").ok);
+    CHECK(e.focused_window() == side);
+    CHECK(e.window_count() == 2);
+    type(e, "j<CR>");
+    CHECK(e.scene().selected == 2);
+    // The sandbox starts with Editor::start: workspaces are reached through the
+    // finder (no workspace tab strip); the sidebar keeps its own tabs.
+    REQUIRE(e.commands().run("NextSidebar").ok);
+    REQUIRE(e.buffer(side));
+    CHECK(e.buffer(side)->title() == "explorer");
+    frame.draw(e);
+    const auto& editor_views = e.views();
+    REQUIRE(editor_views.size() == 2);
+    CHECK(editor_views[0].px.y == editor_views[1].px.y);
+    bool strip = false;
+    for (const auto& cmd : frame.dl.cmds)
+        if (const auto* t = std::get_if<TextCmd>(&cmd); t && t->utf8 == " > Editor") strip = true;
+    CHECK_FALSE(strip);
+    for (const auto& v : e.views())
+        if (v.id == side)
+            e.mouse({MouseEvent::Kind::down, v.px.right() - frame.m.cell_w(), v.px.y, MouseButton::left}, 0);
+    CHECK(e.buffer(side)->title() == "hierarchy");
+    REQUIRE(e.commands().run("GameView").ok);
+    REQUIRE(e.commands().run("GameView").ok);
+    CHECK(e.window_count() == 3);
+    CHECK(e.workspace_tab() == "GameView");
+    frame.draw(e);
+    const auto& game_views = e.views();
+    REQUIRE(game_views.size() == 3);
+    CHECK(game_views[1].px.w > game_views[2].px.w);
+    CHECK_FALSE(e.current_text());
+    REQUIRE(e.buffer(e.focused_window()));
+    CHECK(e.buffer(e.focused_window())->type() == "game");
+    REQUIRE(e.focus_buffer("hierarchy").ok);
+    CHECK(e.window_count() == 3);
+    CHECK(e.focused_window() == game_views[2].id);
+    REQUIRE(e.focus_buffer("game").ok);
+    const auto layout = e.save_layout();
+    e.key({key::tab, mod_ctrl}, 0);
+    CHECK(e.current_text() == text);
+    REQUIRE(e.load_layout(layout).ok);
+    CHECK(e.workspace_tab() == "GameView");
+    REQUIRE(e.buffer(e.focused_window()));
+    CHECK(e.buffer(e.focused_window())->type() == "game");
+    REQUIRE(e.commands().run("q").ok);
+    CHECK(e.workspace_tab() == "Editor");
+    CHECK(e.text(main) != nullptr);
+    REQUIRE(e.buffer(side));
+    CHECK(e.buffer(side)->title() == "hierarchy");
+}
+
+TEST_CASE("editor: host workspace tabs keep splits and protect dirty Neovim buffers") {
+    Editor e("");
+    e.set_game_texture(1, 640, 480);
+    e.register_workspace_tab("Preview", "game");
+    REQUIRE(e.commands().run("vs").ok);
+    auto text = e.current_text();
+    type(e, "iunsaved<Esc>");
+    REQUIRE(text->state().modified);
+    REQUIRE(e.show_workspace_tab("Preview").ok);
+    CHECK_FALSE(e.request_quit().ok);
+    CHECK_FALSE(e.load_layout(e.save_layout()).ok);
+    REQUIRE(e.show_workspace_tab("Editor").ok);
+    CHECK(e.window_count() == 2);
+    CHECK(e.current_text() == text);
+    CHECK(e.current_text()->state().modified);
+}
+
+TEST_CASE("editor: finder preserves unsaved documents and cursor across resource visits") {
+    Editor e("");
+    e.set_game_texture(1,640,480);
+    e.register_workspace_tab("Cena","game");
+    e.register_workspace_tab("Material","game");
+    REQUIRE(e.configure_navigation(fs::temp_directory_path(),{{".material","Material",[](auto&){return CommandResult{};}}}).ok);
+    REQUIRE(e.show_workspace_tab("Cena").ok);
+    REQUIRE(e.open_resource("vk-player.cpp").ok);
+    auto player=e.current_text();
+    type(e,"iunsaved<Esc>");
+    const auto col=player->state().column;
+    REQUIRE(player->state().modified);
+    REQUIRE(e.open_resource("metal.material").ok);
+    REQUIRE(e.commands().run("Back").ok);
+    CHECK(e.current_text()==player);
+    CHECK(player->state().column==col);
+    REQUIRE(e.commands().run("Back").ok);
+    CHECK(e.workspace_tab()=="Cena");
+    REQUIRE(e.commands().run("Forward").ok);
+    REQUIRE(e.commands().run("Forward").ok);
+    CHECK(e.workspace_tab()=="Material");
+    REQUIRE(e.open_resource("other.cpp").ok);
+    CHECK_FALSE(e.request_quit().ok);
+    CHECK_FALSE(e.load_layout(e.save_layout()).ok);
+    REQUIRE(e.commands().run("vs").ok);
+    CHECK_FALSE(e.commands().run("only").ok);
+    REQUIRE(e.commands().run("close").ok);
+    REQUIRE(e.commands().run("PreviousDocument").ok);
+    CHECK(e.current_text()==player);
+    CHECK_FALSE(e.commands().run("CloseDocument").ok);
+    REQUIRE(e.commands().run("NextDocument").ok);
+    REQUIRE(e.open_resource("./vk-player.cpp").ok);
+    CHECK(e.current_text()==player);
+    CHECK(player->state().modified);
+}
+
 TEST_CASE("editor: the explorer opens files in the last text window") {
     TempDir d;
     Editor editor("");
@@ -233,7 +376,7 @@ TEST_CASE("editor: with every text window closed, the explorer makes one") {
 
 TEST_CASE("editor: menu bar keys, :Menu and mouse run registered commands") {
     Editor editor("");
-    CHECK(editor.menu_bar().menus.size() == 5);
+    CHECK(editor.menu_bar().menus.size() == 6);
     editor.key({key::f(10)}, 0);
     REQUIRE(editor.menu_state().is_open());
     CHECK(editor.menu_bar().menus[static_cast<std::size_t>(editor.menu_state().open)].label == "Edit");
@@ -259,7 +402,7 @@ TEST_CASE("editor: menu bar keys, :Menu and mouse run registered commands") {
     auto frame = [&] {
         DrawList dl;
         Canvas c(th, m, dl);
-        editor.build_frame(c, 1280, 600);
+        editor.frame(c, 1280, 600);
     };
     frame();
     const int h = menu_bar_height(th, m);
@@ -289,7 +432,7 @@ TEST_CASE("editor: :Showcase opens the component page in a window that scrolls")
     const auto m = make_cell_metrics(th, 1, 0.6f, 1.02f, 0.3f);
     DrawList dl;
     Canvas c(th, m, dl);
-    editor.build_frame(c, 1280, 600);
+    editor.frame(c, 1280, 600);
     type(editor, "jjj");          // scrolls, nothing reaches a text view
     type(editor, ":q<CR>");
     CHECK(editor.window_count() == 1);
@@ -467,4 +610,6 @@ TEST_CASE("editor: which key walks into <C-w> and back up with <BS>") {
     CHECK(has_split);
     editor.key(KeyEvent{key::backspace}, 0);
     CHECK_FALSE(editor.which_key().open);
+}
+
 }

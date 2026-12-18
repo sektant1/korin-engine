@@ -63,6 +63,10 @@ public:
 
     std::uint32_t memory_type(std::uint32_t type_bits, VkMemoryPropertyFlags props) const;
 
+    VkInstance instance() const { return instance_; }
+    VkQueue queue() const { return queue_; }
+    std::uint32_t queue_family() const { return queue_family_; }
+    std::uint32_t image_count() const { return static_cast<std::uint32_t>(images_.size()); }
     VkPhysicalDevice physical_device() const { return phys_; }
     VkDevice device() const { return device_; }
     VkFormat swap_format() const { return swap_format_; }

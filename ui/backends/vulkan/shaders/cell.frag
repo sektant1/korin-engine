@@ -1,20 +1,18 @@
 #version 450
-// Mode 0: flat fill. Mode 1: glyph coverage from the atlas, fetched texel-exact
-// (no filtering), so glyphs are never resampled.
-layout(set = 0, binding = 0) uniform sampler2D atlas;
+// color * texture, as for any vimkorin::DrawData renderer. The atlas view swizzles its
+// R8 coverage to (1, 1, 1, R) and samples NEAREST, so glyphs map texel for texel and
+// flat fills read the white texel. Host images (opaque batches) drop their alpha.
+layout(set = 0, binding = 0) uniform sampler2D tex;
 
-layout(location = 0) flat in vec4 v_color;
-layout(location = 1) flat in vec2 v_rect_origin;
-layout(location = 2) flat in vec2 v_uv_origin;
+layout(push_constant) uniform Push { vec2 viewport; uint opaque; } pc;
+
+layout(location = 0) in vec4 v_color;
+layout(location = 1) in vec2 v_uv;
 
 layout(location = 0) out vec4 out_color;
 
 void main() {
-    if (v_color.a < 0.5) {
-        out_color = vec4(v_color.rgb, 1.0);
-        return;
-    }
-    ivec2 texel = ivec2(v_uv_origin + floor(gl_FragCoord.xy - v_rect_origin));
-    float coverage = texelFetch(atlas, texel, 0).r;
-    out_color = vec4(v_color.rgb, coverage);
+    vec4 c = v_color * texture(tex, v_uv);
+    if (pc.opaque != 0u) c.a = 1.0;
+    out_color = c;
 }

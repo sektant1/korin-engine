@@ -9,6 +9,11 @@ void Canvas::fill(Rect r, Token color) {
     out_.cmds.emplace_back(FillCmd{r, color});
 }
 
+void Canvas::image(Rect r, TextureId texture, UvRect uv) {
+    if (r.empty() || texture == kNoTexture) return;
+    out_.cmds.emplace_back(ImageCmd{r, texture, uv});
+}
+
 void Canvas::line(int x, int y, int length, int width_logical, Token color, LineStyle style,
                   bool horizontal) {
     const int thick = m_.px(width_logical);
@@ -55,6 +60,11 @@ void Canvas::cluster(Rect cell, Token color, const std::string& utf8, bool bold)
     if (!cell.empty() && !utf8.empty())
         out_.cmds.emplace_back(TextCmd{cell.x, cell.y, cell.h, FontRole::grid,
                                       bold, color, utf8, cell, true});
+}
+
+void Canvas::grid_run(Rect run, Token color, const std::string& utf8, bool bold) {
+    if (!run.empty() && !utf8.empty())
+        out_.cmds.emplace_back(TextCmd{run.x, run.y, run.h, FontRole::grid, bold, color, utf8, run, false});
 }
 
 }  // namespace vimkorin

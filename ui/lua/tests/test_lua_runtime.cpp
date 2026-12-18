@@ -2,12 +2,28 @@
 
 #include "vimkorin/key_notation.hpp"
 #include "vimkorin/lua/runtime.hpp"
+#include "vimkorin/workspace.hpp"
 
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 
 using namespace vimkorin;
+
+TEST_CASE("lua workspace layout: validate before replacing declarations") {
+    Workspace ws;
+    lua::Runtime runtime(ws);
+    CHECK_FALSE(runtime.run("vk.workspace.configure{width=-1}").ok);
+    CHECK_FALSE(runtime.run("vk.workspace.configure{width=4294967320}").ok);
+    CHECK_FALSE(runtime.run("vk.workspace.configure{pages={{name='A',center='a',right_width=4294967320}}}").ok);
+    CHECK_FALSE(runtime.run("vk.workspace.configure{widht=10}").ok);
+    CHECK_FALSE(runtime.run("vk.workspace.configure{pages={{name='A',center='a'},{name='A',center='b'}}}").ok);
+    CHECK_FALSE(runtime.run("vk.workspace.configure{pages={[2]={name='Gap',center='g'}}}").ok);
+    REQUIRE(runtime.run("vk.workspace.configure{width=24, pages={{name='Test',center='late'}}}").ok);
+    CHECK_FALSE(runtime.run("vk.workspace.configure{width=0}").ok);
+    CHECK(ws.show_workspace_tab("Test").message == "Unavailable buffer: late");
+    CHECK(ws.workspace_tab() == "Editor");
+}
 
 namespace {
 struct Fixture {
@@ -250,4 +266,127 @@ TEST_CASE("destroying the runtime removes its maps and commands") {
 
 TEST_CASE("default_config_path follows XDG") {
     CHECK(lua::default_config_path("engine").ends_with("/engine/init.lua"));
+}
+
+namespace {
+struct ActionFixture {
+    Workspace ws;
+    std::vector<std::string> ran;
+    ActionFixture() {
+        for (auto [name, keys] : {std::pair{"BuildGame", "<F5>"}, std::pair{"RunGame", "<F6>"}})
+            REQUIRE(ws.register_action({.name = name, .label = name, .menu = "Build", .keys = keys,
+                                        .run = [this, n = std::string(name)](const CommandArgs&) {
+                                            ran.push_back(n);
+                                            return CommandResult{};
+                                        }}).ok);
+    }
+    void type(std::string_view keys) {
+        for (const auto& k : parse_keys(keys, ws.input().options().leader)) ws.key(k, 0);
+    }
+    std::string last() { return ran.empty() ? "" : ran.back(); }
+};
+}  // namespace
+
+TEST_CASE("vk.action.configure: a config file applies its settings as one batch") {
+    ActionFixture f;
+    lua::Runtime rt(f.ws);
+    const auto swap = temp_file("vimkorin_actions.lua",
+        "vk.g.mapleader = ','\n"
+        "vk.action.configure('BuildGame', {keys = '<leader>b', menu = 'Projeto', label = 'Compilar'})\n"
+        "vk.action.configure('RunGame', {keys = '<F5>'})\n");
+    REQUIRE(rt.load_config(swap).ok);
+    f.type(",b");
+    CHECK(f.last() == "BuildGame");
+    f.type("<F5>");
+    CHECK(f.last() == "RunGame");
+
+    SUBCASE("a failing reload keeps the active shortcuts") {
+        const auto bad = temp_file("vimkorin_actions_bad.lua",
+            "vk.action.configure('BuildGame', {keys = '<F7>'})\nerror('boom')\n");
+        CHECK_FALSE(rt.load_config(bad).ok);
+        const auto clash = temp_file("vimkorin_actions_clash.lua",
+            "vk.action.configure('BuildGame', {keys = '<F6>'})\n");  // RunGame goes back to <F6>
+        CHECK_FALSE(rt.load_config(clash).ok);
+        f.ran.clear();
+        f.type("<F5>");
+        CHECK(f.last() == "RunGame");
+    }
+    SUBCASE("a reload without settings restores the defaults") {
+        REQUIRE(rt.load_config(temp_file("vimkorin_actions_none.lua", "-- nothing\n")).ok);
+        f.type("<F5>");
+        CHECK(f.last() == "BuildGame");
+    }
+    SUBCASE("outside a config file it applies at once, on top of the current settings") {
+        REQUIRE(rt.run("vk.action.configure('BuildGame', {keys = false})").ok);
+        f.ran.clear();
+        f.type(",b");
+        CHECK(f.ran.empty());
+        f.type("<F5>");
+        CHECK(f.last() == "RunGame");
+    }
+    CHECK_FALSE(rt.run("vk.action.configure('Nope', {})").ok);
+    CHECK_FALSE(rt.run("vk.action.configure('BuildGame', {key = '<F9>'})").ok);
+}
+
+TEST_CASE("vk.action: legacy calls cannot replace an action's command, menu item or shortcut") {
+    ActionFixture f;
+    lua::Runtime rt(f.ws);
+    const auto refused = rt.run("vk.keymap.set('n', '<F5>', ':DebugStart<CR>')");
+    CHECK_FALSE(refused.ok);
+    CHECK(refused.message.find("vk.action.configure") != std::string::npos);
+    CHECK_FALSE(rt.run("vk.keymap.del('n', '<F5>')").ok);
+    CHECK_FALSE(rt.run("vk.api.create_user_command('BuildGame', 'echo hi', {})").ok);
+    CHECK_FALSE(rt.run("vk.api.del_user_command('BuildGame')").ok);
+    CHECK_FALSE(rt.run("vk.menu.remove('Build', 'BuildGame')").ok);
+    f.type("<F5>");
+    CHECK(f.last() == "BuildGame");
+    CHECK(rt.run("vk.keymap.set('n', '<F9>', ':RunGame<CR>')").ok);  // free keys still map
+}
+
+TEST_CASE("vk.theme.configure: strict colors, known names, restart once locked") {
+    Workspace ws;
+    lua::Runtime rt(ws);
+    CHECK_FALSE(rt.run("vk.theme.configure{accent = 'red'}").ok);
+    CHECK_FALSE(rt.run("vk.theme.configure{accent = '#FF887'}").ok);
+    CHECK_FALSE(rt.run("vk.theme.configure{acent = '#FF8877'}").ok);
+    CHECK(ws.palette(Palette{}).accent == Palette{}.accent);
+    REQUIRE(rt.run("vk.theme.configure{accent = '#ff8877'}").ok);
+    CHECK(ws.palette(Palette{}).accent == Rgb8{0xFF, 0x88, 0x77});
+
+    ws.lock_palette();
+    const auto reload = rt.load_config(temp_file("vimkorin_theme.lua", "vk.theme.configure{text = '#FFFFFF'}\n"));
+    CHECK(reload.ok);
+    CHECK(reload.message.find("restart") != std::string::npos);
+    CHECK(ws.palette(Palette{}).accent == Rgb8{0xFF, 0x88, 0x77});
+}
+
+TEST_CASE("vk.settings and load_configs: the settings file loads first, init.lua wins") {
+    ActionFixture f;
+    REQUIRE(f.ws.settings().add({.path = "Game.fov", .value = 90, .range = std::pair{60, 120}}).ok);
+    lua::Runtime rt(f.ws);
+    REQUIRE(rt.run("vk.settings.set('Game.fov', 100)").ok);
+    CHECK(f.ws.settings().value("Game.fov") == SettingValue{100});
+    REQUIRE(rt.run("assert(vk.settings.get('Game.fov') == 100)").ok);
+    REQUIRE(rt.run("assert(vk.settings.get('Game.nothing') == nil)").ok);
+    CHECK_FALSE(rt.run("vk.settings.set('Game.fov', 500)").ok);
+    CHECK_FALSE(rt.run("vk.settings.set('Game.fov', 1.5)").ok);
+    CHECK_FALSE(rt.run("vk.settings.set('Game.fov', {})").ok);
+
+    // What the settings panel writes, then a hand-written init.lua.
+    REQUIRE(f.ws.settings().set("Shortcuts.BuildGame", std::string("<F7>")).ok);
+    REQUIRE(f.ws.settings().set("Shortcuts.RunGame", std::string("<F8>")).ok);
+    REQUIRE(f.ws.settings().set("Shortcuts.timeoutlen", 300).ok);
+    const auto panel = temp_file("vimkorin_settings.lua", f.ws.settings().lua());
+    const auto init = temp_file("vimkorin_init.lua", "vk.action.configure('RunGame', {keys = '<F9>'})\n");
+    REQUIRE(f.ws.settings().reset("Shortcuts.BuildGame").ok);
+    REQUIRE(f.ws.settings().reset("Shortcuts.RunGame").ok);
+    REQUIRE(f.ws.settings().reset("Shortcuts.timeoutlen").ok);
+
+    REQUIRE(rt.load_configs({panel, "/no/such/init.lua", init}).ok);
+    CHECK(f.ws.input().options().timeout_ms == 300);
+    f.type("<F7>");
+    CHECK(f.last() == "BuildGame");
+    f.type("<F9>");
+    CHECK(f.last() == "RunGame");
+    CHECK(f.ws.settings().value("Shortcuts.RunGame") == SettingValue{std::string("<F9>")});
 }

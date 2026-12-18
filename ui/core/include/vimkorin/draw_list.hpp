@@ -1,6 +1,6 @@
 // Backend-neutral draw commands in physical pixels. Widgets write these through
 // vimkorin::Canvas; the engine's cell renderer consumes them in submission order.
-// Only two primitives exist: flat rects and monospace text runs.
+// Three primitives: flat rects, monospace text runs and host images (a game view).
 #pragma once
 
 #include "vimkorin/cell_metrics.hpp"
@@ -8,6 +8,7 @@
 #include "vimkorin/theme.hpp"
 
 #include <string>
+#include <cstdint>
 #include <optional>
 #include <variant>
 #include <vector>
@@ -31,7 +32,26 @@ struct TextCmd {
     bool cluster = false;
 };
 
-using DrawCmd = std::variant<FillCmd, TextCmd>;
+// A host image, opaque to the core: the backend gives the id out (for Vulkan,
+// vimkorin::vulkan::Renderer::add_texture). 0 is no texture.
+using TextureId = std::uint64_t;
+inline constexpr TextureId kNoTexture = 0;
+
+// The part of the texture drawn, in normalized coordinates (0..1, v down).
+struct UvRect {
+    float u0 = 0.0f, v0 = 0.0f, u1 = 1.0f, v1 = 1.0f;
+    friend bool operator==(const UvRect&, const UvRect&) = default;
+};
+
+// An opaque image stretched over `rect` (physical px). It ignores alpha: the UI is
+// flat (no transparency), so what is under it never shows through.
+struct ImageCmd {
+    Rect rect;
+    TextureId texture = kNoTexture;
+    UvRect uv;
+};
+
+using DrawCmd = std::variant<FillCmd, TextCmd, ImageCmd>;
 
 struct DrawList {
     std::vector<DrawCmd> cmds;

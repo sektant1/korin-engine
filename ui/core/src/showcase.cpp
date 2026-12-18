@@ -6,6 +6,8 @@
 #include "vimkorin/status_line.hpp"
 #include "vimkorin/tree_view.hpp"
 #include "vimkorin/which_key.hpp"
+#include "vimkorin/finder.hpp"
+#include "vimkorin/settings_view.hpp"
 
 #include <algorithm>
 #include <array>
@@ -236,6 +238,13 @@ constexpr ShowcaseEntry kCatalog[] = {
     {"PopupMenu", G::navigation,
      "Completion lists, dropdowns and context menus: a chrome box with a stroke-1 line border "
      "and no shadow."},
+    {"Finder", G::navigation, "Search workspaces, files and actions.",
+     [](const Theme&,const CellMetrics&){return 7;},
+     [](Canvas& c,Rect r){
+         Finder f;
+         f.reset({{"scene","Scene","previous","World / Player"},{"editor","Editor","current","player.cpp [+]"}});
+         f.draw(c,r,{{"workspaces","Workspaces"},{"files","Files"},{"actions","Actions"}},0);
+     }},
     {"WhichKey", G::navigation,
      "The keys you can press next, after a prefix such as the leader: keys in accent, groups "
      "in link with a +.",
@@ -248,6 +257,20 @@ constexpr ShowcaseEntry kCatalog[] = {
     {"Slider", G::controls,
      "Value controls drawn as text: a bracket slider [======|-----] 0.55 and a stepper number "
      "field ◂ 60 ▸."},
+    {"Settings", G::controls,
+     "The settings panel (:Settings): one row per setting under its section, values as "
+     "toggles, steppers and text; * marks a changed setting.",
+     [](const Theme&,const CellMetrics&){return 6;},
+     [](Canvas& c,Rect r){
+         Settings s;
+         s.add({.path = "Shortcuts.leader", .label = "leader key", .help = "<leader> in mappings",
+                .value = std::string("<Space>")});
+         s.add({.path = "Game.fov", .label = "field of view", .value = 90, .range = std::pair{60, 120}});
+         s.add({.path = "Game.vsync", .label = "vertical sync", .value = true, .restart = true});
+         s.set("Game.fov", 100);
+         SettingsBuffer panel(s);
+         panel.draw(c, r, true);
+     }},
     {"Progress", G::feedback,
      "A row of segments with a 4 px gap: done ones filled muted, the current one accent, the "
      "rest hollow with a stroke-1 muted border."},
@@ -431,6 +454,20 @@ bool showcase_key(ShowcaseState& st, const KeyEvent& ev, const ShowcaseLayout& L
         return false;
     st.scroll_rows = std::clamp(to, 0, max_scroll);
     return true;
+}
+
+StatusLine ShowcaseBuffer::status() const {
+    StatusLine s;
+    s.name = "[showcase]";
+    s.fields = {std::to_string(showcase_implemented_count()) + " of " +
+                std::to_string(showcase_catalog().size()) + " components"};
+    return s;
+}
+
+void ShowcaseBuffer::draw(Canvas& canvas, Rect px, bool) {
+    layout_ = layout_showcase(state_, px, canvas.theme(), canvas.metrics());
+    state_.scroll_rows = layout_.scroll_rows;
+    draw_showcase(canvas, layout_);
 }
 
 }  // namespace vimkorin

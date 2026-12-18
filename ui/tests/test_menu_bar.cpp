@@ -428,3 +428,18 @@ TEST_CASE("mouse: release over an entry runs it; press outside closes and is swa
     CHECK(a.consumed);
     CHECK_FALSE(st.is_open());
 }
+
+TEST_CASE("menu bar keys: Shift+j / Shift+k step through the open menu") {
+    const MenuBar bar = sample();
+    MenuBarState st;
+    menu_bar_open(bar, st, kBuild);
+    REQUIRE(st.selected == 0);
+    CHECK(menu_bar_key(bar, st, k(U'J')).consumed);  // SDL sends Shift+j as J
+    CHECK(st.selected == 1);
+    CHECK(menu_bar_key(bar, st, k(U'j', mod_shift)).consumed);
+    CHECK(st.selected == 3);  // over the separator; the disabled entry is skipped next
+    CHECK(menu_bar_key(bar, st, k(U'K')).consumed);
+    CHECK(st.selected == 1);
+    CHECK(menu_bar_key(bar, st, k(U'k', mod_shift)).consumed);
+    CHECK(st.selected == 0);
+}

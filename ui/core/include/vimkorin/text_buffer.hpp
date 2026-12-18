@@ -5,6 +5,7 @@
 #include "vimkorin/mode.hpp"
 #include "vimkorin/theme.hpp"
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -61,6 +62,27 @@ public:
     virtual CommandResult edit(std::string_view path, bool force = false) = 0;
     virtual CommandResult write(std::string_view path = {}, bool force = false) = 0;
     virtual CommandResult command(std::string_view line) = 0;
+};
+
+// Where text views come from: the embedded Neovim (vimkorin::neovim::Session) in the
+// app, an in-memory fake in tests. A Workspace drives every text window through it.
+// One backend owns many views (windows on its documents); one prompt, popup and
+// message line are shared by all of them.
+class TextBackend {
+public:
+    virtual ~TextBackend() = default;
+    virtual std::shared_ptr<TextBuffer> create_view() = 0;
+    // A new view on the same document as `source` (:split).
+    virtual std::shared_ptr<TextBuffer> split_view(const TextBuffer& source) = 0;
+    virtual CommandResult focus(TextBuffer&) = 0;
+    // Fails on unsaved changes the view alone shows, unless `force`.
+    virtual CommandResult close(TextBuffer&, bool force = false) = 0;
+    // Takes pending redraws; true when something on screen changed.
+    virtual bool poll() = 0;
+    virtual const TextPrompt& prompt() const = 0;
+    virtual const TextPopup& popup() const = 0;
+    virtual const CommandResult& message() const = 0;
+    virtual bool alive() const = 0;
 };
 
 }

@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
+#include <sstream>
 #include <unordered_map>
 #include <utility>
 
@@ -345,6 +347,84 @@ Layout LayoutTree::layout(CellRect area) const {
     Layout out;
     place(root_.get(), area, out);
     return out;
+}
+
+namespace {
+
+void write(const Node* n, std::ostringstream& out) {
+    if (n->leaf()) {
+        out << "window " << n->id << '\n';
+        return;
+    }
+    out << "split " << (n->axis == SplitAxis::vertical ? 'v' : 'h') << ' ' << n->ratio << ' '
+        << n->first_cells << '\n';
+    write(n->first.get(), out);
+    write(n->second.get(), out);
+}
+
+std::unique_ptr<Node> read(std::istringstream& in, Node* parent, std::set<WindowId>& ids, int depth) {
+    if (depth > 256) return nullptr;  // a hostile file, not a layout
+    std::string word;
+    if (!(in >> word)) return nullptr;
+    auto n = std::make_unique<Node>();
+    n->parent = parent;
+    if (word == "window") {
+        long long id = 0;
+        if (!(in >> id) || id <= 0 || id > 0xFFFFFFFFll) return nullptr;
+        n->id = static_cast<WindowId>(id);
+        if (!ids.insert(n->id).second) return nullptr;
+        return n;
+    }
+    if (word != "split") return nullptr;
+    std::string axis;
+    float ratio = 0.0f;
+    int cells = 0;
+    if (!(in >> axis >> ratio >> cells) || (axis != "v" && axis != "h") || !(ratio > 0.0f && ratio < 1.0f) ||
+        cells < 0)
+        return nullptr;
+    n->axis = axis == "v" ? SplitAxis::vertical : SplitAxis::horizontal;
+    n->ratio = ratio;
+    n->first_cells = cells;
+    n->first = read(in, n.get(), ids, depth + 1);
+    if (!n->first) return nullptr;
+    n->second = read(in, n.get(), ids, depth + 1);
+    if (!n->second) return nullptr;
+    return n;
+}
+
+}  // namespace
+
+std::string LayoutTree::serialize() const {
+    std::ostringstream out;
+    out.precision(6);
+    if (pinned_ != kNoWindow) out << "pinned " << pinned_ << ' ' << pinned_cols_ << '\n';
+    write(root_.get(), out);
+    return out.str();
+}
+
+std::optional<LayoutTree> LayoutTree::parse(std::string_view text) {
+    std::istringstream in{std::string(text)};
+    LayoutTree t;
+    std::set<WindowId> ids;
+    const auto start = in.tellg();
+    std::string word;
+    long long pinned = 0;
+    int cols = 0;
+    if (in >> word && word == "pinned") {
+        if (!(in >> pinned >> cols) || pinned <= 0 || cols <= 0) return std::nullopt;
+    } else {
+        in.clear();
+        in.seekg(start);
+    }
+    t.root_ = read(in, nullptr, ids, 0);
+    if (!t.root_ || (in >> word)) return std::nullopt;  // nothing may follow the tree
+    if (pinned > 0) {
+        t.pinned_ = static_cast<WindowId>(pinned);
+        t.pinned_cols_ = cols;
+        if (!t.pinned_root()) return std::nullopt;
+    }
+    t.next_id_ = *ids.rbegin() + 1;
+    return t;
 }
 
 }  // namespace vimkorin

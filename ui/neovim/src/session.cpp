@@ -143,8 +143,24 @@ vimkorin_ui.snapshot()
         pending = text.starts_with("no") || (blocking && blocking->as<bool>() && mode == Mode::normal);
     }
 
+    // What the views were last copied from: unchanged, the copy (whole grids) is skipped.
+    std::uint64_t synced_revision = ~std::uint64_t{0};
+    Mode synced_mode = Mode::normal;
+    bool synced_pending = false;
+    int synced_focus = 0;
+    std::size_t synced_views = 0;
+
     void sync() {
         rpc.pump();
+        const auto current = redraw.revision + revision;
+        if (current == synced_revision && mode == synced_mode && pending == synced_pending &&
+            focused == synced_focus && views.size() == synced_views)
+            return;
+        synced_revision = current;
+        synced_mode = mode;
+        synced_pending = pending;
+        synced_focus = focused;
+        synced_views = views.size();
         for (const auto& [win, weak] : views) {
             auto view = weak.lock();
             if (!view) continue;
@@ -183,6 +199,7 @@ return win
         view->window = integer(result.get());
         views[view->window] = view;
         focused = view->window;
+        synced_revision = ~std::uint64_t{0};  // the new view needs its first copy
         update_mode();
         sync();
         return view;

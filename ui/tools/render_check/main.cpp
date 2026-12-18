@@ -7,8 +7,14 @@
 //   - the editor background reads exactly #1B1A18;
 //   - fully covered text pixels on `editor` read exactly #E6E1D6;
 //   - 1 px solid / dashed lines and 2-3 px accent edges contain only their token color
-//     (no half-pixel blur) at the requested integer scale.
+//     (no half-pixel blur) at the requested integer scale;
+//   - a host image (Renderer::add_texture + Canvas::image) lands texel-exact, with the
+//     v flip a UvRect asks for;
+//   - glyphs first used after a frame is already in flight arrive by the incremental
+//     atlas upload (the text checks run on them), and a second draw list (target 1)
+//     drawn in the same frame shows next to the first.
 #include "vimkorin/app/image_io.hpp"
+#include "vimkorin/app/texture.hpp"
 #include "vimkorin/app/vk_context.hpp"
 #include "vimkorin/app/window.hpp"
 #include "vimkorin/canvas.hpp"
@@ -22,6 +28,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <stdexcept>
 
 namespace {
 
@@ -68,6 +75,7 @@ int main(int argc, char** argv) {
 #endif
         app::VkContext vk(window.sdl(), vdesc);
         vimkorin::FontAtlas atlas;
+        int releases = 0;
         vimkorin::vulkan::Renderer renderer(
             {vk.physical_device(), vk.device(), vk.swap_format(), app::VkContext::kFramesInFlight},
             atlas);
@@ -103,11 +111,61 @@ int main(int argc, char** argv) {
         c.hline(editor.x + cw, edge_y, 10 * cw, theme.lines.accent_edge, vimkorin::Token::accent);
         c.vline(editor.x + 12 * cw, edge_y - ch / 2, ch / 2, theme.lines.callout,
                 vimkorin::Token::muted);
+        // A second draw list, drawn on top in the same frame as target 1: the image and
+        // the swatches.
+        vimkorin::DrawList dl2;
+        vimkorin::Canvas c2(theme, m, dl2);
+        // a host image right of the text, drawn upside down (v flipped)
+        const vimkorin::Rgb8 texels[4] = {theme[vimkorin::Token::accent], theme[vimkorin::Token::text],
+                                          theme[vimkorin::Token::muted], theme[vimkorin::Token::line]};
+        std::uint8_t rgba[16];
+        for (int i = 0; i < 4; ++i) {
+            rgba[i * 4 + 0] = texels[i].r;
+            rgba[i * 4 + 1] = texels[i].g;
+            rgba[i * 4 + 2] = texels[i].b;
+            rgba[i * 4 + 3] = 255;
+        }
+        const app::Texture host(vk, 2, 2, rgba, /*nearest=*/true);  // texel-exact for the check
+        auto registration = renderer.register_texture(host.view(), host.sampler(), [&] { ++releases; });
+        auto handle = std::move(registration);
+        const auto tex = handle.id();
+        report(!registration.id() && tex, "registration: move transfers ownership");
+        try {
+            handle.replace(VK_NULL_HANDLE);
+            report(false, "registration: reject null replacement");
+        } catch (const std::invalid_argument&) {
+            report(handle.id() == tex, "registration: invalid replacement keeps original");
+        }
+        const vimkorin::Rect img{editor.right() - 9 * cw, editor.y + 2 * ch, 8 * cw, 2 * ch};
+        c2.image(img, tex, {0.0f, 1.0f, 1.0f, 0.0f});
+        c2.image(img, tex + 1000);  // an unknown id is skipped, not a crash
         // palette swatches
         int sx = cw;
         for (int t = 0; t < vimkorin::kTokenCount && sx + 3 * cw < win_w; ++t) {
-            c.fill({sx, editor.bottom() + ch, 3 * cw, 2 * ch}, static_cast<vimkorin::Token>(t));
+            c2.fill({sx, editor.bottom() + ch, 3 * cw, 2 * ch}, static_cast<vimkorin::Token>(t));
             sx += 3 * cw + m.px(theme.spacing.s2);
+        }
+
+        // --- warm up: one frame in flight with a few glyphs ---------------------------
+        // The card's other glyphs are new in the next frame: they reach the GPU through
+        // the incremental upload while this frame may still be running.
+        {
+            vimkorin::DrawList warm;
+            vimkorin::Canvas cw0(theme, m, warm);
+            cw0.text(editor.x, editor.y, ch, vimkorin::FontRole::grid, vimkorin::Token::text, "tex");
+            for (bool sent = false; !sent;) {
+                int w, h;
+                window.pixel_size(w, h);
+                auto frame = vk.begin_frame(w, h);
+                if (!frame) { SDL_Delay(16); continue; }
+                renderer.prepare(frame->cmd, frame->frame_index, theme, m, warm);
+                vk.begin_rendering(*frame, vimkorin::vulkan::clear_color(theme, vimkorin::Token::desk,
+                                                                         vk.swap_format()));
+                renderer.draw(frame->cmd, frame->frame_index, frame->extent);
+                vk.end_rendering(*frame);
+                vk.end_frame(*frame);
+                sent = true;
+            }
         }
 
         // --- render + read back -----------------------------------------------------
@@ -121,9 +179,11 @@ int main(int argc, char** argv) {
             auto frame = vk.begin_frame(w, h);
             if (!frame) { SDL_Delay(16); continue; }
             renderer.prepare(frame->cmd, frame->frame_index, theme, m, dl);
+            renderer.prepare(frame->cmd, frame->frame_index, theme, m, dl2, /*target=*/1);
             vk.begin_rendering(*frame, vimkorin::vulkan::clear_color(theme, vimkorin::Token::desk,
                                                                      vk.swap_format()));
             renderer.draw(frame->cmd, frame->frame_index, frame->extent);
+            renderer.draw(frame->cmd, frame->frame_index, frame->extent, /*target=*/1);
             vk.end_rendering(*frame);
             vk.end_frame(*frame, &rb);
             done = rb.width > 0;
@@ -177,6 +237,45 @@ int main(int argc, char** argv) {
         report(run == m.px(theme.lines.dash_on),
                "dash length " + std::to_string(run) + " px (want " +
                    std::to_string(m.px(theme.lines.dash_on)) + ")");
+
+        // Flipped: the bottom texels are on top.
+        const int qx[2] = {img.x + img.w / 4, img.x + 3 * img.w / 4};
+        const int qy[2] = {img.y + img.h / 4, img.y + 3 * img.h / 4};
+        const vimkorin::Rgb8 want_img[4] = {texels[2], texels[3], texels[0], texels[1]};
+        int img_bad = 0;
+        for (int i = 0; i < 4; ++i) {
+            const vimkorin::Rgb8 got = p.at(qx[i % 2], qy[i / 2]);
+            if (got != want_img[i]) {
+                ++img_bad;
+                std::printf("       image quadrant %d: %s (want %s)\n", i, hex(got).c_str(),
+                            hex(want_img[i]).c_str());
+            }
+        }
+        report(img_bad == 0, "host image: 4 quadrants texel-exact, v flipped");
+        // The swatches come from target 1: each reads its token exactly.
+        // The image (also target 1) is checked below; swatches below the window at large
+        // scales are not probed.
+        int swatch_bad = 0, swatches = 0;
+        const int swatch_y = editor.bottom() + 2 * ch;
+        sx = cw;
+        for (int t = 0; t < vimkorin::kTokenCount && sx + 3 * cw < win_w; ++t) {
+            if (swatch_y < rb.height && sx + cw < rb.width) {
+                ++swatches;
+                if (p.at(sx + cw, swatch_y) != theme[static_cast<vimkorin::Token>(t)]) ++swatch_bad;
+            }
+            sx += 3 * cw + m.px(theme.spacing.s2);
+        }
+        report(swatch_bad == 0, "second draw list (target 1): " + std::to_string(swatches) +
+                                    " swatches probed, " + std::to_string(swatch_bad) + " off");
+        handle.replace(host.view(),host.sampler());
+        report(releases == 0 && renderer.has_texture(tex), "registration: pending until slot completion");
+        vk.wait_idle();
+        for (std::uint32_t i = 0; i < app::VkContext::kFramesInFlight; ++i) renderer.complete_frame(i);
+        report(releases == 1 && !renderer.has_texture(tex), "registration: released exactly once");
+        const auto manual = renderer.add_texture(host.view());
+        renderer.remove_texture(manual);
+        report(!renderer.has_texture(manual), "host image: removed");
+        handle.reset();
 
         if (keep) {
             bool quit = false;
