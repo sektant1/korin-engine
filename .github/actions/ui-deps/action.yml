@@ -14,14 +14,15 @@ runs:
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y libfreetype-dev libvulkan-dev glslc libglfw3-dev \
-          libx11-dev libxext-dev libwayland-dev libxkbcommon-dev wayland-protocols
+        sudo apt-get install -y libfreetype-dev libvulkan-dev glslc libglfw3-dev
     - name: Cache SDL3
       id: cache
       uses: actions/cache@v4
       with:
         path: ${{ runner.temp }}/sdl3
-        key: sdl3-${{ inputs.sdl3-version }}-${{ runner.os }}-${{ runner.arch }}-v1
+        key: sdl3-${{ inputs.sdl3-version }}-${{ runner.os }}-${{ runner.arch }}-v2
+    # CI compiles, links and runs the tests that need no window: SDL3 without X11, Wayland or
+    # audio (their dev packages are many) still has the offscreen and dummy video drivers.
     - name: Build SDL3
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
@@ -29,7 +30,8 @@ runs:
         git clone --depth 1 --branch "${{ inputs.sdl3-version }}" https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/sdl3-src"
         cmake -S "$RUNNER_TEMP/sdl3-src" -B "$RUNNER_TEMP/sdl3-build" -G Ninja \
           -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl3" \
-          -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
+          -DSDL_X11=OFF -DSDL_WAYLAND=OFF -DSDL_AUDIO=OFF
         cmake --build "$RUNNER_TEMP/sdl3-build"
         cmake --install "$RUNNER_TEMP/sdl3-build"
     - name: Expose SDL3
