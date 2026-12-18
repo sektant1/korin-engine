@@ -78,6 +78,27 @@ Menu bar on `chrome` (app name in bold `text` followed by `_` in `accent`) → t
 
 Keyboard first: everything the mouse can do, the keyboard can too. Editors use vim keys (`hjkl`, modes, `:` commands, `/` search); plain apps keep `Tab`, `Enter`, `Esc` and arrows. `Tab` from a vim-style widget in NORMAL mode leaves the widget. Errors open a quickfix-style panel with `file:line` links and the last good state stays on screen.
 
+## Keyboard map
+
+One focused panel at a time; its title bar is `line`. Keys below act on the focused panel. `Space` held opens WhichKey with the keys for that panel.
+
+| Where | Keys |
+| --- | --- |
+| Everywhere | `Ctrl+h/j/k/l` move focus between panels by position · `Ctrl-w w` next panel · `Space` keys (WhichKey) · `Space 1`–`9` jump to a numbered panel · `:` command · `~` console · `Esc` back to Normal |
+| Lists, trees, inspector | `j`/`k` row · `gg`/`G` first/last · `/` filter, `n`/`N` next/prev match · `Ctrl-d`/`Ctrl-u` half page |
+| Trees | `l` open/expand · `h` collapse or parent · `-` parent folder · `za` toggle · `zM`/`zR` collapse/expand all |
+| Values | `h`/`l` step · `H`/`L` step ×10 · `Ctrl-a`/`Ctrl-x` +1/−1 · counts (`5l`) · `0`/`$` min/max · `Enter` type a value · `u` reset · `.` repeat on another entity · `yy`/`p` copy/paste · `gd` source |
+| Toggles | `x` or `Enter` flip a checkbox · `h`/`l` choose a radio option |
+| Tabs | `gt`/`gT` next/previous · `3gt` or `Alt-3` · `Ctrl-6` last tab |
+| Popups | `Ctrl-n`/`Ctrl-p` move · `Ctrl-y` accept · `Ctrl-e` close |
+| Quickfix | `]q`/`[q` next/previous · `Enter` jump · `Ctrl-o` back |
+| Game view | `hjkl` pan · `i` fly mode (mouse and WASD drive the camera, status reads `FLY`) · `Esc` back · `f` frame the selection |
+| Console | `~` toggles it and returns focus to the panel you came from · `Ctrl-p`/`Ctrl-n` history |
+
+- **Show keys where they act.** Buttons show their key after the label; panels can show their jump number before their name; the status line keeps three or four hints for the focused panel. Everything else lives in WhichKey, never in long hint lines.
+- **The value under the cursor** shows in reverse (`desk` on `accent`) so it is clear `h`/`l` act on it.
+- **No destructive single keys.** Quitting is `:q`. Removing something (`dd`) is undoable with `u` and says so on the command line (`removed jam-2026 · u undo`) instead of asking for confirmation.
+
 ## C++ implementation
 
 - Keep every token in one theme struct (`ui::Palette` plus spacing, sizes and stroke widths) that widgets read; a widget never hardcodes a color or pixel size.

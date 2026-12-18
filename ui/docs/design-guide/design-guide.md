@@ -348,7 +348,7 @@ Three columns per row: marker (2 cells), name, meta (right-aligned).
 - Meta sits right-aligned in 14 px `muted`: counts like `24` (no parentheses), a
   scene name, or `[+]` in `accent` for unsaved. Long names end in an ellipsis;
   meta never wraps.
-- The file explorer (`vimkorin::FileTree`) is drawn with this widget.
+- The file explorer (`kr::ui::FileTree`) is drawn with this widget.
 
 ### 6.4 Lists and popup menus (completion, dropdowns, context menus)
 
@@ -501,11 +501,12 @@ characters wide so the layout doesn't shift when it changes:
 │ Inspector · level_01 › player · #12                │    crumbs 14 px `muted`, links `link`
 │ / filter fields                                    │  ← TextInput, `/` jumps here
 │ ▾ ## Transform                              engine │  ← group: source link at the right
-│ * pos.x                          ◂ 2.75 ▸        m │  ← cursor row: `line`, all `text`
-│   pos.y                          ◂ 0.00 ▸        m │
+│ * pos x                          ◂▸     2.75     m │  ← cursor row: `line`, all `text`
+│       y                                 0.00     m │  ← vectors: one row per axis
+│       z                                -1.20     m │
 │ ▾ ## Player                           player.lua:7 │
-│ * speed              [=====|--] 5.0            m/s │  ← `*` in `accent`: changed, not applied
-│   vel.x                              0.00     live │  ← live values: `live` in `code_str`
+│ * speed              [=======|----]     5.00   m/s │  ← `*` in `accent`: changed, not applied
+│   vel                { x = 1.2, y = 0 }       live │  ← live values: `live` in `code_str`
 ├────────────────────────────────────────────────────┤
 │ λ player.transform.pos.x = 2.75 -- was 2.40        │  ← `code_bg`, 14 px: the command
 │ 2 changes  Apply :w  Revert u                      │  ← dashed top edge, count in `accent`
@@ -520,12 +521,18 @@ characters wide so the layout doesn't shift when it changes:
 - **Groups know their source.** Each `##` group header links to where its fields are
   defined (`player.lua:7`, or `engine` for built-in ones); `gd` on a row goes there.
   Folded groups show how many fields they hold.
-- **Rows are four columns:** a marker (`*` in `accent` when changed but not applied),
-  the name in `muted`, the value control right-aligned so values line up down the
-  panel, and the unit or type right-aligned in 14 px `muted` (`m`, `deg`, `m/s`,
-  `bool`). Live runtime values read `live` in `code_str` and can't be edited.
-- **The cursor row** is `line` with everything in `text`. `Enter` edits it, `h`/`l`
-  steps a number or slider, `u` resets it.
+- **Rows are five columns:** a marker (`*` in `accent` when changed but not applied),
+  the name in `muted`, the control (slider bar or steppers), the number in its own
+  right-aligned column with tabular figures and two decimals so every number in the
+  panel lines up on the decimal point, and the unit or type in 14 px `muted` (`m`,
+  `deg`, `m/s`, `bool`). Vector fields take one row per axis: the field name on the
+  first row only, then the axis letter (`pos x`, `y`, `z`), so axes line up under each
+  other. Checkboxes and live structs span the control and number columns. Live runtime
+  values read `live` in `code_str` and can't be edited.
+- **The cursor row** is `line` with everything in `text`, its value in reverse (`desk`
+  on `accent`). Only the cursor row shows the `◂ ▸` steppers; they sit in the control
+  column, so the number never moves. `Enter` edits it, `h`/`l` steps a number or
+  slider, `u` resets it.
 - **Show the command:** under the rows, the expression for the cursor row as a
   console line. `yy` copies the field path.
 - **Changes wait to be applied:** the change bar counts unapplied edits in `accent`,
@@ -569,6 +576,33 @@ never removed.
   `built in 6 ms`, `E486: Pattern not found: foo`. Don't use toasts.
 - **Report errors in place.** A build or validation error opens a quickfix-style
   panel with `file:line` links. The last good state stays on screen.
+
+### 8.1 Keyboard map
+
+One focused panel at a time; its title bar is `line`. Keys below act on the focused
+panel. `Space` held opens WhichKey with the keys for that panel.
+
+| Where | Keys |
+| --- | --- |
+| Everywhere | `Ctrl+h/j/k/l` move focus between panels by position · `Ctrl-w w` next panel · `Space` keys (WhichKey) · `Space 1`–`9` jump to a numbered panel · `:` command · `~` console · `Esc` back to Normal |
+| Lists, trees, inspector | `j`/`k` row · `gg`/`G` first/last · `/` filter, `n`/`N` next/prev match · `Ctrl-d`/`Ctrl-u` half page |
+| Trees | `l` open/expand · `h` collapse or parent · `-` parent folder · `za` toggle · `zM`/`zR` collapse/expand all |
+| Values | `h`/`l` step · `H`/`L` step ×10 · `Ctrl-a`/`Ctrl-x` +1/−1 · counts (`5l`) · `0`/`$` min/max · `Enter` type a value · `u` reset · `.` repeat on another entity · `yy`/`p` copy/paste · `gd` source |
+| Toggles | `x` or `Enter` flip a checkbox · `h`/`l` choose a radio option |
+| Tabs | `gt`/`gT` next/previous · `3gt` or `Alt-3` · `Ctrl-6` last tab |
+| Popups | `Ctrl-n`/`Ctrl-p` move · `Ctrl-y` accept · `Ctrl-e` close |
+| Quickfix | `]q`/`[q` next/previous · `Enter` jump · `Ctrl-o` back |
+| Game view | `hjkl` pan · `i` fly mode (mouse and WASD drive the camera, status reads `FLY`) · `Esc` back · `f` frame the selection |
+| Console | `~` toggles it and returns focus to the panel you came from · `Ctrl-p`/`Ctrl-n` history |
+
+- **Show keys where they act.** Buttons show their key after the label; panels can show
+  their jump number before their name; the status line keeps three or four hints for
+  the focused panel. Everything else lives in WhichKey, never in long hint lines.
+- **The value under the cursor** shows in reverse (`desk` on `accent`) so it is clear
+  `h`/`l` act on it.
+- **No destructive single keys.** Quitting is `:q`. Removing something (`dd`) is
+  undoable with `u` and says so on the command line (`removed jam-2026 · u undo`)
+  instead of asking for confirmation.
 
 ---
 

@@ -39,7 +39,7 @@ Use the `claude-artifacts` MCP tools: `list_files` returns a sha256 per file;
 
 ## Where the design reaches code
 
-Token values live in `core/src/theme.cpp` (`vimkorin::Palette` and friends). A
+Token values live in `ui/core/src/theme.cpp` (`kr::ui::Palette` and friends). A
 changed color, spacing value or size there must match `tokens.json`. Component
 layout changes (columns, markers, which surface a row uses) apply to the widget
 that draws that component in `core/`, when one exists.
@@ -48,5 +48,6 @@ that draws that component in `core/`, when one exists.
 
 | Artifact | Version | Date | What changed |
 |---|---|---|---|
-| frame_time UI | `1797534642-d2cb` | 2026-12-17 | New WhichKey (implemented in core); TreeView keys `-`, `za`, `zM`/`zR`, `/`, `n`/`N`; Button, Slider, Toggle, Panel, ContextPanel, PopupMenu docs |
+| frame_time UI | `1797534758-7a89` | 2026-12-18 | Keyboard map (guide 8.1); ContextPanel rows in five columns (number column, one row per vector axis) — documented, not yet drawn this way in code; token values unchanged |
+| frame_time UI (previous) | `1797534642-d2cb` | 2026-12-17 | New WhichKey (implemented in core); TreeView keys `-`, `za`, `zM`/`zR`, `/`, `n`/`N`; Button, Slider, Toggle, Panel, ContextPanel, PopupMenu docs |
 | Engine editor demo | `1797534591-534c` | 2026-12-17 | Boards refreshed for the new components (WhichKey on the Components board) |
