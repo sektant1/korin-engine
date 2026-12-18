@@ -1,5 +1,5 @@
 // A host engine on GLFW + OpenGL 3.3: no SDL, no Vulkan, no GL headers or library.
-// The engine owns the window, the context and the game's render target; vim-korin
+// The engine owns the window, the context and the game's render target; Korin UI
 // routes input (kr::ui::glfw) and draws the editor (kr::ui::opengl3).
 //
 //   glfw_opengl3 [--frames N] [--screenshot out.ppm]
@@ -102,7 +102,7 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-    GLFWwindow* window = glfwCreateWindow(1280, 760, "vim-korin on GLFW + OpenGL", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(1280, 760, "korin ui on GLFW + OpenGL", nullptr, nullptr);
     if (!window) {
         glfwTerminate();
         return 2;

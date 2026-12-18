@@ -1,4 +1,4 @@
-// File tree: a folder on disk as a TreeView, vim-korin's own explorer (no oil.nvim).
+// File tree: a folder on disk as a TreeView, Korin UI's own explorer (no oil.nvim).
 //
 //   FileTree files("project/");
 //   files.view().focused = true;

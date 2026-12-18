@@ -1,4 +1,4 @@
-// sandbox: vim-korin running as a library on the app helper. Splits of real text
+// sandbox: Korin UI running as a library on the app helper. Splits of real text
 // editors (embedded Neovim, bundled config), the status line, the `:` command line and
 // the `~` console: a kr::ui::Workspace (core/include/korin/ui/workspace.h), which
 // sandbox/editor.h gives the embedded Neovim, the Lua config and a sample menu.
@@ -9,7 +9,8 @@
 // The file explorer (the current folder) opens at the left; <leader>e toggles it,
 // <CR> opens a file in the last text window. :Showcase shows every component.
 //
-// Config: --config FILE, else ~/.config/vim-korin/init.lua, else sandbox/init.lua
+// Config: --config FILE, else ~/.config/korin/init.lua (or the older
+// ~/.config/Korin UI/init.lua), else sandbox/init.lua
 // (an example of the vk Lua API). :ReloadConfig loads it again.
 //
 // KEYS is vim notation, replayed before the first frame: "ihello<Esc>:vsp<CR>".
@@ -109,9 +110,12 @@ std::string pick_config(const std::string& flag) {
     if (!flag.empty()) {
         return flag;
     }
-    const std::string user = vk::lua::default_config_path("vim-korin");
-    if (std::filesystem::exists(user)) {
-        return user;
+    // ~/.config/korin/init.lua; the standalone library's ~/.config/Korin UI still works
+    for (const char* app : {"korin", "Korin UI"}) {
+        const std::string user = vk::lua::default_config_path(app);
+        if (std::filesystem::exists(user)) {
+            return user;
+        }
     }
     return KR_UI_SANDBOX_INIT; // the example next to this file
 }
@@ -237,7 +241,7 @@ void scene_inspector(vk::sandbox::Editor& ed) {
 int main(int argc, char** argv) {
     const Options opt = parse(argc, argv);
     try {
-        app::Window window({"vim-korin sandbox", opt.width, opt.height});
+        app::Window window({"Korin UI sandbox", opt.width, opt.height});
         app::VkContextDesc vdesc;
 #ifndef NDEBUG
         vdesc.validation = true;
@@ -252,9 +256,12 @@ int main(int argc, char** argv) {
         nopt.executable = opt.nvim;
         // :Settings saves next to the user's config, never next to a --config in a checkout
         const auto settings_file =
-            std::filesystem::path(vk::lua::default_config_path("vim-korin")).parent_path() / "settings.lua";
+            std::filesystem::path(vk::lua::default_config_path("korin")).parent_path() / "settings.lua";
         vk::sandbox::Editor ed(pick_config(opt.config), opt.file, nopt, settings_file);
         ed.set_scale(scale);
+        if (opt.file.empty()) { // first steps, on the command line (guide 8: feedback is text)
+            ed.input().echo("<Space><Space> find · <Space>? keys · :help commands · ~ console · :q quit");
+        }
         const auto& theme = ed.theme();
         const auto& metrics = ed.metrics();
         vk::sdl3::InputRouter input(ed, window.sdl());

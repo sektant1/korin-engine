@@ -1,4 +1,4 @@
-// kr::ui::imgui: Dear ImGui confined to a vim-korin window (CLAUDE.md: the inspector
+// kr::ui::imgui: Dear ImGui confined to a Korin UI window (CLAUDE.md: the inspector
 // is Dear ImGui, confined to the rect it is given; ImGui never owns layout).
 //
 // A Panel is a Buffer whose content is ImGui widgets. The Workspace places it like any
@@ -17,7 +17,7 @@
 //   // in the pass: renderer.draw(target 0); ImGui_ImplVulkan_RenderDrawData; renderer.draw(target 1)
 //
 // Input: while a panel has focus, Panel::key sends keys to ImGui (keyboard navigation is
-// on: Tab, arrows, Space/Enter). Window keys stay vim-korin's: <C-h/j/k/l>, <C-w>…, and,
+// on: Tab, arrows, Space/Enter). Window keys stay Korin UI's: <C-h/j/k/l>, <C-w>…, and,
 // when no text field is being edited, `:` and the console keys. The mouse over the
 // focused panel is the host's (Workspace::mouse returns false): pass it to ImGui.
 #pragma once

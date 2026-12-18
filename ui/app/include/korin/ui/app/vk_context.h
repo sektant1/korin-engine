@@ -1,5 +1,5 @@
 // App helper: Vulkan 1.3 instance, surface, device, swapchain and frame pacing, so a
-// standalone tool can host vim-korin. Engines use their own context instead and pass
+// standalone tool can host Korin UI. Engines use their own context instead and pass
 // handles to kr::ui::vulkan::Renderer.
 // Uses dynamic rendering and synchronization2; no render passes or framebuffers.
 #pragma once

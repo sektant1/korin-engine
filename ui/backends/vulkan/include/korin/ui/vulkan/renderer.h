@@ -1,4 +1,4 @@
-// vim-korin Vulkan renderer backend.
+// Korin UI Vulkan renderer backend.
 //
 // Draws a kr::ui::DrawList (flat rects, monospace text and host images): tessellates
 // it into kr::ui::DrawData and records one indexed draw per DrawBatch. A renderer for

@@ -1,4 +1,4 @@
-// Workspace: the system clipboard in vim-korin's own text lines.
+// Workspace: the system clipboard in Korin UI's own text lines.
 #include "korin/ui/workspace.h"
 
 namespace kr::ui {

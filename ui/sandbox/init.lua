@@ -1,5 +1,5 @@
--- Example vim-korin config, loaded by the sandbox when you have no
--- ~/.config/vim-korin/init.lua (or pass --config FILE).
+-- Example korin ui config, loaded by the sandbox when you have no
+-- ~/.config/korin/init.lua (or pass --config FILE).
 -- Edit it and run :ReloadConfig to load it again.
 
 vk.g.mapleader = " "    -- <leader> is Space (the default; set it to change it)

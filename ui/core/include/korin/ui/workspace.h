@@ -55,8 +55,8 @@
 namespace kr::ui {
 
 struct WorkspaceOptions {
-    std::string name = "vim-korin"; // the menu bar's app name
-    std::string tagline;            // muted text right of the menus
+    std::string name = "korin"; // the menu bar's app name
+    std::string tagline;        // muted text right of the menus
     InputOptions input;
     std::string layout_file = "layout.korin-ui"; // :SaveLayout / :LoadLayout default
 };

@@ -1,4 +1,4 @@
-// Showcase: every frame_time UI component as vim-korin draws it, like Dear ImGui's
+// Showcase: every frame_time UI component as Korin UI draws it, like Dear ImGui's
 // ShowDemoWindow(). The live counterpart of docs/design-guide/editor-demo/Components.dc.html.
 // Hosts draw it into any rect; the `showcase` app is a thin window around it.
 //

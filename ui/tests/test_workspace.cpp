@@ -565,3 +565,43 @@ TEST_CASE("workspace: numeric command arguments parse without exceptions") {
     CHECK(nan.message == "E521: Number required");
     CHECK(ws.input().options().timeout_ms == 250);
 }
+
+TEST_CASE("workspace: :help lists every command with its help in one column") {
+    Workspace ws;
+    REQUIRE(ws.input().execute("help").ok);
+    CHECK(ws.input().console_open());
+    const auto& log = ws.input().console_log();
+    REQUIRE(log.size() > 2);
+    std::size_t column = std::string::npos;
+    for (std::size_t i = 0; i + 1 < log.size(); ++i) {
+        const auto& text = log[i].text;
+        REQUIRE(text.starts_with(":"));
+        const auto gap = text.find("  ");
+        REQUIRE(gap != std::string::npos);
+        const auto help = text.find_first_not_of(' ', gap);
+        if (column == std::string::npos) {
+            column = help;
+        }
+        CHECK(help == column); // every help starts in the same column
+    }
+    CHECK(log.back().text.find("commands") != std::string::npos); // the count, then where to go next
+}
+
+TEST_CASE("explorer: an empty folder says so") {
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("korin-ui-empty-" + std::to_string(getpid()));
+    fs::create_directories(root);
+    Workspace ws;
+    REQUIRE(ws.configure_navigation(root).ok);
+    REQUIRE(ws.configure_layout({{"explorer"}, "explorer", 21, {}}).ok);
+    Frame frame;
+    frame.draw(ws);
+    bool said = false;
+    for (const auto& cmd : frame.dl.cmds) {
+        if (const auto* t = std::get_if<TextCmd>(&cmd)) {
+            said |= t->utf8 == "(empty folder)" && t->color == Token::muted;
+        }
+    }
+    CHECK(said);
+    fs::remove_all(root);
+}

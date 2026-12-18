@@ -159,7 +159,7 @@ bool Settings::set_default(std::string_view path, SettingValue v) {
 
 std::string Settings::lua() const {
     std::string out =
-        "-- Written by vim-korin's settings panel (:Settings); loaded before init.lua.\n"
+        "-- Written by korin's settings panel (:Settings); loaded before init.lua.\n"
         "-- Settings at their defaults are left out. Edits here are kept until the next save.\n";
     for (const auto& e : entries_) {
         const auto v = value(e);

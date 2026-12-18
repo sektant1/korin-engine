@@ -1,4 +1,4 @@
-// showcase: every frame_time UI component as vim-korin draws it (kr::ui::layout_showcase),
+// showcase: every frame_time UI component as Korin UI draws it (kr::ui::layout_showcase),
 // in a window of its own. Like Dear ImGui's demo, the page itself lives in the core so a
 // host engine can draw it too.
 //
@@ -53,7 +53,7 @@ Options parse(int argc, char** argv) {
 int main(int argc, char** argv) {
     const Options opt = parse(argc, argv);
     try {
-        app::Window window({"vim-korin showcase", opt.width, opt.height});
+        app::Window window({"Korin UI showcase", opt.width, opt.height});
         app::VkContextDesc vdesc;
 #ifndef NDEBUG
         vdesc.validation = true;

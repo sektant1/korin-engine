@@ -19,7 +19,7 @@
 namespace kr::ui {
 
 // The right-hand side of a mapping: keys fed back without remapping (vim's
-// `noremap`, the only kind vim-korin has), or a callback that gets the count.
+// `noremap`, the only kind Korin UI has), or a callback that gets the count.
 struct KeyAction {
     std::vector<KeyEvent> keys;
     std::function<CommandResult(int count)> fn;

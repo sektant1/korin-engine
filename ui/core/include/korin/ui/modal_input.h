@@ -81,7 +81,7 @@ class ModalInput {
     void clear_console() { log_.clear(); }
 
     // Inserts text into the line being typed: the console prompt when open, else the
-    // `:` command line when it is vim-korin's own. false when neither takes text.
+    // `:` command line when it is Korin UI's own. false when neither takes text.
     bool paste(std::string_view utf8);
 
     // Runs a command line; its result becomes the command line message.

@@ -1,4 +1,4 @@
-// vim-korin GLFW platform backend: display scale and input routing, like
+// Korin UI GLFW platform backend: display scale and input routing, like
 // kr::ui::sdl3 for hosts built on GLFW 3.3+.
 //
 // The host keeps its own GLFW callbacks and forwards each event; every call returns

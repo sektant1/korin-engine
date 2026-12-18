@@ -29,7 +29,7 @@ vim.o.numberwidth = 4
 vim.o.signcolumn = 'number'
 vim.o.foldcolumn = '0'
 vim.o.scrolloff = 4
-vim.o.shortmess = 'atI'
+vim.o.shortmess = 'atIF'
 vim.o.guicursor = 'n-v-c:block-blinkon0,i:block-blinkwait500-blinkon530-blinkoff530'
 vim.cmd('filetype on')
 vim.cmd('syntax enable')

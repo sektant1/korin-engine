@@ -108,6 +108,13 @@ class Workspace::Explorer final : public Buffer {
         const auto L = layout_tree_view(files.view(), px, canvas.theme(), canvas.metrics());
         files.view().scroll = L.scroll;
         draw_tree_view(canvas, L);
+        if (files.view().items.empty()) { // say so instead of an empty panel
+            const auto& m = canvas.metrics();
+            const int x = px.x + m.cell_w() * 2;
+            canvas.text(x, px.y, m.cell_h(), FontRole::grid, Token::muted, "(empty folder)");
+            canvas.text(
+                x, px.y + m.cell_h(), m.cell_h(), FontRole::small, Token::muted, "- parent · R refresh");
+        }
     }
 
   private:
@@ -1118,9 +1125,17 @@ void Workspace::add_commands() {
     registry_.add("help",
                   [this](const CommandArgs&) {
                       input_.set_console_open(true);
-                      for (const auto* c : registry_.list()) {
-                          input_.print(c->name + "  " + c->help);
+                      const auto commands = registry_.list();
+                      std::size_t width = 0;
+                      for (const auto* c : commands) {
+                          width = std::max(width, c->name.size());
                       }
+                      for (const auto* c : commands) { // :name  help, the help in one column
+                          input_.print(":" + c->name + std::string(width - c->name.size() + 2, ' ') +
+                                       c->help);
+                      }
+                      input_.print(std::to_string(commands.size()) + " commands · <Space>? keymaps · "
+                                                                     "<Space><Space> find");
                       return CommandResult{};
                   },
                   {.min_abbrev = 1, .help = "list commands"});
@@ -1130,19 +1145,31 @@ void Workspace::add_commands() {
                       return CommandResult{};
                   },
                   {.help = "clear console"});
-    registry_.add("map",
-                  [this](const CommandArgs&) {
-                      input_.set_console_open(true);
-                      for (auto mode : {Mode::normal, Mode::insert, Mode::command}) {
-                          for (const auto& [lhs, action] : input_.keymap(mode)->all()) {
-                              input_.print(keys_notation(lhs) + "  " +
-                                           (action.fn ? "<callback>" : keys_notation(action.keys)) + "  " +
-                                           action.desc);
-                          }
-                      }
-                      return CommandResult{};
-                  },
-                  {.min_abbrev = 3, .help = "list host mappings"});
+    registry_.add(
+        "map",
+        [this](const CommandArgs&) {
+            input_.set_console_open(true);
+            struct Line {
+                std::string mode, lhs, rhs;
+            };
+            std::vector<Line> lines;
+            std::size_t lhs_w = 0;
+            for (auto mode : {Mode::normal, Mode::insert, Mode::command}) {
+                const char* m = mode == Mode::normal ? "n" : mode == Mode::insert ? "i" : "c";
+                for (const auto& [lhs, action] : input_.keymap(mode)->all()) {
+                    auto rhs = action.desc.empty()
+                                   ? (action.fn ? std::string("<callback>") : keys_notation(action.keys))
+                                   : action.desc;
+                    lines.push_back({m, keys_notation(lhs), std::move(rhs)});
+                    lhs_w = std::max(lhs_w, lines.back().lhs.size());
+                }
+            }
+            for (const auto& l : lines) { // n  <leader>e   toggle explorer
+                input_.print(l.mode + "  " + l.lhs + std::string(lhs_w - l.lhs.size() + 2, ' ') + l.rhs);
+            }
+            return CommandResult{};
+        },
+        {.min_abbrev = 3, .help = "list host mappings"});
     registry_.add("set",
                   [this, with_text](const CommandArgs& a) -> CommandResult {
                       const std::string arg(a.args);
@@ -2050,7 +2077,7 @@ std::string Workspace::save_layout() const {
 }
 
 CommandResult Workspace::load_layout(std::string_view text, bool force) {
-    constexpr std::string_view kBad = "E9011: Not a vim-korin layout";
+    constexpr std::string_view kBad = "E9011: Not a korin layout";
 
     struct Entry {
         std::string kind, rest; // rest: path, folder, or "type state"

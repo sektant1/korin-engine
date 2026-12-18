@@ -1,4 +1,4 @@
-// vim-korin OpenGL 3.3 core / OpenGL ES 3.0 renderer backend.
+// Korin UI OpenGL 3.3 core / OpenGL ES 3.0 renderer backend.
 //
 // Like Dear ImGui's OpenGL3 backend: the host owns the context, the window and the
 // framebuffer; this draws a kr::ui::DrawList into whatever framebuffer is bound.

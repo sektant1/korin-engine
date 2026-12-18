@@ -408,7 +408,7 @@ TEST_CASE("imgui: the theme gives flat, square widgets in palette colors at the 
     CHECK(ImGui::GetStyle().Colors[ImGuiCol_Text].x == doctest::Approx(to_linear(text).r));
 }
 
-TEST_CASE("imgui: a panel's ImGui window covers its vim-korin window, in ImGui units") {
+TEST_CASE("imgui: a panel's ImGui window covers its Korin UI window, in ImGui units") {
     Context ctx;
     Workspace ws;
     ImVec2 pos{-1, -1}, size{-1, -1};

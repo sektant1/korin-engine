@@ -129,7 +129,7 @@ void apply_theme(const Theme& theme, const CellMetrics& m, bool linear, float px
     // Flat and square (guide: no rounding, shadows or transparency).
     s.WindowRounding = s.ChildRounding = s.FrameRounding = s.PopupRounding = 0.0f;
     s.ScrollbarRounding = s.GrabRounding = s.TabRounding = 0.0f;
-    s.WindowBorderSize = 0.0f; // the window is vim-korin's: it draws the border
+    s.WindowBorderSize = 0.0f; // the window is Korin UI's: it draws the border
     s.ChildBorderSize = s.PopupBorderSize = s.FrameBorderSize = s.TabBorderSize = line;
     s.AntiAliasedLines = s.AntiAliasedLinesUseTex = s.AntiAliasedFill = false;
     // Every size derives from the cell.

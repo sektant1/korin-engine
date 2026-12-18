@@ -1,5 +1,5 @@
 // App helper: SDL3 window with a Vulkan surface, for standalone tools and the sandbox.
-// Owns SDL init/quit. Engines that host vim-korin use their own window instead.
+// Owns SDL init/quit. Engines that host Korin UI use their own window instead.
 #pragma once
 
 #include <string>
@@ -9,7 +9,7 @@ struct SDL_Window;
 namespace kr::ui::app {
 
 struct WindowDesc {
-    std::string title = "vim-korin";
+    std::string title = "korin";
     int width = 1280; // logical (window-manager) size
     int height = 800;
 };
