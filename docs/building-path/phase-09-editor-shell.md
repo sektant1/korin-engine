@@ -38,6 +38,7 @@ From Phase 10 on you need many test scenes (lighting, physics stacks, anim). A m
 - *ImGuizmo* README (Cedric Guillemet) — gizmo UX reference.
 - Niklas Gray — "The Story behind The Truth: Designing a Data Model" (Our Machinery blog; may need web archive) — undo, prefabs, data model for editors.
 - Sean Barrett / misc — "Editor tooling" talks: e.g. "Insomniac's editor" GDC talks (search Insomniac Games GDC tools).
+- World-gen panel (target game): Amit Patel — "Making maps with noise functions" (redblobgames.com) — interactive param tweaking; Henrik Kniberg — "Reinventing Minecraft world generation" (JFokus 2022) — which knobs a world generator exposes.
 
 **Code to read**
 - *Hazel* (TheCherno) editor panels; *Wicked Engine* editor; *Lumix Engine* editor (ImGui-based, compact, undo commands).
@@ -66,6 +67,7 @@ From Phase 10 on you need many test scenes (lighting, physics stacks, anim). A m
 - Prefabs; scene templates.
 - Material editor / graph. [GEA2 §12.9.2]
 - Game-code hot reload (DLL) while editor runs.
+- World-gen panel (target game): seed + noise params as CVars, live chunk regeneration around the camera, height/biome map preview. [doc 13]
 
 ## Notes / decisions log
 - _Picking: ID buffer or CPU ray? —_

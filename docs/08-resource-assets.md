@@ -39,3 +39,10 @@ Responsibilities [GEA1 §7.2.2.1]: one copy per resource in memory, lifetime, lo
 - Type schemas + default values make data small and editor-friendly. [GEA2 §17.3.3.1–17.3.3.2]
 - Loading styles: simple level load → air locks → full streaming. [GEA2 §17.4.1–17.4.3]
 - Save games: checkpoint or save-anywhere; serialize only dynamic state. [GEA2 §17.4.5]
+
+## Voxel world data (target game, doc 00)
+- Terrain is **generated** from the seed, not authored → nothing to cook. Regenerate on load; disk holds only chunks the player changed.
+- Chunk storage: per-chunk block palette + bit-packed indices (or RLE runs). Mostly-air / mostly-stone chunks shrink to almost nothing.
+- Group chunks into **region files** (e.g. 32×32 chunks, header with offsets) → no millions of tiny files; compress each chunk (LZ4/zstd later).
+- Save = seed + world-gen version + modified chunks + player/entity state. Version the generator: a changed noise function must not shift old worlds.
+- Block registry (id, name, face textures, solid/transparent/emissive flags) is data: JSON source → cooked table. Block face textures → one cooked 2D texture array.

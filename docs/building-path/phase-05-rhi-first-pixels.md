@@ -82,6 +82,7 @@ namespace kr::rhi {
 - Bindless textures (descriptor indexing). [GEA2 §11.4.9.3]
 - Second backend (e.g. GL → Vulkan) to prove the seam.
 - Pipeline cache saved to disk; async PSO compile.
+- One 16³ chunk from a hard-coded voxel array, naive per-face mesh — first look at the target game (doc 09 voxel terrain).
 
 ## Notes / decisions log
 - _API chosen: — reason:_

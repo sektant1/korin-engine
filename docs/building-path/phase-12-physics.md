@@ -32,6 +32,7 @@ Gameplay needs queries (raycast, overlap) and things that fall. Math, fixed time
 **M2 — queries**
 - [ ] Raycast, shape cast (sweep), overlap; closest-hit and all-hits. [GEA2 §14.3.7]
 - [ ] Triangle mesh BVH for static level geometry.
+- [ ] Voxel grid queries (target game): 3D DDA raycast → hit block + face (pick/place); swept AABB vs solid voxels, per-axis resolve. [doc 12 voxel collision]
 
 **M3 — dynamics**
 - [ ] Rigid body: mass, inertia, velocities; semi-implicit Euler at fixed dt. [GEA2 §14.4]
@@ -57,9 +58,11 @@ Gameplay needs queries (raycast, overlap) and things that fall. Math, fixed time
 - Ian Millington — *Game Physics Engine Development* (book, builds an engine step by step).
 - Jorrit Rouwe — "Architecting Jolt Physics for Horizon Forbidden West" (GDC 2022).
 - Randy Gaul — "How to Create a Custom Physics Engine" (Tuts+ series) and blog.
+- Voxel (target game): Amanatides & Woo — "A Fast Voxel Traversal Algorithm for Ray Tracing" (Eurographics 1987) — the DDA used for block picking; Ericson ch5 (AABB tests) for entity vs voxel overlap.
 
 **Code to read**
 - *Box2D v3* (2D but cleanest solver code), *Jolt Physics* (modern 3D), *qu3e* (Randy Gaul — tiny 3D box engine), *Bullet* (older, broad).
+- *Craft* (Michael Fogleman) — player AABB vs voxel collision + block hit raycast in a few hundred lines.
 
 ## Definition of Done
 - [ ] Stack of 10 boxes rests stably (no jitter, sleeps) for 60 s.

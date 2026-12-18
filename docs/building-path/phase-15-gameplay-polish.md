@@ -4,7 +4,7 @@
 > **Docs:** [11 gameplay/world](../11-gameplay-world.md), [08 world data/saves](../08-resource-assets.md)
 
 ## Goal
-Make a small game in `sandbox` — the real test of the engine — and ship a build someone else can run.
+Make the target game — a small Minecraft-like voxel sandbox — in `sandbox`: the real test of the engine. Ship a build someone else can run.
 
 ## Why now
 Only a real game finds the missing features, wrong abstractions and slow paths. Engine work from here is driven by game needs.
@@ -18,19 +18,19 @@ Only a real game finds the missing features, wrong abstractions and slow paths. 
 - [ ] Game feel: input latency, juice, feedback loops.
 
 ## Tasks
-**M1 — pick the game**
-- [ ] One-page design: core loop, 1 level, win/lose, scope ≤ 4 weeks. Write it in `sandbox/DESIGN.md`.
+**M1 — scope the game**
+- [ ] One-page design of the voxel sandbox (doc 00 "Target game"): core loop (explore → break → collect → place), world gen features for v1 (terrain, caves, trees, a few biomes), first-playable scope ≤ 4 weeks. Write it in `sandbox/DESIGN.md`.
 - [ ] List engine features it needs; anything missing becomes a task here.
 
 **M2 — gameplay foundation**
 - [ ] Game flow state machine: boot → menu → load → play → pause → unload. [GEA2 §17.10]
 - [ ] Scripting: pick **one** — Lua (3rd-party exception), own small VM, or hot-reloaded C++ DLL. [GEA2 §17.9.3–17.9.4]
 - [ ] Bindings: entity handles, spawn/destroy, events send/receive, timers. [GEA2 §17.9.5]
-- [ ] Gameplay systems: health/damage, triggers, pickups, simple AI (state machine + raycasts).
+- [ ] Gameplay systems: block break/place, inventory + hotbar, item drops/pickups, health/damage, simple mob AI (state machine + voxel raycasts).
 
 **M3 — world & saves**
-- [ ] World streaming or at least async level transitions with loading screen. [GEA2 §17.4.3]
-- [ ] Save/load game (versioned binary), autosave on checkpoint. [GEA2 §17.4.5]
+- [ ] Chunk streaming around the player: generate/load/unload by radius, no hitches when flying. [GEA2 §17.4.3, doc 11]
+- [ ] Save/load world (versioned): seed + modified chunks in region files + player state; periodic autosave. [GEA2 §17.4.5, doc 08]
 
 **M4 — UI & polish**
 - [ ] Game UI (not ImGui): text (SDF fonts), menus, HUD. [RTR §15.5]
@@ -54,10 +54,13 @@ Only a real game finds the missing features, wrong abstractions and slow paths. 
 - Jan Willem Nijman — "The art of screenshake" (Vlambeer talk, 2013).
 - Valve — Steamworks docs (if you ever ship on Steam): depots, builds.
 - Insomniac / Naughty Dog GDC talks on streaming (search "GDC open world streaming").
+- Henrik Kniberg — "Reinventing Minecraft world generation" (JFokus 2022 talk): terrain shaping with splines, 3D density, cheese/spaghetti caves, multi-noise biomes.
+- Minecraft Wiki — "Chunk format" + "Region file format": palette + bit-packed block storage, region header with chunk offsets (save design reference).
 
 **Code to read**
 - *Quake* / *Doom 3* source (id Software, GPL) — game flow, save games, scripting.
 - *Lua* source (small, clean C) — if building your own VM, compare with it.
+- *Luanti* (ex-Minetest, C++) — full voxel game engine: map storage, chunk streaming, mapgen, Lua modding. *Craft* (Michael Fogleman) — minimal complete voxel game in C.
 
 ## Definition of Done
 - [ ] A small game is playable start → finish with menu, one level, win/lose, save/load.

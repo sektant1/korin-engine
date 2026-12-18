@@ -1,6 +1,7 @@
 # Building Path — Korin Engine Roadmap (hub)
 
-Map from empty repo to a small editor-driven 3D engine — and a small game made with it.
+Map from empty repo to a small editor-driven 3D engine — and a small game made with it: a Minecraft-like voxel sandbox
+(procedurally generated, chunked 3D block world). Target game and what it asks of each system: [doc 00 "Target game"](../00-overview.md#target-game).
 Use this page as the index: **what to do next, where to learn it, how to know it's done.**
 
 Rules:
@@ -32,7 +33,7 @@ Update the status column as you go (`todo` / `doing` / `done`).
 | 12 | [Physics](phase-12-physics.md) | 1–2 m | todo | 10-box stack stable; character controller on mesh | 12 |
 | 13 | [Animation](phase-13-animation.md) | 1–2 m | todo | Character walk/run/idle blended by input | 12 |
 | 14 | [Audio](phase-14-audio.md) | 2–4 w | todo | 3D footsteps, streamed music, bus volumes | 12 |
-| 15 | [Gameplay & polish](phase-15-gameplay-polish.md) | open | todo | Small game, shipping build runs on a clean machine | 11, 08 |
+| 15 | [Gameplay & polish](phase-15-gameplay-polish.md) | open | todo | Voxel sandbox playable; shipping build runs on a clean machine | 11, 08 |
 
 Time estimates assume part-time solo work and are rough guesses, not from the books.
 
@@ -47,6 +48,7 @@ Notes on the "any order" block:
 - **11 jobs** — start when the profiler shows a full main thread. 14 audio wants its SPSC queue.
 - **12 physics** before **13 anim** if you want foot IK on ground / ragdolls.
 - **13 anim** before **14 audio** if footsteps come from anim events.
+- Voxel target game: **11 jobs** tends to come early (chunk generation + meshing fill the main thread fast); **12 physics** can center on AABB-vs-voxel collision + character controller; **13 anim** stays small (mobs, first-person arm).
 
 ---
 
@@ -104,6 +106,16 @@ Bought/free books and sites that show up in many phases. Per-topic links live in
 
 **Reference code to read (don't link, learn from)**
 - *sokol* (floooh), *Dear ImGui*, *meshoptimizer*, *EnTT* / *flecs*, *Box2D* / *Jolt*, *ozz-animation*, *miniaudio*, *enkiTS*, *Wicked Engine*, id Software GPL releases (Quake, Doom 3).
+
+**Voxel / target game** (doc 00 "Target game"; per-phase picks live in each **Learn**)
+- Mikola Lysenko — 0fps.net: "Meshing in a Minecraft Game" (2012, + part 2), "Ambient occlusion for Minecraft-like worlds" (2013).
+- Henrik Kniberg — "Reinventing Minecraft world generation" (JFokus 2022 talk, ~50 min): noise → splines → 3D density → caves → biomes.
+- Ken Perlin — "Improving Noise" (SIGGRAPH 2002); Stefan Gustavson — "Simplex noise demystified" (2005).
+- Amit Patel — "Making maps with noise functions" (redblobgames.com); Inigo Quilez — "fBm" and "domain warping" articles (iquilezles.org).
+- Ben Arnold (Seed of Andromeda) — "Fast Flood Fill Lighting in a Blocky Voxel Game", pt 1–2 (original site gone → web archive).
+- Amanatides & Woo — "A Fast Voxel Traversal Algorithm for Ray Tracing" (Eurographics 1987).
+- Minecraft Wiki — "Chunk format", "Region file format", "Light" pages (data layouts, not code).
+- Code to read: *Craft* (Michael Fogleman, small C voxel game), *Luanti* (ex-Minetest, full C++ voxel engine), *binary-greedy-meshing* (Erik Johansson, C), *FastNoiseLite* (Jordan Peck), *OpenSimplex2* (KdotJPG).
 
 Link check: titles + authors are stable; if a URL moved, search the title.
 

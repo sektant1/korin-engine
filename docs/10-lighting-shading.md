@@ -52,6 +52,13 @@ MSAA (forward) or FXAA/SMAA → TAA (needs motion vectors + jitter; reprojection
 ## Post-processing [RTR ch12; GEA2 §12.7]
 Order: TAA → DOF → motion blur → bloom → tonemap → color grade (LUT) → UI. [RTR §12.3–12.5]
 
+## Voxel lighting (target game, doc 00)
+- Classic blocky light: two 4-bit values per voxel — **sky light** (15 from open sky, no loss going straight down, −1 per step sideways) and **block light** (emitters like torches, −1 per step). Propagate with BFS flood fill; removal is a second BFS.
+- Light computed on the CPU with the voxel data, interpolated per vertex by the mesher. Day/night = scale sky light in the shader, no re-mesh.
+- Per-vertex **ambient occlusion** from the 3 neighbor voxels of each corner; flip the quad diagonal to hide AO anisotropy. Ref: Mikola Lysenko — "Ambient occlusion for Minecraft-like worlds" (0fps.net, 2013).
+- Distance fog matched to view distance hides chunk pop-in.
+- PBR, shadow maps and post above still apply. Cascaded shadows cover the large view distance of the sun.
+
 ## Other visual systems (later)
 Particles [RTR §13.8, GEA2 §11.6.5], decals [RTR §20.2, GEA2 §11.6.6], sky/atmosphere + fog/volumetrics [RTR ch14, GEA2 §12.5.13], terrain [RTR §19.10.4, GEA2 §11.6.3], text rendering (SDF fonts) [RTR §15.5], sprites/billboards [RTR §13.5–13.6].
 

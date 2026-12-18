@@ -36,6 +36,7 @@ The renderer (Phase 5) needs camera matrices; culling, picking, physics and anim
 - [ ] Intersections: ray/sphere, ray/AABB (slab), ray/triangle (Möller–Trumbore), AABB/AABB, sphere/sphere, frustum/AABB, frustum/sphere. [RTR §22.6–22.14]
 - [ ] RNG: PCG32 or xorshift, seedable, `float01()`, `range()`. [GEA1 §5.7]
 - [ ] `Color` (linear float) + sRGB ↔ linear helpers.
+- [ ] `IVec2/IVec3` + `floorDiv`/`floorMod` correct for negatives (`floorDiv(-1, 16) == -1`) — voxel chunk addressing. [doc 04 noise & grid]
 
 ## Learn
 **Read first (books):** GEA1 ch5; RTR ch4 + §22.1–22.14; RTR §1.2 (notation). Doc 04.
@@ -50,9 +51,11 @@ The renderer (Phase 5) needs camera matrices; culling, picking, physics and anim
 - Bruce Dawson — "Comparing Floating Point Numbers, 2012 Edition" (randomascii).
 - PCG family — pcg-random.org.
 - Christer Ericson — *Real-Time Collision Detection* (book; ch4–5 for tests; also needed in Phase 12).
+- Noise (stretch, target game): Ken Perlin — "Improving Noise" (SIGGRAPH 2002); Stefan Gustavson — "Simplex noise demystified" (2005); Amit Patel — "Making maps with noise functions" (redblobgames.com); Inigo Quilez — "fBm" (iquilezles.org).
 
 **Code to read**
 - *HandmadeMath.h*, *GLM* (`glm/gtc/matrix_transform.hpp` for projections), *DirectXMath* (SIMD layout ideas), *Jolt Physics* `Math/`.
+- *FastNoiseLite* (Jordan Peck), *OpenSimplex2* (KdotJPG) — noise implementations.
 
 ## Definition of Done
 - [ ] Every public function has a unit test vs hand-computed values.
@@ -77,6 +80,7 @@ The renderer (Phase 5) needs camera matrices; culling, picking, physics and anim
 - SSE/NEON `Vec4`/`Mat4` path behind same API; batched SoA transforms. [GEA1 §4.10]
 - Dual quaternions (for skinning in Phase 13). [RTR §4.4]
 - Double-precision world positions / camera-relative rendering for big worlds.
+- Coherent noise (Perlin → simplex, fBm), stateless and seedable — needed by voxel terrain gen; fine to wait for the first terrain scene. [doc 04]
 
 ## Notes / decisions log
 - _Handedness picked: — why:_

@@ -36,6 +36,14 @@ Rules of thumb: early-out cheap tests first, avoid sqrt/div when comparing, test
 ## RNG [GEA1 §5.7]
 Hand-write xorshift / PCG / splitmix. Seedable, deterministic, per-system instances (no global rand). Mersenne Twister optional.
 
+## Noise & grid math (voxel world gen — see doc 00 "Target game")
+- Coherent noise: value → gradient (Perlin, "improved" 2002) → simplex / OpenSimplex2. Layer octaves as fBm; ridged and domain-warped variants for mountains/caves.
+- Noise is a **pure function** of `(seed, x, y, z)` — no hidden state. Same seed → same world, in any chunk order, on any thread.
+- Per-position random choices (tree here? ore here?): hash `(seed, chunkX, chunkZ, salt)` → seed a local RNG. Never one RNG stream walked across chunks (order-dependent).
+- Block/chunk coords are integers (`IVec3`, `i32`). C++ `/` and `%` truncate toward zero → wrong chunk for negative coords. Use `floorDiv`/`floorMod`; with power-of-two chunk sizes, `x >> 4` and `x & 15` (arithmetic shift is defined since C++20).
+- Far from origin, `f32` positions lose precision → camera-relative rendering, chunk-local vertex positions.
+Refs: Ken Perlin — "Improving Noise" (SIGGRAPH 2002); Stefan Gustavson — "Simplex noise demystified" (2005).
+
 ## SIMD [GEA1 §4.10]
 - Start scalar + tests. Add SSE/NEON path behind same API later (`Vec4` 16-byte aligned).
 - Batch SoA functions (transform N points) are where SIMD pays, not single dot products. [GEA1 §4.10.2–4.10.6]

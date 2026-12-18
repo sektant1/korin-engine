@@ -8,6 +8,13 @@ Runtime object model, level management/streaming, real-time object update, messa
 ## Static vs dynamic world [GEA2 §16.1]
 Static geometry (batched, baked, never "objects") vs dynamic game objects. World split into chunks. [GEA2 §16.1.1–16.1.2]
 
+### Voxel terrain (target game, doc 00)
+- Terrain is the "static world" here, even though the player edits it: a grid of chunks (`HashMap<ChunkCoord, Chunk*>` in a `VoxelWorld` module) holding block ids + light. **Never one entity per block.**
+- Players, mobs, dropped items, falling blocks are ECS entities. Blocks with state (chests, furnaces) = block id in the grid + entity keyed by block position.
+- Streaming: generate/load chunks in a radius around the player, unload outside radius + hysteresis; priority by distance; generation → light → mesh run as jobs (doc 06).
+- Chunk shape is an open decision (doc 00): cubic sections stream vertically and keep meshes small; columns are simpler with a fixed world height.
+- Gameplay reads/writes blocks through `VoxelWorld` (`getBlock`, `setBlock` → dirty mesh + light update + save flag), never by touching chunk arrays.
+
 ## Object model options [GEA2 §17.2]
 | Model | Idea | Ref |
 |---|---|---|

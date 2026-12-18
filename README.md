@@ -1,6 +1,7 @@
 # korin-engine
 
-Small editor-driven 3D engine in C++20. Roadmap: [`docs/building-path/README.md`](docs/building-path/README.md).
+Small editor-driven 3D engine in C++20, built to make a Minecraft-like voxel game: an infinite,
+procedurally generated, chunked 3D block world ([target game](docs/00-overview.md#target-game)). Roadmap: [`docs/building-path/README.md`](docs/building-path/README.md).
 Design docs: [`docs/00-overview.md`](docs/00-overview.md).
 
 ## Build

@@ -3,6 +3,21 @@
 Refs: GEA1 = *Game Engine Architecture 4e, Vol I*; GEA2 = *Vol II*; RTR = *Real-Time Rendering 4e*.
 Docs are summaries + rules in my own words. Go read the cited section before writing each module.
 
+## Target game
+Korin is a general 3D engine, but its feature priorities come from **one game**: a Minecraft-like voxel sandbox —
+3D block world, procedurally generated from a seed, unbounded in X/Z, built from chunks, editable by the player.
+When two designs are otherwise equal, pick the one that serves this game. What it asks of each layer:
+
+| Need | Where | Doc |
+|---|---|---|
+| Seedable stateless noise (Perlin/simplex, fBm), integer grid math (`floorDiv`/`floorMod` for negative coords) | `core/math` | 04 |
+| Chunk generation + chunk meshing as jobs — the main parallel workload | `core/jobs` | 06 |
+| Save = seed + player-modified chunks only, compressed into region files; block registry as cooked data | `engine/resource` | 08 |
+| Chunk meshing (culled faces → greedy), packed vertices, block texture array, per-chunk culling | `engine/render` | 09 |
+| Voxel light (sky + block light flood fill), per-vertex AO, distance fog | `engine/render` | 10 |
+| Terrain = chunk grid in its own module, not ECS entities; chunk streaming around the player | `engine/world` | 11 |
+| Entity AABB vs voxel grid collision; voxel raycast (DDA) for block pick/place | `engine/physics` | 12 |
+
 ## The one rule
 Layers depend **downward only**. Lower layer never includes/calls a higher one. Cycle = bug in the design, not in the code. [GEA1 §1.5]
 Callbacks/events/interfaces are how a lower layer talks "up" without knowing who listens.
@@ -48,6 +63,7 @@ Rule: wrap every 3rd-party lib behind an engine header so swap is one file. [GEA
 
 ## Open decisions (not picked yet)
 - **Object model**: ECS vs component-on-object. See `11-gameplay-world.md`.
+- **Chunk shape**: cubic sections (e.g. 16³/32³, vertical streaming) vs columns (16×H×16, fixed world height). Drives storage, meshing and streaming. See `11-gameplay-world.md`.
 
 ## Build order (suggested)
 1. `01` rules → `02` platform (window + timer + file) → `05` log/assert
