@@ -1,0 +1,192 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Build.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Loading: compiling the project",
+      "w": 1440,
+      "x": 1520,
+      "y": 1420
+    },
+    "BuildFailed.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Loading: build failed",
+      "w": 1440,
+      "x": 3040,
+      "y": 1420
+    },
+    "Code.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Editor: script view, player.lua in INSERT",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Components.dc.html": {
+      "expand": "fill",
+      "h": 3180,
+      "title": "Showcase: all components",
+      "w": 1440,
+      "x": -1520,
+      "y": 2360
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Editor: game view, Neovim buffer, console",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "New.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "New project: form and files to create",
+      "w": 1440,
+      "x": 0,
+      "y": 1420
+    },
+    "Open.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Open project: oil-style folder picker",
+      "w": 1440,
+      "x": -1520,
+      "y": 1420
+    },
+    "Start.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "title": "Home: main menu",
+      "w": 1440,
+      "x": -1520,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-16T15:00:00Z",
+    "v": 1
+  },
+  "designSystems": [
+    {
+      "artifact": "https://claude.ai/artifact/LXcG1V8c9C6BmQmtZyW1st",
+      "copiedAt": "2026-12-17T19:09:00Z",
+      "namespace": "frametimeui",
+      "title": "frame_time UI",
+      "version": "1797534512-26aa"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "note-pysg96",
+    "note-l07dc6",
+    "note-fvbmn8",
+    "note-2f4kvt",
+    "note-gjnaaf",
+    "note-dlw2w5",
+    "note-rj9pnh",
+    "note-pj6os9",
+    "note-dqxgzi"
+  ],
+  "notes": {
+    "note-2f4kvt": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "▸",
+      "w": 240,
+      "x": 3248,
+      "y": 434
+    },
+    "note-dlw2w5": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "▸",
+      "w": 240,
+      "x": 2165,
+      "y": -219
+    },
+    "note-dqxgzi": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "▸",
+      "w": 240,
+      "x": 1935,
+      "y": 922
+    },
+    "note-fvbmn8": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "λ",
+      "w": 240,
+      "x": 3268,
+      "y": 2259
+    },
+    "note-gjnaaf": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "▸",
+      "w": 240,
+      "x": 1874,
+      "y": 869
+    },
+    "note-l07dc6": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "λ",
+      "w": 240,
+      "x": 577,
+      "y": 1016
+    },
+    "note-pj6os9": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "▸",
+      "w": 240,
+      "x": 625,
+      "y": 1222
+    },
+    "note-pysg96": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "Reinicia em 4 h e 37 min",
+      "w": 240,
+      "x": -1093,
+      "y": 5508
+    },
+    "note-rj9pnh": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "▸",
+      "w": 240,
+      "x": 2191,
+      "y": 1158
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Code.dc.html",
+    "Start.dc.html",
+    "Open.dc.html",
+    "New.dc.html",
+    "Build.dc.html",
+    "BuildFailed.dc.html",
+    "Components.dc.html"
+  ],
+  "pages": [],
+  "title": "Engine editor demo"
+}

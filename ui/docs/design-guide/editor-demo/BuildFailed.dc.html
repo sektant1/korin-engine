@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engine: build failed</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/frametimeui/tokens.css">
+<link rel="stylesheet" href="ds/frametimeui/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--desk)}
+.title{margin:0;font-size:27px;line-height:1.3;font-weight:700;letter-spacing:0.04em}
+.cvar{display:grid;grid-template-columns:11ch 1fr;align-items:baseline;column-gap:var(--s4)}
+.row{display:grid;grid-template-columns:var(--cols);column-gap:var(--s4);padding:0 var(--s5)}
+.row.is-sel{background:var(--line)}
+</style>
+</helmet>
+<div class="ft" style="width: 100%; min-height: 820px; display: flex; flex-direction: column">
+<nav class="ft-menubar" aria-label="Main">
+<span class="ft-menubar__name">engine<span class="mark" aria-hidden="true">_</span></span>
+<span class="ft-menubar__items">
+<a class="ft-menubar__item" href="#" aria-current="page"><span class="ft-menubar__key">P</span>rojects</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">S</span>ettings</a>
+<a class="ft-menubar__item" href="#"><span class="ft-menubar__key">H</span>elp</a>
+</span>
+<span class="ft-menubar__tagline">[sandbox · build failed]</span>
+</nav>
+<div style="flex: 1; background: var(--editor); padding: var(--s8) 80px; display: flex; flex-direction: column; gap: var(--s7)">
+<div><h1 class="title"><span class="accent" aria-hidden="true">█ </span>BUILD FAILED sandbox</h1><p class="small" style="margin: var(--s2) 0 0; color: var(--muted); letter-spacing: 0.2em">~/dev/sandbox · 1 ERROR · 1 WARNING</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--s8); align-items: flex-start">
+<section style="flex: 999 1 600px; min-width: 0; max-width: 760px; display: flex; flex-direction: column; gap: var(--s5)">
+<div class="ft-progress" aria-label="load steps, stopped at shaders"><span class="ft-progress__seg is-done"></span><span class="ft-progress__seg is-done"></span><span class="ft-progress__seg is-current"></span><span class="ft-progress__seg"></span><span class="ft-progress__seg"></span></div>
+<div class="grid" style="display: flex; flex-direction: column; border-top: var(--stroke-1) dashed var(--line); padding-top: var(--s3)">
+<div class="row" style="--cols: 6ch 10ch 1fr 10ch; padding: 0"><span style="color: var(--code_str)">ok</span><span style="color: var(--text); font-weight: 400">config</span><span class="muted">config.lua</span><span style="color: var(--text); text-align: right">2 ms</span></div>
+<div class="row" style="--cols: 6ch 10ch 1fr 10ch; padding: 0"><span style="color: var(--code_str)">ok</span><span style="color: var(--text); font-weight: 400">scripts</span><span class="muted">3 lua files</span><span style="color: var(--text); text-align: right">41 ms</span></div>
+<div class="row" style="--cols: 6ch 10ch 1fr 10ch; padding: 0"><span style="color: var(--accent)">error</span><span style="color: var(--text); font-weight: 700">shaders</span><span class="muted">shaders/</span><span style="color: var(--text); text-align: right">1 error</span></div>
+<div class="row" style="--cols: 6ch 10ch 1fr 10ch; padding: 0"><span style="color: var(--muted)">skip</span><span style="color: var(--muted); font-weight: 400">assets</span><span class="muted">assets/</span><span style="color: var(--muted); text-align: right">—</span></div>
+<div class="row" style="--cols: 6ch 10ch 1fr 10ch; padding: 0"><span style="color: var(--muted)">skip</span><span style="color: var(--muted); font-weight: 400">scene</span><span class="muted">level_01.scene</span><span style="color: var(--muted); text-align: right">—</span></div>
+</div>
+<div class="ft-callout is-info small"><span style="color: var(--text)">note:</span> the last good build of sandbox (today) is still loaded. Press <span style="color: var(--text)">o</span> to open it and fix the shader there.</div>
+</section>
+<section class="ft-panel" style="flex: 1 1 420px; max-width: 520px">
+<div class="ft-panel__title is-focused"><span>[Quickfix List]</span><span style="font-weight: 400">2</span></div>
+<div class="ft-diags">
+<div class="ft-diag-row is-cursor"><span class="ft-diag__kind">error:</span><span><a class="ft-diag__where" href="#">grid_overlay.frag:19:16</a> 'uv' undeclared identifier</span><span class="ft-diag__flag"></span></div>
+<div class="ft-diag-row"><span class="ft-diag__kind">warning:</span><span><a class="ft-diag__where" href="#">rock_n.png</a> has no mipmaps</span><span class="ft-diag__flag">[-Wassets]</span></div>
+<div class="ft-diag-summary"><span>1 error · 1 warning</span><span></span></div>
+</div>
+<div style="display: flex; gap: var(--s4); padding: var(--s3) var(--s5) var(--s5)">
+<button class="ft-btn" type="button">Retry<kbd>r</kbd></button>
+<button class="ft-btn" type="button">Open last good<kbd>o</kbd></button>
+<button class="ft-btn" type="button">Back<kbd>Esc</kbd></button>
+</div>
+</section>
+</div>
+<section aria-label="Error location" class="ft-code grid" style="margin-top: auto">
+<span class="ft-code__lang">shaders/grid_overlay.frag</span>
+<div class="ft-code__lines">
+<div class="ft-code__line"><span class="ft-code__nr">4</span><span><span class="ft-kw">in</span> <span class="ft-ty">vec2</span> v_uv;</span></div>
+<div class="ft-code__line"><span class="ft-code__nr">3</span><span><span class="ft-kw">out</span> <span class="ft-ty">vec4</span> frag;</span></div>
+<div class="ft-code__line"><span class="ft-code__nr">2</span><span> </span></div>
+<div class="ft-code__line"><span class="ft-code__nr">1</span><span><span class="ft-ty">void</span> <span class="ft-fn">main</span>() {</span></div>
+<div class="ft-code__line is-current"><span class="ft-code__nr">19</span><span>  <span class="ft-ty">vec2</span> g = <span class="ft-fn">fract</span>(<span style="text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px">uv</span> * <span class="ft-num">8.0</span>);  <span class="ft-diag__kind">error:</span> <span class="muted">'uv' undeclared</span></span></div>
+<div class="ft-code__line"><span class="ft-code__nr">1</span><span>  frag = <span class="ft-ty">vec4</span>(<span class="ft-fn">vec3</span>(<span class="ft-fn">step</span>(<span class="ft-num">0.98</span>, g.x)), <span class="ft-num">1.0</span>);</span></div>
+<div class="ft-code__line"><span class="ft-code__nr">2</span><span>}</span></div>
+</div>
+</section>
+<p class="small" style="margin: 0; color: var(--muted)"><span style="color: var(--text)">Enter</span> jump to error · <span style="color: var(--text)">r</span> retry · <span style="color: var(--text)">o</span> open last good · <span style="color: var(--text)">]q</span> next item · <span style="color: var(--text)">Esc</span> back</p>
+</div>
+<div class="ft-status">
+<span class="ft-status__cell ft-status__mode">NORMAL</span>
+<span class="ft-status__cell ft-status__file">[build] sandbox</span>
+<span class="ft-status__cell accent">[build failed]</span>
+<span class="ft-status__cell">2.1 s</span>
+</div>
+<div class="ft-cmdline">
+<span><span class="ft-cmdline__prompt" aria-hidden="true">λ </span><span class="accent">error:</span> grid_overlay.frag:19: 'uv' undeclared identifier</span>
+<span class="ft-cmdline__pending"></span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
