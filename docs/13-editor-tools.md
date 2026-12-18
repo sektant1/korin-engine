@@ -21,6 +21,7 @@ Suggestion: editor = separate executable linking `core` + `engine`, using ImGui.
 8. Play-in-editor: snapshot world → run → restore. [GEA2 §16.4.1.10]
 9. Layers, special object types (lights, triggers, spawn points). [GEA2 §16.4.1.5, §16.4.1.8]
 10. Material editor (later). [GEA2 §12.9.2]
+11. World-gen panel (target game, doc 00): seed + noise/biome params as live CVars, regenerate chunks around the camera on change, 2D height/biome map preview. The world is generated, so this matters more than level placement.
 
 ## Cooker (`tools/cooker`)
 Command-line, deterministic, incremental. See doc 08. Editor calls it in-process or as subprocess.

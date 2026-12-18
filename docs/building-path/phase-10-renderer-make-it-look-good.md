@@ -37,6 +37,13 @@ Checklist:
 - [ ] 1 color pipeline · [ ] 2 culling/sorting · [ ] 3 PBR · [ ] 4 shadows · [ ] 5 IBL · [ ] 6 normal maps · [ ] 7 clustered · [ ] 8 post · [ ] 9 extras · [ ] 10 render graph
 - [ ] Debug views (CVar): albedo, normals, roughness, metallic, AO, shadow cascades, light clusters, overdraw.
 
+**Voxel terrain track (target game)** — interleave with the steps above. [doc 09, doc 10 voxel sections]
+- [ ] Chunk mesher in a job: culled faces → greedy meshing; packed vertex; block texture array.
+- [ ] Per-vertex AO (3-neighbor rule, diagonal flip).
+- [ ] Sky light + block light (BFS flood fill) baked into vertices; day/night via sky-light scale.
+- [ ] Cutout (leaves) + transparent (water) passes; distance fog matched to view distance.
+- [ ] Debug views: chunk borders, per-chunk mesh time + vertex count, light levels.
+
 ## Learn
 **Read first (books):** RTR ch5–12, ch14, ch18–20; GEA2 ch11–12. Doc 09, 10.
 
@@ -59,8 +66,15 @@ Checklist:
 - Yuriy O'Donnell — "FrameGraph: Extensible Rendering Architecture in Frostbite" (GDC 2017); Hans-Kristian Arntzen — "Render graphs and Vulkan — a deep dive" (themaister.net).
 - realtimerendering.com — "Resources" page (curated links per chapter).
 
+**Online — voxel terrain track (target game)**
+- Mikola Lysenko — "Meshing in a Minecraft Game" (0fps.net, 2012, + part 2): culled vs greedy vs monotone meshing, with timings.
+- Mikola Lysenko — "Ambient occlusion for Minecraft-like worlds" (0fps.net, 2013): 3-neighbor AO + quad flip.
+- Ben Arnold — "Fast Flood Fill Lighting in a Blocky Voxel Game", pt 1–2 (Seed of Andromeda blog, now web archive): BFS sky/block light, removal pass.
+- Minecraft Wiki — "Light" page: light levels, sky vs block light rules.
+
 **Code to read**
 - *glTF-Sample-Viewer* shaders (reference PBR), *Filament* shaders, *Wicked Engine*, *Falcor* (NVIDIA), *bgfx* examples.
+- Voxel: *binary-greedy-meshing* (Erik Johansson — bitmask greedy mesher, packed 32-bit vertex), *Craft* (Michael Fogleman — small, complete), *Luanti* mesh generator (`mapblock_mesh`, big real-world engine).
 
 ## Definition of Done (per step)
 - [ ] Side-by-side with reference looks right (screenshot pair saved in `docs/screens/` or similar).

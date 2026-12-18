@@ -29,6 +29,15 @@ Rules:
 - **Batching / instancing** to cut draw calls. [RTR §18.4.2]
 - Materials: shader + parameter block + textures; material instances share PSO. [GEA2 §11.4.10, §12.9.2]
 
+## Voxel terrain rendering (target game, doc 00)
+- Chunk mesh built on the CPU in a job (doc 06) from voxel data. Step 1: emit only faces between solid and non-solid voxels (face culling). Step 2: **greedy meshing** merges coplanar faces of the same block type.
+- Re-mesh only dirty chunks. A block edit on a chunk border dirties the neighbor too.
+- Packed vertex: chunk-local position (small ints), face/normal index, texture-array layer, AO → ~8 bytes. Chunk origin via push constant (camera-relative).
+- Block textures in a **2D texture array**, not an atlas (no mip bleeding; greedy quads tile with `repeat`). Nearest filtering for the pixel look, mips still on.
+- Per-chunk AABB frustum culling; draw opaque → cutout (leaves, alpha test) → transparent (water, sorted per chunk, back-to-front).
+- Later: all chunk meshes in one big buffer + multi-draw indirect; occlusion culling for caves (cave-culling graph or HZB).
+Ref: Mikola Lysenko — "Meshing in a Minecraft Game" (0fps.net, 2012).
+
 ## Graphics API options (decided: Vulkan 1.3, see doc 00 "Decisions")
 | API | OS | Effort | Notes |
 |---|---|---|---|

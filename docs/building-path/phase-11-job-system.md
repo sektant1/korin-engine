@@ -37,6 +37,7 @@ Parallelism without a profiler and real workloads is guesswork. Now there are re
 - [ ] Frustum culling + render list build in `parallelFor`.
 - [ ] Command list recording per pass/chunk on workers; submit on one thread. [RTR §18.5.4]
 - [ ] Async asset loading uses jobs for decode.
+- [ ] Voxel chunks: generation → light → mesh as jobs, priority by distance to player, cancel on unload. [doc 06]
 
 **M4 — (later) fibers**
 - [ ] Fiber pool, main thread → fiber, waiting job yields fiber. [GEA1 §8.6.4.5, §8.6.4.9]
@@ -68,6 +69,7 @@ waitForCounter(&c); // helps run jobs while waiting
 - *enkiTS* (Doug Binks) — small, readable task scheduler.
 - *marl* (Google) — fiber-based scheduler.
 - *FiberTaskingLib* (RichieSams) — Naughty Dog-style fibers, small.
+- *Craft* (Michael Fogleman) — chunk gen + meshing on worker threads with a simple main-thread handoff (target game).
 
 ## Definition of Done
 - [ ] Profiler timeline shows work spread across all workers.

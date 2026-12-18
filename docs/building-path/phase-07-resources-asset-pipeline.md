@@ -35,6 +35,7 @@ Phase 8+ needs real content (Sponza, characters). Parsing glTF/PNG at runtime is
 - [ ] Shaders → SPIR-V / DXIL; cache by hash.
 - [ ] Asset DB: JSON sidecar `.meta` per source (GUID, import settings). [GEA1 §7.2.1.2]
 - [ ] Dependency tracking: skip unchanged assets.
+- [ ] Block registry (target game): block defs JSON → cooked table; block face PNGs → one 2D texture array. [doc 08 voxel world data]
 
 **M3 — runtime**
 - [ ] VFS: mount points (`data:/`), loose files in Dev; pack file later. [GEA1 §7.1.1.3]

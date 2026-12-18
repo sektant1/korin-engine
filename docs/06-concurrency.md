@@ -49,3 +49,4 @@ void waitForCounter(Counter*, u32 value = 0);
 - Async request now, read result next frame (double-buffered frame allocator). [GEA2 §17.7.2]
 - Render: build command lists in parallel per pass/chunk; submit from one thread. [RTR §18.5.4, GEA2 §11.4.8.3]
 - Pipelining: frame N game logic while frame N-1 renders. [RTR §18.5.1]
+- Voxel world (target game, doc 00): chunk generation and chunk meshing are the main data-parallel load. One job per chunk, prioritized by distance to the player, cancellable when the chunk leaves view distance. A meshing job copies the border voxels of its 6 neighbors into its input → no reads of live chunk data while the main thread edits blocks.

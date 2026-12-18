@@ -83,6 +83,7 @@ void moveSystem(World& w, f32 dt) {
 ## Pitfalls
 - Building the "general" ECS of your dreams. Write what the sandbox needs; add features when a system demands them.
 - Logic in components / virtuals in components.
+- One entity per voxel block. Terrain is a chunk grid in its own module; ECS holds players, mobs, items. [doc 11 voxel terrain]
 - Pointers to components stored across frames → invalidated on storage move.
 - Reflection that requires RTTI or heavy templates → slow compiles.
 - Immediate events recursing → order bugs. [GEA2 §17.8.10]

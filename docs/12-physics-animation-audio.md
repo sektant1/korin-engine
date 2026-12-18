@@ -15,6 +15,11 @@ First ask: does the game need physics, or just collision queries? [GEA2 §14.1]
 - Filtering: layers + masks. [GEA2 §14.3.8]
 - Reuse math intersection functions (doc 04, RTR ch22).
 
+### Voxel world collision (target game, doc 00)
+- Voxel terrain is not a triangle mesh: query the grid directly. Collect solid voxels overlapped by an entity's swept AABB, resolve **per axis** (move Y, then X, then Z, clamp each) → stable walking, step-up, no tunneling at normal speeds.
+- Voxel raycast with 3D DDA (Amanatides & Woo, "A Fast Voxel Traversal Algorithm for Ray Tracing", 1987): block pick/place, line of sight. Return hit block + face normal.
+- For this game the character controller vs voxels matters most; full rigid-body dynamics is secondary (falling blocks, items, mobs can use the same AABB-vs-grid code).
+
 ### Rigid body dynamics [GEA2 §14.4]
 - Linear: F = ma, integrate. Angular: inertia tensor, quaternion orientation. [GEA2 §14.4.2, §14.4.5–14.4.6]
 - Integrator: book walks explicit Euler (simple, can go unstable) → Verlet → velocity Verlet, and mentions RK4. Use velocity Verlet or semi-implicit Euler with a **fixed timestep**. [GEA2 §14.4.4.1–14.4.4.5]
