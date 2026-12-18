@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <algorithm>
+
 #include "vimkorin/hierarchy.hpp"
 #include "vimkorin/key_notation.hpp"
 #include "vimkorin/workspace.hpp"

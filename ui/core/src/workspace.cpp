@@ -6,6 +6,8 @@
 #include "vimkorin/key_notation.hpp"
 #include "vimkorin/tree_view.hpp"
 
+#include "exceptions.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <fstream>
@@ -296,6 +298,10 @@ bool Workspace::passes_through(const KeyEvent& key) const {
 
 bool Workspace::key(const KeyEvent& key, std::int64_t now) {
     tick(now);
+    if (clipboard_key(key)) {
+        after_input();
+        return true;
+    }
     if (finder_open()) {
         finder_key(key);
         after_input();
@@ -484,19 +490,21 @@ bool Workspace::tick(std::int64_t now) {
     bool changed = deadline >= 0 && deadline <= now;
     if (finder_open() && scanning()) changed |= scan_files();
     if (text_ && text_->alive()) {
-        try {
-            changed |= text_->poll();
-            if (auto text = current_text()) input_.sync_text_mode(text->state().mode);
-            const auto& message = text_->message();
-            if (!message.message.empty() && message.message != backend_message_) {
-                backend_message_ = message.message;
-                show_result(message);
-            }
-        } catch (const std::exception& e) {
-            input_.echo(e.what(), false);
-            input_.set_text_buffer(nullptr);
-            changed = true;
-        }
+        detail::guarded(
+            [&] {
+                changed |= text_->poll();
+                if (auto text = current_text()) input_.sync_text_mode(text->state().mode);
+                const auto& message = text_->message();
+                if (!message.message.empty() && message.message != backend_message_) {
+                    backend_message_ = message.message;
+                    show_result(message);
+                }
+            },
+            [&](const char* what) {
+                input_.echo(what, false);
+                input_.set_text_buffer(nullptr);
+                changed = true;
+            });
     }
     update_cursor(now);
     return changed;
@@ -583,12 +591,17 @@ CommandResult Workspace::split(SplitAxis axis, std::string_view path) {
     const auto previous = focused_;
     const WindowId from = work_window();
     std::shared_ptr<TextBuffer> view;
-    try {
-        if (text_) {
-            const auto source = text(from);
-            view = source ? text_->split_view(*source) : text_->create_view();
-        }
-    } catch (const std::exception& e) { return {false, e.what()}; }
+    if (auto r = detail::guarded(
+            [&] {
+                if (text_) {
+                    const auto source = text(from);
+                    view = source ? text_->split_view(*source) : text_->create_view();
+                }
+                return CommandResult{};
+            },
+            [](const char* what) { return CommandResult{false, what}; });
+        !r.ok)
+        return r;
     // With no window but the explorer, the new one goes to its right.
     const auto id = from == kNoWindow ? tree_.split_root(SplitAxis::vertical) : tree_.split(from, axis);
     if (id == kNoWindow) {
@@ -693,12 +706,9 @@ CommandResult Workspace::resize(SplitAxis axis, std::string_view arg) {
         return {};
     }
     const bool relative = arg.front() == '+' || arg.front() == '-';
-    int n = 0;
-    try {
-        n = std::stoi(std::string(arg));
-    } catch (const std::exception&) {
-        return {false, "E475: Invalid argument: " + std::string(arg)};
-    }
+    const auto parsed = detail::parse_int<int>(arg);
+    if (!parsed) return {false, "E475: Invalid argument: " + std::string(arg)};
+    const int n = *parsed;
     tree_.resize(focused_, axis, relative ? n : n - have, grid_);
     relayout();
     return {};
@@ -863,8 +873,10 @@ void Workspace::add_commands() {
         if (arg.empty() || arg == "timeoutlen?" || arg == "timeoutlen")
             return {true, "timeoutlen=" + std::to_string(input_.options().timeout_ms)};
         if (arg.starts_with("timeoutlen=")) {
-            try { input_.options().timeout_ms = std::max(0, std::stoi(arg.substr(11))); return {}; }
-            catch (const std::exception&) { return {false, "E521: Number required"}; }
+            const auto ms = detail::parse_int<int>(std::string_view(arg).substr(11));
+            if (!ms) return {false, "E521: Number required"};
+            input_.options().timeout_ms = std::max(0, *ms);
+            return {};
         }
         return with_text([&](TextBuffer& text) { return text.command("set " + arg); });
     }, {.min_abbrev = 2, .help = "set host timeout or editor options"});
@@ -1266,8 +1278,10 @@ CommandResult Workspace::open_text(const std::filesystem::path& path) {
                 if (same(docs[i])) return activate_document(id,i);
         if (target && (!texts_.at(target)->state().path.empty() || texts_.at(target)->state().modified)) {
             std::shared_ptr<TextBuffer> next;
-            try { next=text_->create_view(); }
-            catch (const std::exception& e) { return {false,e.what()}; }
+            if (auto r = detail::guarded([&] { next = text_->create_view(); return CommandResult{}; },
+                                         [](const char* what) { return CommandResult{false, what}; });
+                !r.ok)
+                return r;
             if (auto r=next->edit(path.string());!r.ok) {
                 text_->close(*next,true);
                 focus(target);
@@ -1282,9 +1296,10 @@ CommandResult Workspace::open_text(const std::filesystem::path& path) {
         // No text window: a new one opens right of the explorer.
         if (!text_) return {false, "No text backend"};
         std::shared_ptr<TextBuffer> view;
-        try {
-            view = text_->create_view();
-        } catch (const std::exception& e) { return {false, e.what()}; }
+        if (auto r = detail::guarded([&] { view = text_->create_view(); return CommandResult{}; },
+                                     [](const char* what) { return CommandResult{false, what}; });
+            !r.ok)
+            return r;
         target = tree_.split_root(SplitAxis::vertical);
         texts_[target] = view;
         relayout();
@@ -1522,10 +1537,9 @@ CommandResult Workspace::load_layout(std::string_view text, bool force) {
         const std::string kind = line.substr(0, sp);
         std::string rest = sp == std::string::npos ? "" : line.substr(sp + 1);
         const auto sp2 = rest.find(' ');
-        long long id = 0;
-        try {
-            id = std::stoll(rest.substr(0, sp2));
-        } catch (const std::exception&) { return {false, std::string(kBad)}; }
+        const auto parsed_id = detail::parse_int<long long>(std::string_view(rest).substr(0, sp2));
+        if (!parsed_id) return {false, std::string(kBad)};
+        const long long id = *parsed_id;
         if (id <= 0 || id > 0xFFFFFFFFll) return {false, std::string(kBad)};
         const std::string tail = sp2 == std::string::npos ? "" : rest.substr(sp2 + 1);
         if (kind == "focus") want_focus = static_cast<WindowId>(id);
@@ -1567,13 +1581,15 @@ CommandResult Workspace::load_layout(std::string_view text, bool force) {
     std::vector<std::string> problems;
     const auto new_text = [&](WindowId id, const std::string& path) {
         if (!text_) return;
-        try {
-            auto view = text_->create_view();
-            texts_[id] = view;
-            if (last_text_ == kNoWindow) last_text_ = id;
-            if (!path.empty())
-                if (auto r = view->edit(path); !r.ok) problems.push_back(r.message);
-        } catch (const std::exception& e) { problems.push_back(e.what()); }
+        detail::guarded(
+            [&] {
+                auto view = text_->create_view();
+                texts_[id] = view;
+                if (last_text_ == kNoWindow) last_text_ = id;
+                if (!path.empty())
+                    if (auto r = view->edit(path); !r.ok) problems.push_back(r.message);
+            },
+            [&](const char* what) { problems.push_back(what); });
     };
     for (const WindowId id : tree_.windows()) {
         const auto it = entries.find(id);

@@ -205,3 +205,23 @@ TEST_CASE("editor: pointer motion with no visible change asks for no frame") {
     CHECK(ed.process_event(MouseEvent{MouseEvent::Kind::down, 400, 300, MouseButton::left}, 5) ==
           InputTarget::editor);
 }
+
+TEST_CASE("editor: two instances in one process keep separate state") {
+    vimkorin::Editor a({.name = "a"}), b({.name = "b"}, {}, 2);
+    REQUIRE(a.start().ok);
+    REQUIRE(b.start().ok);
+    CHECK(&a.atlas() != &b.atlas());
+    CHECK(a.metrics().scale == 1);
+    CHECK(b.metrics().scale == 2);
+    a.process_event(vimkorin::KeyEvent{U':'}, 1);
+    CHECK(a.input().mode() == vimkorin::Mode::command);
+    CHECK(b.input().mode() == vimkorin::Mode::normal);
+    a.process_event(vimkorin::KeyEvent{U'q'}, 2);
+    a.process_event(vimkorin::KeyEvent{vimkorin::key::enter}, 3);
+    CHECK(a.quit());
+    CHECK_FALSE(b.quit());
+    const auto& fa = a.draw(800, 600, 4);
+    const auto& fb = b.draw(800, 600, 4);
+    CHECK(&fa != &fb);
+    CHECK_FALSE(fb.windows.cmds.empty());
+}

@@ -12,7 +12,9 @@ render it.
 | `vimkorin::editor`  | workspace, GameView, scene selection, input routing | core            |
 | `vimkorin::imgui`   | Inspector and custom panels                      | editor, Dear ImGui |
 | `vimkorin::vulkan`  | renders a `DrawList` into your command buffer     | Vulkan 1.3       |
+| `vimkorin::opengl3` | renders a `DrawList` with OpenGL 3.3 / GLES 3     | a GL context (no GL headers or lib) |
 | `vimkorin::sdl3`    | DPI scale and key translation                     | SDL3             |
+| `vimkorin::glfw`    | DPI scale and key translation                     | GLFW 3.3         |
 | `vimkorin::app`     | standalone window + swapchain helper              | SDL3, Vulkan     |
 | `vimkorin::lua`     | `init.lua` config with a Neovim-shaped `vk` API   | Lua 5.4 (fetched)|
 | `vimkorin::neovim`  | text views backed by an embedded `nvim --embed`   | Linux, `nvim` at run time |
@@ -158,6 +160,28 @@ ws.game_view().set_playing(true);
 ws.show_workspace_tab("GameView");
 ```
 
+**Clipboard.** `ws.set_clipboard(vimkorin::sdl3::clipboard())` (or
+`glfw::clipboard(window)`, or your own `{get, set}` pair) connects the system
+clipboard, like ImGui's clipboard callbacks. In the `:` line, the console, the
+finder query and a Buffer's text field (`Buffer::paste`), `<C-r>+` / `<C-r>*` (as
+in Vim) and `<C-S-v>` paste its first line. `<C-y>` in the finder copies the
+selected item. Neovim text keeps its own clipboard provider.
+
+**Threads and instances.** vim-korin starts no threads and takes no locks. Call an
+`Editor` (events, `draw`, commands, settings) from one thread. Its callbacks into your
+engine run on that thread too. `draw` and `tessellate` add glyphs to the editor's
+`FontAtlas`, so render each frame's lists on that thread, or after `draw` returns and
+before the next call. Separate `Editor`s share nothing except the `fatal` handler, so
+tool windows or a second editor in one process are independent. The `imgui` module
+follows Dear ImGui's single global context.
+
+**Fatal errors.** The core, the editor and the OpenGL and GLFW backends build with
+`-fno-exceptions -fno-rtti`. The few errors that can't be a `CommandResult` (a font
+that does not load) go to `vimkorin::fatal` (`<vimkorin/error.hpp>`). By default it
+throws `std::runtime_error`, or aborts in a build without exceptions. Install your
+own with `set_fatal_handler`. A full glyph atlas is not an error: new glyphs draw
+blank and `atlas.full()` turns true until `reset()`.
+
 Route each event once. `editor` means consumed, including keys sent to ImGui
 by a panel. Forward `panel` to the ImGui platform backend, `game` to gameplay
 and `host` to custom passthrough buffers. `ignored` leaves event handling to
@@ -234,6 +258,49 @@ in your command buffer, through a staging buffer per frame slot.
 The renderer needs Vulkan 1.3 with `dynamicRendering` and `synchronization2` enabled.
 With an `*_SRGB` target it converts theme tokens to linear; with `UNORM` it passes
 sRGB through. Either way `text` on `editor` lands on screen as `#E6E1D6`.
+
+### GLFW and OpenGL host
+
+[examples/glfw_opengl3](examples/glfw_opengl3/main.cpp) is a whole host on GLFW and
+OpenGL 3.3 with no SDL or Vulkan. `vimkorin::opengl3` links no GL library: give it
+the context's loader.
+
+```sh
+cmake -S examples/glfw_opengl3 -B build/glfw_opengl3 -DVIMKORIN_SOURCE_DIR="$PWD"
+cmake --build build/glfw_opengl3 && build/glfw_opengl3/glfw_opengl3
+```
+
+```cpp
+#include <vimkorin/glfw/input_router.hpp>
+#include <vimkorin/opengl3/renderer.hpp>
+
+vimkorin::Editor editor({.name = "my-engine"}, {}, vimkorin::glfw::integer_scale(window));
+vimkorin::opengl3::Renderer ui({.get_proc_address = my_loader}, editor.atlas());
+editor.set_game_texture(vimkorin::opengl3::texture_id(scene_color_tex), w, h);
+vimkorin::glfw::InputRouter input(editor, window);
+// GLFW callbacks: input.key(...), input.character(...), input.cursor(...),
+// input.button(...), input.scroll(...), input.focus(...). Each returns the InputTarget.
+
+// each frame, with the target framebuffer bound:
+const auto& frame = editor.draw(w, h, now_ms);
+ui.render(editor.theme(), editor.metrics(), frame.windows, w, h);
+ui.render(editor.theme(), editor.metrics(), frame.overlays, w, h);
+```
+
+`my_loader` is `void* (*)(const char*)`: wrap `glfwGetProcAddress` or pass
+`SDL_GL_GetProcAddress`. For GLES 3 / WebGL 2 set `.glsl_version = "#version 300 es"`.
+With `GL_FRAMEBUFFER_SRGB` on an sRGB framebuffer pass
+`.color_space = vimkorin::ColorSpace::linear`. `render()` saves and restores the GL
+state it changes. Destroy the renderer while its context is still current.
+`texture_id` makes a TextureId from a GL texture name. The texture's own filter
+applies, and it is drawn opaque.
+
+GLFW only knows the character Shift + a symbol types (`:`) in its char callback, so
+`key()` returns `ignored` for that press and `character()` routes it. A game that
+needs those presses reads them with `glfwGetKey`. Releases go where their press went.
+
+`tools/gl_check` draws the `render_check` card through this backend, in GL 3.3 core
+and GLES 3. It checks the same pixels. On the same GPU its PNG matches the Vulkan one.
 
 ### Your own renderer (OpenGL, D3D, Metal, bgfx…)
 

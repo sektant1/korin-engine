@@ -66,6 +66,10 @@ public:
     void print(std::string text, ConsoleLine::Kind kind = ConsoleLine::Kind::output);
     void clear_console() { log_.clear(); }
 
+    // Inserts text into the line being typed: the console prompt when open, else the
+    // `:` command line when it is vim-korin's own. false when neither takes text.
+    bool paste(std::string_view utf8);
+
     // Runs a command line; its result becomes the command line message.
     CommandResult execute(std::string_view line);
     void echo(std::string text, bool ok = true) { message_ = {ok, std::move(text)}; }

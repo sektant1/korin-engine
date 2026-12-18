@@ -21,6 +21,7 @@ public:
     bool empty() const { return text_.empty(); }
 
     void set(std::string_view utf8);    // replaces the text, cursor at the end
+    void insert(std::string_view utf8); // at the cursor, which moves past it (a paste)
     void clear();
     // Ends the line: adds it to the history (unless empty or equal to the newest
     // entry), clears the text and resets the history walk.

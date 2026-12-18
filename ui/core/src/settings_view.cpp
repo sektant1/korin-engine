@@ -75,6 +75,12 @@ void SettingsBuffer::commit() {
     }
 }
 
+bool SettingsBuffer::paste(std::string_view utf8) {
+    if (!editor_) return false;
+    editor_->insert(utf8);
+    return true;
+}
+
 bool SettingsBuffer::key(const KeyEvent& ev) {
     if (editor_) {
         if (ev.key == key::escape) editor_.reset();

@@ -25,7 +25,8 @@ class FontAtlas {
 public:
     static constexpr int kSize = 2048;
 
-    // Uses the JetBrains Mono NL faces embedded in the library.
+    // Uses the JetBrains Mono NL faces embedded in the library. Font errors go to
+    // vimkorin::fatal (error.hpp): they throw std::runtime_error by default.
     FontAtlas();
     // Uses font files from disk (must be monospace).
     FontAtlas(const std::string& regular_ttf, const std::string& bold_ttf);
@@ -37,8 +38,10 @@ public:
     FontMetrics measure(int px_size, float line_ratio);
 
     // Looks up (and rasterizes on first use) a glyph. Returns nullptr for blank glyphs
-    // such as space.
+    // such as space, and for new glyphs once the atlas is full (see full()).
     const AtlasGlyph* glyph(int px_size, bool bold, char32_t cp);
+    // A glyph did not fit: it draws blank until reset() (as on a scale change).
+    bool full() const { return full_; }
 
     // R8 coverage, kSize x kSize. Texel (0, 0) is always 255: flat fills sample it
     // (vimkorin::tessellate); glyphs start at (1, 1).
@@ -58,6 +61,7 @@ private:
     std::vector<std::uint8_t> pixels_;
     std::unordered_map<std::uint64_t, AtlasGlyph> glyphs_;  // key: size|bold|cp
     int shelf_x_ = 1, shelf_y_ = 1, shelf_h_ = 0;
+    bool full_ = false;
     Rect dirty_{0, 0, kSize, kSize};
     void mark_dirty(Rect r);
 };

@@ -62,6 +62,14 @@ void LineEditor::set(std::string_view utf8) {
     load(s);
 }
 
+void LineEditor::insert(std::string_view utf8) {
+    const std::string str(utf8);
+    for (std::size_t i = 0; i < str.size();) {
+        text_.insert(text_.begin() + cursor_, next_codepoint(str, i));
+        ++cursor_;
+    }
+}
+
 void LineEditor::clear() {
     text_.clear();
     cursor_ = 0;

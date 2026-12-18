@@ -30,6 +30,7 @@ add_executable(vimkorin_tests
     test_workspace.cpp
     test_font_atlas.cpp
     test_draw_data.cpp
+    test_clipboard.cpp
     test_hierarchy.cpp
     test_finder.cpp
     test_actions.cpp
@@ -50,6 +51,10 @@ if(VIMKORIN_INSTALL AND PROJECT_IS_TOP_LEVEL)
         "-DGENERATOR=${CMAKE_GENERATOR}" "-DCOMPILER=${CMAKE_CXX_COMPILER}"
         "-DCONFIG=$<CONFIG>" "-DLIBDIR=${CMAKE_INSTALL_LIBDIR}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/consumer.cmake")
+endif()
+if(TARGET vimkorin::glfw)
+    target_sources(vimkorin_editor_tests PRIVATE test_glfw_router.cpp)
+    target_link_libraries(vimkorin_editor_tests PRIVATE vimkorin::glfw)
 endif()
 if(TARGET vimkorin::sdl3)
     target_sources(vimkorin_editor_tests PRIVATE test_input_router.cpp)

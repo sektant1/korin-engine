@@ -1,12 +1,13 @@
 #include "vimkorin/font_atlas.hpp"
 
+#include "vimkorin/error.hpp"
+
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <stdexcept>
 
 namespace vimkorin {
 
@@ -41,28 +42,28 @@ struct FontAtlas::Impl {
 
 FontAtlas::FontAtlas()
     : impl_(std::make_unique<Impl>()), pixels_(std::size_t(kSize) * kSize, 0) {
-    if (FT_Init_FreeType(&impl_->lib)) throw std::runtime_error("FT_Init_FreeType failed");
+    if (FT_Init_FreeType(&impl_->lib)) fatal("FT_Init_FreeType failed");
     if (FT_New_Memory_Face(impl_->lib, kRegularTtf, sizeof kRegularTtf, 0, &impl_->regular) ||
         FT_New_Memory_Face(impl_->lib, kBoldTtf, sizeof kBoldTtf, 0, &impl_->bold))
-        throw std::runtime_error("cannot load embedded font");
+        fatal("cannot load embedded font");
     init_check();
     pixels_[0] = 255;
 }
 
 FontAtlas::FontAtlas(const std::string& regular_ttf, const std::string& bold_ttf)
     : impl_(std::make_unique<Impl>()), pixels_(std::size_t(kSize) * kSize, 0) {
-    if (FT_Init_FreeType(&impl_->lib)) throw std::runtime_error("FT_Init_FreeType failed");
+    if (FT_Init_FreeType(&impl_->lib)) fatal("FT_Init_FreeType failed");
     if (FT_New_Face(impl_->lib, regular_ttf.c_str(), 0, &impl_->regular))
-        throw std::runtime_error("cannot load font: " + regular_ttf);
+        fatal("cannot load font: " + regular_ttf);
     if (FT_New_Face(impl_->lib, bold_ttf.c_str(), 0, &impl_->bold))
-        throw std::runtime_error("cannot load font: " + bold_ttf);
+        fatal("cannot load font: " + bold_ttf);
     init_check();
     pixels_[0] = 255;
 }
 
 void FontAtlas::init_check() {
     if (!FT_IS_FIXED_WIDTH(impl_->regular) || !FT_IS_FIXED_WIDTH(impl_->bold))
-        throw std::runtime_error("UI font must be monospace");
+        fatal("UI font must be monospace");
 }
 
 FontAtlas::~FontAtlas() {
@@ -74,7 +75,7 @@ FontAtlas::~FontAtlas() {
 FontMetrics FontAtlas::measure(int px_size, float line_ratio) {
     FT_Face f = impl_->regular;
     FT_Set_Pixel_Sizes(f, 0, static_cast<FT_UInt>(px_size));
-    if (FT_Load_Char(f, 'M', kLoadFlags)) throw std::runtime_error("cannot load 'M'");
+    if (FT_Load_Char(f, 'M', kLoadFlags)) fatal("cannot load 'M'");
     FontMetrics m;
     m.px_size = px_size;
     m.advance = static_cast<int>(std::lround(static_cast<double>(f->glyph->advance.x) / 64.0));
@@ -106,7 +107,12 @@ const AtlasGlyph* FontAtlas::glyph(int px_size, bool bold, char32_t cp) {
                 shelf_y_ += shelf_h_ + 1;
                 shelf_h_ = 0;
             }
-            if (shelf_y_ + g.h + 1 > kSize) throw std::runtime_error("glyph atlas is full");
+            if (shelf_y_ + g.h + 1 > kSize) {
+                // Full: the glyph is cached blank until reset() clears the atlas.
+                full_ = true;
+                glyphs_.emplace(k, AtlasGlyph{});
+                return nullptr;
+            }
             g.u = shelf_x_;
             g.v = shelf_y_;
             for (int y = 0; y < g.h; ++y)
@@ -127,6 +133,7 @@ void FontAtlas::reset() {
     pixels_[0] = 255;  // the white texel flat fills sample (draw_data.hpp)
     shelf_x_ = shelf_y_ = 1;
     shelf_h_ = 0;
+    full_ = false;
     dirty_ = {0, 0, kSize, kSize};
 }
 

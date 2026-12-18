@@ -11,6 +11,11 @@ if((@VIMKORIN_BACKEND_SDL3@ OR @VIMKORIN_APP@) AND
     find_dependency(SDL3 CONFIG)
 endif()
 
+if(@VIMKORIN_BACKEND_GLFW@ AND
+   (NOT vimkorin_FIND_COMPONENTS OR "glfw" IN_LIST vimkorin_FIND_COMPONENTS))
+    find_dependency(glfw3 3.3 CONFIG)
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/vimkorinTargets.cmake")
 foreach(component IN LISTS vimkorin_FIND_COMPONENTS)
     if(TARGET vimkorin::${component})

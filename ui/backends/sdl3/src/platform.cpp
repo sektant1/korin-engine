@@ -4,12 +4,25 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace vimkorin::sdl3 {
 
 int integer_scale(SDL_Window* window) {
     const float s = SDL_GetWindowDisplayScale(window);
     return std::clamp(static_cast<int>(std::lround(s > 0.0f ? s : 1.0f)), 1, 3);
+}
+
+Clipboard clipboard() {
+    return {[] {
+                std::string text;
+                if (char* s = SDL_GetClipboardText()) {
+                    text = s;
+                    SDL_free(s);
+                }
+                return text;
+            },
+            [](std::string_view text) { SDL_SetClipboardText(std::string(text).c_str()); }};
 }
 
 std::optional<KeyEvent> translate_key(const SDL_Event& event) {

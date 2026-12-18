@@ -24,6 +24,7 @@
 // other Buffer is the host's to open.
 #pragma once
 
+#include "vimkorin/clipboard.hpp"
 #include "vimkorin/buffer.hpp"
 #include "vimkorin/canvas.hpp"
 #include "vimkorin/command_registry.hpp"
@@ -202,6 +203,15 @@ public:
     const Settings& settings() const { return settings_; }
     CommandResult register_finder(FinderScope scope);
     CommandResult open_finder(std::string_view scope = "workspaces");
+
+    // The system clipboard (platform backends make one: sdl3::clipboard,
+    // glfw::clipboard). In the `:` line, the console, the finder query and a Buffer's
+    // text field, <C-r>+ / <C-r>* (as in Vim) and <C-S-v> paste its first line;
+    // <C-y> in the finder copies the selected item. Unset: those keys do nothing.
+    void set_clipboard(Clipboard clipboard) { clipboard_ = std::move(clipboard); }
+    const Clipboard& clipboard() const { return clipboard_; }
+    // Pastes into whichever line is taking text; false (and nothing changes) if none is.
+    bool paste(std::string_view utf8);
     bool finder_open() const { return finder_scope_.has_value(); }
     const Finder& finder() const { return finder_; }
     std::string_view workspace_tab() const { return pages_[page_].name; }
@@ -330,6 +340,8 @@ private:
     bool which_key_key(const KeyEvent&, std::int64_t now);
     std::int64_t which_key_deadline() const;  // -1 when no sequence is waiting for it
     bool buffer_key(const KeyEvent&);
+    bool clipboard_key(const KeyEvent&);
+    bool text_input_open();
     bool passes_through(const KeyEvent&) const;
     void sync_explorer();
     void init_menu();
@@ -392,6 +404,8 @@ private:
     std::int64_t now_ = 0;
     std::string backend_message_;
     bool reload_pending_ = false, quit_ = false;
+    Clipboard clipboard_;
+    bool register_pending_ = false;  // <C-r> typed in a line: the register comes next
     KeyHelp help_;
     KeyHelpLayout help_layout_;
     WhichKey wk_;

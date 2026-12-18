@@ -20,6 +20,7 @@ vimkorin_module(core SOURCES
     src/cell_metrics.cpp
     src/draw_list.cpp
     src/draw_data.cpp
+    src/error.cpp
     src/canvas.cpp
     src/font_atlas.cpp
     src/layout_tree.cpp
@@ -42,6 +43,7 @@ vimkorin_module(core SOURCES
     src/which_key.cpp
     src/text_view.cpp
     src/workspace.cpp
+    src/clipboard.cpp
     src/workspace_finder.cpp
     src/navigation.cpp
     src/actions.cpp

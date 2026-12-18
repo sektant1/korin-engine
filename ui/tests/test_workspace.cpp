@@ -492,3 +492,23 @@ TEST_CASE("workspace settings: text options reach every text view; skip and side
     CHECK(ws.views().front().cells.cols == 40);
     fs::remove_all(root);
 }
+
+TEST_CASE("workspace: numeric command arguments parse without exceptions") {
+    Workspace ws;
+    Frame f;
+    f.draw(ws);
+    REQUIRE(ws.input().execute("vsplit").ok);
+    f.draw(ws);
+    CHECK(ws.input().execute("vertical resize 20").ok);
+    CHECK(ws.input().execute("vertical resize +3").ok);
+    CHECK(ws.input().execute("vertical resize -2").ok);
+    const auto bad = ws.input().execute("vertical resize 2x");
+    CHECK_FALSE(bad.ok);
+    CHECK(bad.message == "E475: Invalid argument: 2x");
+    CHECK(ws.input().execute("set timeoutlen=250").ok);
+    CHECK(ws.input().options().timeout_ms == 250);
+    const auto nan = ws.input().execute("set timeoutlen=soon");
+    CHECK_FALSE(nan.ok);
+    CHECK(nan.message == "E521: Number required");
+    CHECK(ws.input().options().timeout_ms == 250);
+}

@@ -2,6 +2,7 @@
 // The host owns the SDL window and event loop; these functions only read from it.
 #pragma once
 
+#include "vimkorin/clipboard.hpp"
 #include "vimkorin/input.hpp"
 
 #include <optional>
@@ -21,5 +22,8 @@ std::optional<KeyEvent> translate_key(const SDL_Event& event);
 // Mouse motion, button and wheel events -> MouseEvent, in physical pixels (the window
 // position times its pixel density). Other events give nullopt.
 std::optional<MouseEvent> translate_mouse(const SDL_Event& event, SDL_Window* window);
+
+// The system clipboard through SDL (for Workspace::set_clipboard).
+Clipboard clipboard();
 
 }  // namespace vimkorin::sdl3

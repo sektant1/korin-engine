@@ -74,7 +74,8 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-// $XDG_CONFIG_HOME/<app>/init.lua, or ~/.config/<app>/init.lua.
+// $XDG_CONFIG_HOME/<app>/init.lua, or ~/.config/<app>/init.lua. On Windows first
+// %LOCALAPPDATA%\<app>\init.lua (as Neovim).
 std::string default_config_path(std::string_view app_name);
 
 }  // namespace vimkorin::lua

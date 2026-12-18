@@ -549,6 +549,11 @@ CommandResult Runtime::load_configs(const std::vector<std::string>& paths) {
 
 std::string default_config_path(std::string_view app_name) {
     const std::string app(app_name);
+#ifdef _WIN32
+    // %LOCALAPPDATA%\<app>\init.lua, where Neovim keeps its config on Windows.
+    if (const char* local = std::getenv("LOCALAPPDATA"); local && *local)
+        return std::string(local) + "\\" + app + "\\init.lua";
+#endif
     if (const char* xdg = std::getenv("XDG_CONFIG_HOME"); xdg && *xdg)
         return std::string(xdg) + "/" + app + "/init.lua";
     if (const char* home = std::getenv("HOME"); home && *home)

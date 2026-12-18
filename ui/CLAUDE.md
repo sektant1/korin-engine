@@ -76,10 +76,15 @@ left-aligned monospace text >= 14 px.
 
 ## Code conventions
 
-- C++20, CMake. Library targets `vimkorin::core`, `vimkorin::vulkan`, `vimkorin::sdl3`,
-  `vimkorin::app`, `vimkorin::lua`; `sandbox` app; tests and tools only when top-level.
-- Namespaces: `vimkorin::` for the core, `vimkorin::vulkan`, `vimkorin::sdl3`,
-  `vimkorin::app`, `vimkorin::lua` for the optional modules. Headers under `<vimkorin/...>`.
+- C++20, CMake. Library targets `vimkorin::core`, `vimkorin::vulkan`, `vimkorin::opengl3`,
+  `vimkorin::sdl3`, `vimkorin::glfw`, `vimkorin::app`, `vimkorin::lua`; `sandbox` app;
+  tests and tools only when top-level.
+- Namespaces: `vimkorin::` for the core, `vimkorin::vulkan`, `vimkorin::opengl3`,
+  `vimkorin::sdl3`, `vimkorin::glfw`, `vimkorin::app`, `vimkorin::lua` for the optional
+  modules. Headers under `<vimkorin/...>`.
+- Core, editor, opengl3 and glfw build with `-fno-exceptions -fno-rtti`: no `throw`/`try`
+  there. Use `vimkorin::fatal` (error.hpp) or a `CommandResult`; `core/src/exceptions.hpp`
+  has `detail::guarded` for host callbacks and `detail::parse_int` instead of `std::stoi`.
 - The core never includes SDL or Vulkan headers. Backends never own the host's
   device or swapchain; they take handles in an init struct.
 - No widget reads raw pixels or colors directly; go through the theme and the cell renderer.
@@ -113,8 +118,12 @@ left-aligned monospace text >= 14 px.
   `vimkorin::Workspace` (the whole editor behind `key`/`mouse`/`tick`/`frame`; host panels
   are `Buffer`s, text comes from a `TextBackend`). No SDL, no Vulkan. Everything here is
   unit-testable; `tests/test_workspace.cpp` drives the Workspace with a fake TextBackend.
-- `backends/vulkan/` — `vimkorin::vulkan`: renders a DrawList into the host's command
-  buffer (dynamic rendering). `backends/sdl3/` — `vimkorin::sdl3`: input and DPI.
+- Renderers consume `vimkorin::DrawData` (`tessellate()`, core `draw_data.hpp`): vertices,
+  indices, one batch per texture, one `color * texture` shader. `backends/vulkan/` —
+  `vimkorin::vulkan` (dynamic rendering); `backends/opengl3/` — `vimkorin::opengl3`
+  (GL 3.3 / GLES 3, loads GL through the host's `get_proc_address`, links no GL).
+  `tools/render_check` and `tools/gl_check` draw the same card (`card.hpp`) and must read
+  back identical pixels. `backends/sdl3/` and `backends/glfw/`: input, DPI, clipboard.
 - `app/` — `vimkorin::app`: SDL3 window + Vulkan swapchain helper, PNG screenshots.
 - `lua/` — `vimkorin::lua`: Lua 5.4 + sol2 runtime, the `vk` API, `:lua` / `:source`.
   Its tests build as `vimkorin_lua_tests`.

@@ -7,6 +7,7 @@
 #include "vimkorin/status_line.hpp"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vimkorin {
@@ -32,6 +33,9 @@ public:
     // false: the key goes on to the mappings and `:`, `~`.
     virtual bool key(const KeyEvent&) { return false; }
     virtual void mouse(const MouseEvent&) {}
+    // Pasted text (one line, UTF-8) while focused; true if a text field took it.
+    // Called with "" to ask whether a field is open (then <C-r> waits for a register).
+    virtual bool paste(std::string_view) { return false; }
     virtual CommandResult write() { return {false, "Buffer does not support writing"}; }
     // The status line while focused; the Workspace fills in the mode.
     virtual StatusLine status() const;

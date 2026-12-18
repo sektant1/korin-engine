@@ -228,6 +228,7 @@ int main(int argc, char** argv) {
         const auto& theme = ed.theme();
         const auto& metrics = ed.metrics();
         vk::sdl3::InputRouter input(ed, window.sdl());
+        ed.set_clipboard(vk::sdl3::clipboard());
         vk::vulkan::Renderer renderer(
             {vkc.physical_device(), vkc.device(), vkc.swap_format(), app::VkContext::kFramesInFlight},
             ed.atlas());

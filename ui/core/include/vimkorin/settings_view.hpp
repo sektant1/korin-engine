@@ -22,6 +22,7 @@ public:
     void draw(Canvas&, Rect px, bool focused) override;
     bool key(const KeyEvent&) override;
     void mouse(const MouseEvent&) override;
+    bool paste(std::string_view utf8) override;
     CommandResult write() override { return settings_.save(); }
     StatusLine status() const override;
     std::vector<HelpKey> help() const override;

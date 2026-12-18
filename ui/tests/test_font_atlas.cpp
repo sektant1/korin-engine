@@ -1,6 +1,10 @@
 #include <doctest/doctest.h>
 
+#include "vimkorin/error.hpp"
 #include "vimkorin/font_atlas.hpp"
+
+#include <stdexcept>
+#include <string>
 
 using namespace vimkorin;
 
@@ -35,4 +39,36 @@ TEST_CASE("font atlas: the dirty rect covers only the glyphs added since the las
 
     atlas.reset();
     CHECK(atlas.dirty_rect() == Rect{0, 0, FontAtlas::kSize, FontAtlas::kSize});
+}
+
+TEST_CASE("font atlas: a full atlas draws new glyphs blank instead of failing") {
+    FontAtlas atlas;
+    CHECK_FALSE(atlas.full());
+    char32_t cp = 0x21;
+    for (; cp < 0x2000 && !atlas.full(); ++cp) atlas.glyph(400, cp % 2 == 0, cp);
+    REQUIRE(atlas.full());
+    CHECK(atlas.glyph(400, false, U'\u00C6') == nullptr);  // new, and no room
+    CHECK(atlas.glyph(400, false, U'\u00C6') == nullptr);  // cached blank
+    atlas.reset();
+    CHECK_FALSE(atlas.full());
+    CHECK(atlas.glyph(400, false, U'\u00C6') != nullptr);
+}
+
+namespace {
+struct FontError {
+    std::string message;
+};
+[[noreturn]] void throw_font_error(const char* message) { throw FontError{message}; }
+}  // namespace
+
+TEST_CASE("font atlas: font errors go through the fatal handler") {
+    CHECK_THROWS_AS(FontAtlas("/nonexistent/regular.ttf", "/nonexistent/bold.ttf"), std::runtime_error);
+    const auto previous = set_fatal_handler(throw_font_error);
+    try {
+        FontAtlas atlas("/nonexistent/regular.ttf", "/nonexistent/bold.ttf");
+        FAIL("constructed");
+    } catch (const FontError& e) {
+        CHECK(e.message == "cannot load font: /nonexistent/regular.ttf");
+    }
+    CHECK(set_fatal_handler(previous) == throw_font_error);
 }

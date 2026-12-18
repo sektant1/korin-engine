@@ -157,6 +157,13 @@ void ModalInput::handle_unmapped(const KeyEvent& ev) {
     }
 }
 
+bool ModalInput::paste(std::string_view utf8) {
+    if (console_open_) console_in_.insert(utf8);
+    else if (mode_ == Mode::command && host_command_) cmdline_.insert(utf8);
+    else return false;
+    return true;
+}
+
 void ModalInput::handle_console(const KeyEvent& ev) {
     if (is_console_toggle(ev) || ev == KeyEvent{key::escape}) {
         set_console_open(false);
