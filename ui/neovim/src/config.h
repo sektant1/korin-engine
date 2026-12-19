@@ -4,5 +4,5 @@
 #include <string>
 
 namespace kr::ui::neovim {
-std::string bundled_config(const Palette&);
+std::string bundledConfig(const Palette&);
 }

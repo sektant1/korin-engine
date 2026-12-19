@@ -7,7 +7,7 @@ using namespace kr::ui;
 
 namespace {
 void type(LineEditor& e, std::string_view keys) {
-    for (const auto& k : parse_keys(keys)) {
+    for (const auto& k : parseKeys(keys)) {
         e.handle(k);
     }
 }
@@ -42,10 +42,10 @@ TEST_CASE("cursor counts code points, not bytes") {
 TEST_CASE("handle reports which keys it consumed") {
     LineEditor e;
     CHECK(e.handle({U'a'}));
-    CHECK(e.handle({key::backspace}));
-    CHECK_FALSE(e.handle({key::enter}));
-    CHECK_FALSE(e.handle({key::escape}));
-    CHECK_FALSE(e.handle({U'w', mod_ctrl}));
+    CHECK(e.handle({key::kBackspace}));
+    CHECK_FALSE(e.handle({key::kEnter}));
+    CHECK_FALSE(e.handle({key::kEscape}));
+    CHECK_FALSE(e.handle({U'w', ModCtrl}));
 }
 
 TEST_CASE("history: up/down walk entries, the draft comes back") {

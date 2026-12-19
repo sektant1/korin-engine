@@ -7,7 +7,8 @@ Checks: >
   performance-*,
   readability-identifier-naming
 WarningsAsErrors: ''
-HeaderFilterRegex: '.*/(core|engine|editor|sandbox|tools|tests)/.*'
+HeaderFilterRegex: '.*/(core|engine|editor|sandbox|tools|tests|ui)/.*'
+ExcludeHeaderFilterRegex: '.*/(_deps|third_party|build)/.*'
 CheckOptions:
   readability-identifier-naming.NamespaceCase: lower_case
   readability-identifier-naming.ClassCase: CamelCase

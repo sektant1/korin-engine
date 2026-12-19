@@ -9,14 +9,14 @@ namespace kr::ui::sdl3 {
 
 class InputRouter {
   public:
-    InputRouter(Editor& editor, SDL_Window* window) : editor_(editor), window_(window) {}
+    InputRouter(Editor& editor, SDL_Window* window) : m_editor(editor), m_window(window) {}
 
-    InputTarget process_event(const SDL_Event&, std::int64_t now_ms);
+    InputTarget processEvent(const SDL_Event&, std::int64_t nowMs);
 
   private:
-    Editor& editor_;
-    SDL_Window* window_;
-    std::map<int, InputTarget> keys_;
+    Editor& m_editor;
+    SDL_Window* m_window;
+    std::map<int, InputTarget> m_keys;
 };
 
 } // namespace kr::ui::sdl3

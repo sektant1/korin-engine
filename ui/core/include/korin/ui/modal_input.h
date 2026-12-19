@@ -26,59 +26,59 @@
 namespace kr::ui {
 
 struct ConsoleLine {
-    enum class Kind : unsigned char { input, output, error };
-    Kind kind = Kind::output;
+    enum class Kind : unsigned char { Input, Output, Error };
+    Kind kind = Kind::Output;
     std::string text; // without the prompt or `error: ` prefix
 };
 
 struct InputOptions {
-    int timeout_ms = 1000;               // vim 'timeoutlen'
-    char32_t leader = U' ';              // 'mapleader' (Space; Vim's is backslash), read when mapping
-    std::size_t console_max_lines = 500; // scrollback cap
+    int timeoutMs = 1000;              // vim 'timeoutlen'
+    char32_t leader = U' ';            // 'mapleader' (Space; Vim's is backslash), read when mapping
+    std::size_t consoleMaxLines = 500; // scrollback cap
 };
 
 class ModalInput {
   public:
     explicit ModalInput(CommandRegistry& registry, InputOptions options = {});
 
-    void handle(const KeyEvent& ev, std::int64_t now_ms);
-    void tick(std::int64_t now_ms); // resolves key sequences that timed out
-    void set_text_buffer(TextBuffer*);
-    void sync_text_mode(Mode);
+    void handle(const KeyEvent& ev, std::int64_t nowMs);
+    void tick(std::int64_t nowMs); // resolves key sequences that timed out
+    void setTextBuffer(TextBuffer*);
+    void syncTextMode(Mode);
 
-    bool host_command_active() const { return host_command_; }
+    bool hostCommandActive() const { return m_hostCommand; }
 
-    std::int64_t next_deadline() const; // when tick() has work; -1 if none
+    std::int64_t nextDeadline() const; // when tick() has work; -1 if none
 
-    Mode mode() const { return mode_; }
+    Mode mode() const { return m_mode; }
 
-    const LineEditor& command_line() const { return cmdline_; }
+    const LineEditor& commandLine() const { return m_cmdline; }
 
-    const CommandResult& message() const { return message_; }
+    const CommandResult& message() const { return m_message; }
 
-    std::string pending_keys() const { return seq_.pending(); }
+    std::string pendingKeys() const { return m_seq.pending(); }
 
     // The pending sequence apart from its count, and when its last key came in.
-    const std::vector<KeyEvent>& pending_sequence() const { return seq_.pending_sequence(); }
+    const std::vector<KeyEvent>& pendingSequence() const { return m_seq.pendingSequence(); }
 
-    int pending_count() const { return seq_.pending_count(); }
+    int pendingCount() const { return m_seq.pendingCount(); }
 
-    std::int64_t pending_since() const { return seq_.last_key_ms(); }
+    std::int64_t pendingSince() const { return m_seq.lastKeyMs(); }
 
     // Drops the pending keys without running anything (a which-key popup takes over).
-    void cancel_pending() { seq_.reset(); }
+    void cancelPending() { m_seq.reset(); }
 
-    bool console_open() const { return console_open_; }
+    bool consoleOpen() const { return m_consoleOpen; }
 
-    void set_console_open(bool open);
+    void setConsoleOpen(bool open);
 
-    const LineEditor& console_input() const { return console_in_; }
+    const LineEditor& consoleInput() const { return m_consoleIn; }
 
-    const std::deque<ConsoleLine>& console_log() const { return log_; }
+    const std::deque<ConsoleLine>& consoleLog() const { return m_log; }
 
-    void print(std::string text, ConsoleLine::Kind kind = ConsoleLine::Kind::output);
+    void print(std::string text, ConsoleLine::Kind kind = ConsoleLine::Kind::Output);
 
-    void clear_console() { log_.clear(); }
+    void clearConsole() { m_log.clear(); }
 
     // Inserts text into the line being typed: the console prompt when open, else the
     // `:` command line when it is Korin UI's own. false when neither takes text.
@@ -87,44 +87,44 @@ class ModalInput {
     // Runs a command line; its result becomes the command line message.
     CommandResult execute(std::string_view line);
 
-    void echo(std::string text, bool ok = true) { message_ = {ok, std::move(text)}; }
+    void echo(std::string text, bool ok = true) { m_message = {ok, std::move(text)}; }
 
-    // Mappings for Mode::normal, Mode::insert or Mode::command; `lhs` in vim notation,
+    // Mappings for Mode::Normal, Mode::Insert or Mode::Command; `lhs` in vim notation,
     // with <leader> read from options() now.
-    void map(Mode mode, std::string_view lhs, std::string_view rhs_keys, std::string desc = {});
+    void map(Mode mode, std::string_view lhs, std::string_view rhsKeys, std::string desc = {});
     void map(Mode mode, std::string_view lhs, std::function<CommandResult(int)> fn, std::string desc = {});
     void map(Mode mode, std::string_view lhs, KeyAction action);
     bool unmap(Mode mode, std::string_view lhs);
     // Removes every mapping added with this owner, in every mode.
-    void unmap_owned_by(const void* owner);
+    void unmapOwnedBy(const void* owner);
     Keymap* keymap(Mode mode);
     const Keymap* keymap(Mode mode) const;
 
-    InputOptions& options() { return options_; }
+    InputOptions& options() { return m_options; }
 
-    const InputOptions& options() const { return options_; }
+    const InputOptions& options() const { return m_options; }
 
-    CommandRegistry& registry() { return registry_; }
+    CommandRegistry& registry() { return m_registry; }
 
   private:
     void dispatch(const std::vector<KeyFeed>& feeds);
-    void run_action(const KeyAction& action, int count);
-    void handle_unmapped(const KeyEvent& ev);
-    void handle_console(const KeyEvent& ev);
-    void set_mode(Mode m);
+    void runAction(const KeyAction& action, int count);
+    void handleUnmapped(const KeyEvent& ev);
+    void handleConsole(const KeyEvent& ev);
+    void setMode(Mode m);
 
-    CommandRegistry& registry_;
-    InputOptions options_;
-    Mode mode_ = Mode::normal;
-    TextBuffer* text_ = nullptr;
-    bool host_command_ = false;
-    LineEditor cmdline_;
-    CommandResult message_;
-    Keymap normal_, insert_, command_;
-    KeySequencer seq_;
-    bool console_open_ = false;
-    LineEditor console_in_;
-    std::deque<ConsoleLine> log_;
+    CommandRegistry& m_registry;
+    InputOptions m_options;
+    Mode m_mode = Mode::Normal;
+    TextBuffer* m_text = nullptr;
+    bool m_hostCommand = false;
+    LineEditor m_cmdline;
+    CommandResult m_message;
+    Keymap m_normal, m_insert, m_command;
+    KeySequencer m_seq;
+    bool m_consoleOpen = false;
+    LineEditor m_consoleIn;
+    std::deque<ConsoleLine> m_log;
 };
 
 } // namespace kr::ui

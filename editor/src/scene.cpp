@@ -6,11 +6,11 @@ namespace kr::editor {
 
 Scene Scene::starter() {
     Scene s;
-    const auto world = s.add(0, {.name = "World", .icon = ui::TreeIcon::world});
+    const auto world = s.add(0, {.name = "World", .icon = ui::TreeIcon::World});
     s.add(world,
-          {.name = "Camera", .icon = ui::TreeIcon::camera, .position = {0, 2, -6}, .rotation = {15, 0, 0}});
-    s.add(world, {.name = "Sun", .icon = ui::TreeIcon::light, .rotation = {50, -30, 0}});
-    s.add(world, {.name = "Ground", .icon = ui::TreeIcon::mesh, .scale = {64, 1, 64}});
+          {.name = "Camera", .icon = ui::TreeIcon::Camera, .position = {0, 2, -6}, .rotation = {15, 0, 0}});
+    s.add(world, {.name = "Sun", .icon = ui::TreeIcon::Light, .rotation = {50, -30, 0}});
+    s.add(world, {.name = "Ground", .icon = ui::TreeIcon::Mesh, .scale = {64, 1, 64}});
     return s;
 }
 

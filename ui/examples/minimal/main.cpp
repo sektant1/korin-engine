@@ -35,7 +35,7 @@ int main() {
                            ++builds;
                            return CommandResult{};
                        }}};
-    config.initial_workspace = "Cena";
+    config.initialWorkspace = "Cena";
     // A late render target is fine: start reports it and stays on Editor.
     const auto started = editor.start(config);
     if (!started.ok) {
@@ -44,36 +44,36 @@ int main() {
     }
     // An engine finder scope (<leader><leader>, then Tab; or :Find entities).
     if (!editor
-             .register_finder({"entities",
-                               "Entities",
-                               [] { return std::vector<FinderItem>{{"1", "Player"}}; },
-                               [&](std::string_view) {
-                                   selected = 1;
-                                   return CommandResult{};
-                               }})
+             .registerFinder({"entities",
+                              "Entities",
+                              [] { return std::vector<FinderItem>{{"1", "Player"}}; },
+                              [&](std::string_view) {
+                                  selected = 1;
+                                  return CommandResult{};
+                              }})
              .ok) {
         return 2;
     }
 
-    editor.set_game_texture(7, 1280, 720);
+    editor.setGameTexture(7, 1280, 720);
     if (!editor.commands().run("Hierarchy").ok) {
         return 3;
     }
     editor.draw(1280, 800, 0);
-    editor.process_event(KeyEvent{key::enter}, 1);
+    editor.processEvent(KeyEvent{key::kEnter}, 1);
     if (selected != 1 || !editor.commands().run("GameView").ok) {
         return 4;
     }
 
-    editor.process_event(KeyEvent{key::f(5)}, 2);
+    editor.processEvent(KeyEvent{key::f(5)}, 2);
     if (builds != 1) {
         return 5;
     }
-    if (!editor.open_resource("metal.material").ok || opened.filename() != "metal.material" ||
-        editor.workspace_tab() != "Materiais") {
+    if (!editor.openResource("metal.material").ok || opened.filename() != "metal.material" ||
+        editor.workspaceTab() != "Materiais") {
         return 6;
     }
-    if (!editor.commands().run("Back").ok || editor.workspace_tab() != "Cena") {
+    if (!editor.commands().run("Back").ok || editor.workspaceTab() != "Cena") {
         return 7;
     }
 

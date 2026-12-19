@@ -31,7 +31,7 @@
 
 namespace kr::ui {
 
-enum class TreeIcon { none, world, entity, camera, weapon, light, mesh, ui };
+enum class TreeIcon { None, World, Entity, Camera, Weapon, Light, Mesh, Ui };
 
 struct TreeItem {
     std::string name; // shown as is: folders usually end in "/" in file trees
@@ -40,7 +40,7 @@ struct TreeItem {
     bool open = false;  // folders only
     std::string meta;   // optional right-hand text: a count, a scene name
     bool dirty = false; // adds `[+]` to the meta
-    TreeIcon icon = TreeIcon::none;
+    TreeIcon icon = TreeIcon::None;
 };
 
 // The tree as the host gives it: every item in pre-order (a folder's children follow
@@ -51,63 +51,63 @@ struct TreeView {
     int cursor = 0;       // item index under the keyboard cursor
     int scroll = 0;       // first visible row; store TreeLayout::scroll back here
     bool focused = false; // the cursor row shows only while focused
-    bool pending_g = false;
-    bool pending_z = false;
+    bool pendingG = false;
+    bool pendingZ = false;
     bool searching = false; // typing after `/`; the host shows "/" + search
     std::string search;     // the last pattern, kept for n/N
-    int search_from = 0;    // cursor when `/` was pressed
+    int searchFrom = 0;     // cursor when `/` was pressed
 };
 
 // Item indices whose name holds `pattern`, ignoring ASCII case; all items, open or not.
-std::vector<int> tree_search(const TreeView& tree, const std::string& pattern);
+std::vector<int> treeSearch(const TreeView& tree, const std::string& pattern);
 
 // Indices of the items that are not inside a closed folder, top to bottom.
-std::vector<int> tree_visible_items(const TreeView& tree);
+std::vector<int> treeVisibleItems(const TreeView& tree);
 
 struct TreeRow {
     int item = 0;
     int y = 0;
     Rect background; // row fill, empty for a plain row
-    Token background_color = Token::raised;
+    Token backgroundColor = Token::Raised;
     std::vector<Rect> guides; // 1 px vertical lines, one per nesting level
-    int marker_x = 0;
-    int icon_x = 0;
-    TreeIcon icon = TreeIcon::none;
+    int markerX = 0;
+    int iconX = 0;
+    TreeIcon icon = TreeIcon::None;
     bool selected = false;
     std::string marker; // "▾", "▸", ">" or empty
-    Token marker_color = Token::muted;
-    int name_x = 0;
+    Token markerColor = Token::Muted;
+    int nameX = 0;
     std::string name; // ellipsized to fit
-    Token name_color = Token::text;
+    Token nameColor = Token::Text;
     bool bold = false;
-    int meta_x = 0; // small font
+    int metaX = 0; // small font
     std::string meta;
-    Token meta_color = Token::muted;
-    int dirty_x = 0;
+    Token metaColor = Token::Muted;
+    int dirtyX = 0;
     bool dirty = false;
-    Token dirty_color = Token::accent;
+    Token dirtyColor = Token::Accent;
 };
 
 struct TreeLayout {
     Rect area;
-    int row_h = 0;
+    int rowH = 0;
     int scroll = 0; // keeps the cursor `scrolloff` rows from the edges; store it back
-    int page_rows = 0;
+    int pageRows = 0;
     std::vector<TreeRow> rows;
 };
 
-TreeLayout layout_tree_view(const TreeView& tree, Rect area, const Theme& theme, const CellMetrics& m);
+TreeLayout layoutTreeView(const TreeView& tree, Rect area, const Theme& theme, const CellMetrics& m);
 // Draws the rows; the host fills the area's background (`chrome` in side panels).
-void draw_tree_view(Canvas& canvas, const TreeLayout& layout);
+void drawTreeView(Canvas& canvas, const TreeLayout& layout);
 
 struct TreeKeyResult {
     bool handled = false;
-    int activated = -1;        // item index <CR> activated (not a folder), else -1
-    bool expanded_all = false; // zR: hosts that read folders lazily load them now
-    bool not_found = false;    // a search or n/N found nothing
+    int activated = -1;       // item index <CR> activated (not a folder), else -1
+    bool expandedAll = false; // zR: hosts that read folders lazily load them now
+    bool notFound = false;    // a search or n/N found nothing
 };
 
 // Moves the cursor and opens and closes folders. The next layout scrolls to the cursor.
-TreeKeyResult tree_view_key(TreeView& tree, const KeyEvent& ev);
+TreeKeyResult treeViewKey(TreeView& tree, const KeyEvent& ev);
 
 } // namespace kr::ui

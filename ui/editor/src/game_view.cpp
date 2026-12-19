@@ -4,40 +4,40 @@
 
 namespace kr::ui {
 
-void GameView::set_texture(TextureId texture, int width, int height) {
-    if (width_ != width || height_ != height || texture == kNoTexture) {
-        image_ = {};
+void GameView::setTexture(TextureId texture, int width, int height) {
+    if (m_width != width || m_height != height || texture == kNoTexture) {
+        m_image = {};
     }
-    texture_ = texture;
-    width_ = width;
-    height_ = height;
+    m_texture = texture;
+    m_width = width;
+    m_height = height;
 }
 
 void GameView::draw(Canvas& canvas, Rect area, bool) {
-    canvas.fill(area, Token::desk);
-    image_ = {};
+    canvas.fill(area, Token::Desk);
+    m_image = {};
     if (!ready() || area.empty()) {
         return;
     }
     const int w =
-        static_cast<int>(std::clamp<std::int64_t>(std::int64_t(area.h) * width_ / height_, 1, area.w));
+        static_cast<int>(std::clamp<std::int64_t>(std::int64_t(area.h) * m_width / m_height, 1, area.w));
     const int h =
-        static_cast<int>(std::clamp<std::int64_t>(std::int64_t(area.w) * height_ / width_, 1, area.h));
-    image_ = {area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h};
-    canvas.image(image_, texture_);
+        static_cast<int>(std::clamp<std::int64_t>(std::int64_t(area.w) * m_height / m_width, 1, area.h));
+    m_image = {area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h};
+    canvas.image(m_image, m_texture);
 }
 
-std::optional<TexturePoint> GameView::to_texture(int x, int y) const {
-    if (x < image_.x || x >= image_.right() || y < image_.y || y >= image_.bottom()) {
+std::optional<TexturePoint> GameView::toTexture(int x, int y) const {
+    if (x < m_image.x || x >= m_image.right() || y < m_image.y || y >= m_image.bottom()) {
         return {};
     }
-    return TexturePoint{static_cast<int>(std::int64_t(x - image_.x) * width_ / image_.w),
-                        static_cast<int>(std::int64_t(y - image_.y) * height_ / image_.h)};
+    return TexturePoint{static_cast<int>(std::int64_t(x - m_image.x) * m_width / m_image.w),
+                        static_cast<int>(std::int64_t(y - m_image.y) * m_height / m_image.h)};
 }
 
 StatusLine GameView::status() const {
     auto s = Buffer::status();
-    s.fields = {std::to_string(width_) + "x" + std::to_string(height_)};
+    s.fields = {std::to_string(m_width) + "x" + std::to_string(m_height)};
     return s;
 }
 

@@ -10,7 +10,7 @@
 
 namespace kr::ui::imgui {
 
-std::span<float> vector_components(FieldValue& v) {
+std::span<float> vectorComponents(FieldValue& v) {
     if (auto* p = std::get_if<Vec2>(&v)) {
         return *p;
     }
@@ -24,10 +24,10 @@ std::span<float> vector_components(FieldValue& v) {
 }
 
 static bool reference(FieldKind kind) {
-    return kind == FieldKind::asset || kind == FieldKind::entity || kind == FieldKind::enumeration;
+    return kind == FieldKind::Asset || kind == FieldKind::Entity || kind == FieldKind::Enumeration;
 }
 
-bool valid_field(const Field& f, const FieldValue& v) {
+bool validField(const Field& f, const FieldValue& v) {
     if (v.index() != f.value.index() || !std::isfinite(f.step) || f.step <= 0) {
         return false;
     }
@@ -48,12 +48,12 @@ bool valid_field(const Field& f, const FieldValue& v) {
         }
         return ids.contains(*id);
     }
-    if (!f.choices.empty() || (f.kind != FieldKind::automatic && !std::holds_alternative<Vec4>(v))) {
+    if (!f.choices.empty() || (f.kind != FieldKind::Automatic && !std::holds_alternative<Vec4>(v))) {
         return false;
     }
     auto number = [&](double n) {
         return std::isfinite(n) && (!f.range || (n >= f.range->min && n <= f.range->max)) &&
-               (f.kind != FieldKind::color || (n >= 0 && n <= 1));
+               (f.kind != FieldKind::Color || (n >= 0 && n <= 1));
     };
     auto scalar = [&](const auto& n) {
         using T = std::decay_t<decltype(n)>;
@@ -99,7 +99,7 @@ static bool advance(const Field& f, FieldValue& v, int direction) {
         *id = it->id;
     } else {
         auto clamp = [&](double n) {
-            if (f.kind == FieldKind::color) {
+            if (f.kind == FieldKind::Color) {
                 n = std::clamp(n, 0., 1.);
             }
             if (f.range && f.range->min <= f.range->max) {
@@ -123,8 +123,8 @@ static bool advance(const Field& f, FieldValue& v, int direction) {
     return true;
 }
 
-bool step_field(const Field& f, FieldValue& v, std::size_t& index, char32_t key) {
-    auto vec = vector_components(v);
+bool stepField(const Field& f, FieldValue& v, std::size_t& index, char32_t key) {
+    auto vec = vectorComponents(v);
     auto* list = std::get_if<ScalarList>(&v);
     const auto count = list ? list->size() : vec.size();
     if (index >= count) {
@@ -138,7 +138,7 @@ bool step_field(const Field& f, FieldValue& v, std::size_t& index, char32_t key)
     }
     if (list && key == U'+') {
         index = count;
-        list->push_back(f.list_default);
+        list->push_back(f.listDefault);
         return true;
     }
     if (list && count && key == U'-') {
@@ -175,14 +175,14 @@ bool step_field(const Field& f, FieldValue& v, std::size_t& index, char32_t key)
     return advance(f, v, direction);
 }
 
-static bool scalar_widget(auto& n) {
+static bool scalarWidget(auto& n) {
     using T = std::decay_t<decltype(n)>;
     if constexpr (std::is_same_v<T, int>) {
         return ImGui::InputInt("##value", &n, 0, 0);
     } else if constexpr (std::is_same_v<T, float>) {
         return ImGui::InputFloat("##value", &n, 0, 0, "%.3f");
     } else if constexpr (std::is_same_v<T, std::string>) {
-        return input_string("##value", n);
+        return inputString("##value", n);
     } else if constexpr (std::is_same_v<T, bool>) {
         if (ImGui::Button(n ? "[x]###value" : "[ ]###value")) {
             n = !n;
@@ -192,7 +192,7 @@ static bool scalar_widget(auto& n) {
     return false;
 }
 
-bool draw_field(const Field& f, FieldValue& v, std::size_t& index, bool focus) {
+bool drawField(const Field& f, FieldValue& v, std::size_t& index, bool focus) {
     if (f.custom) {
         return f.custom(v);
     }
@@ -214,7 +214,7 @@ bool draw_field(const Field& f, FieldValue& v, std::size_t& index, bool focus) {
         }
         return changed;
     }
-    auto vec = vector_components(v);
+    auto vec = vectorComponents(v);
     auto* list = std::get_if<ScalarList>(&v);
     if (!vec.empty() || list) {
         const auto count = list ? list->size() : vec.size();
@@ -223,11 +223,11 @@ bool draw_field(const Field& f, FieldValue& v, std::size_t& index, bool focus) {
         }
         if (list) {
             if (ImGui::SmallButton("+")) {
-                return step_field(f, v, index, U'+');
+                return stepField(f, v, index, U'+');
             }
             ImGui::SameLine();
             if (ImGui::SmallButton("-")) {
-                return step_field(f, v, index, U'-');
+                return stepField(f, v, index, U'-');
             }
             ImGui::SameLine();
             if (!count) {
@@ -235,7 +235,7 @@ bool draw_field(const Field& f, FieldValue& v, std::size_t& index, bool focus) {
                 return false;
             }
         }
-        const char* axes = f.kind == FieldKind::color ? "RGBA" : "XYZW";
+        const char* axes = f.kind == FieldKind::Color ? "RGBA" : "XYZW";
         auto label =
             list ? std::to_string(index + 1) + "/" + std::to_string(count) : std::string(1, axes[index]);
         if (ImGui::SmallButton(label.c_str())) {
@@ -247,15 +247,15 @@ bool draw_field(const Field& f, FieldValue& v, std::size_t& index, bool focus) {
         if (focus) {
             ImGui::SetKeyboardFocusHere();
         }
-        const bool changed = list ? std::visit([](auto& n) { return scalar_widget(n); }, (*list)[index])
-                                  : scalar_widget(vec[index]);
+        const bool changed = list ? std::visit([](auto& n) { return scalarWidget(n); }, (*list)[index])
+                                  : scalarWidget(vec[index]);
         ImGui::PopID();
         return changed;
     }
     if (focus) {
         ImGui::SetKeyboardFocusHere();
     }
-    return std::visit([](auto& n) { return scalar_widget(n); }, v);
+    return std::visit([](auto& n) { return scalarWidget(n); }, v);
 }
 
 } // namespace kr::ui::imgui

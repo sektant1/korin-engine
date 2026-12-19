@@ -8,7 +8,7 @@
 
 namespace kr::ui {
 
-std::vector<KeyHelpEntry> modal_input_builtin_keys() {
+std::vector<KeyHelpEntry> modalInputBuiltinKeys() {
     return {
         {"n", ":", "open the command line"},
         {"n", "i", "insert mode"},
@@ -19,23 +19,23 @@ std::vector<KeyHelpEntry> modal_input_builtin_keys() {
     };
 }
 
-std::vector<KeyHelpEntry> key_help_entries(ModalInput& input, std::vector<KeyHelpEntry> extra) {
+std::vector<KeyHelpEntry> keyHelpEntries(ModalInput& input, std::vector<KeyHelpEntry> extra) {
     std::vector<KeyHelpEntry> out = std::move(extra);
     const std::pair<Mode, const char*> modes[] = {
-        {Mode::normal, "n"}, {Mode::insert, "i"}, {Mode::command, "c"}};
+        {Mode::Normal, "n"}, {Mode::Insert, "i"}, {Mode::Command, "c"}};
     for (const auto& [mode, tag] : modes) {
         for (const auto& [lhs, action] : input.keymap(mode)->all()) {
             std::string desc = action.desc;
             if (desc.empty()) {
-                desc = action.fn ? "<function>" : keys_notation(action.keys);
+                desc = action.fn ? "<function>" : keysNotation(action.keys);
             }
-            out.push_back({tag, keys_notation(lhs), std::move(desc)});
+            out.push_back({tag, keysNotation(lhs), std::move(desc)});
         }
     }
     auto rank = [](const std::string& m) { return m == "n" ? 0 : m == "i" ? 1 : 2; };
     // Within a mode: plain keys, then <C-x>, then <C-w> window keys, then the rest
     // (<leader> ones, <CR>...). Letters ignore case, lowercase first.
-    const std::string leader = key_notation({input.options().leader});
+    const std::string leader = keyNotation({input.options().leader});
     auto family = [&](const std::string& k) {
         if (k.empty() || k[0] != '<' || k == "<lt>") {
             return 0;
@@ -73,121 +73,121 @@ std::vector<KeyHelpEntry> key_help_entries(ModalInput& input, std::vector<KeyHel
     return out;
 }
 
-KeyHelpLayout layout_key_help(const KeyHelp& h, Rect screen, const Theme& th, const CellMetrics& m) {
-    KeyHelpLayout L;
-    const int adv = std::max(1, m.cell_w());
-    const int cell_h = std::max(1, m.cell_h());
+KeyHelpLayout layoutKeyHelp(const KeyHelp& h, Rect screen, const Theme& th, const CellMetrics& m) {
+    KeyHelpLayout l;
+    const int adv = std::max(1, m.cellW());
+    const int cellH = std::max(1, m.cellH());
     const int sadv = std::max(1, m.small.advance);
     const int border = m.px(th.lines.border);
     const int margin = m.px(th.spacing.s6);
-    const int pad_x = m.px(th.spacing.s5);
-    const int pad_y = m.px(th.spacing.s3);
-    L.text_h = cell_h;
+    const int padX = m.px(th.spacing.s5);
+    const int padY = m.px(th.spacing.s3);
+    l.textH = cellH;
 
-    int keys_cols = 1, desc_cols = 1;
+    int keysCols = 1, descCols = 1;
     for (const auto& e : h.entries) {
-        keys_cols = std::max(keys_cols, codepoint_count(e.keys));
-        desc_cols = std::max(desc_cols, codepoint_count(e.desc));
+        keysCols = std::max(keysCols, codepointCount(e.keys));
+        descCols = std::max(descCols, codepointCount(e.desc));
     }
-    keys_cols = std::min(keys_cols, kKeyHelpMaxKeyCols);
-    const int mode_cols = 3; // "n" and two spaces
-    const int gap_cols = 2;
+    keysCols = std::min(keysCols, kKeyHelpMaxKeyCols);
+    const int modeCols = 3; // "n" and two spaces
+    const int gapCols = 2;
     const std::string count = std::to_string(h.entries.size()) + " mappings · q close";
 
     // Width: the content, or the title if longer, capped to the screen.
-    const int content_w = (mode_cols + keys_cols + gap_cols + desc_cols) * adv;
-    const int title_w = (7 + 2) * sadv + codepoint_count(count) * sadv; // "keymaps" + gap
-    const int want_w = 2 * border + 2 * pad_x + std::max(content_w, title_w);
-    const int w = std::max(0, std::min(want_w, screen.w - 2 * margin));
+    const int contentW = (modeCols + keysCols + gapCols + descCols) * adv;
+    const int titleW = (7 + 2) * sadv + codepointCount(count) * sadv; // "keymaps" + gap
+    const int wantW = 2 * border + 2 * padX + std::max(contentW, titleW);
+    const int w = std::max(0, std::min(wantW, screen.w - 2 * margin));
     const int n = static_cast<int>(h.entries.size());
-    const int fixed_h = 2 * border + cell_h + 2 * pad_y; // borders, title row, padding
-    const int max_rows = std::max(0, (screen.h - 2 * margin - fixed_h) / cell_h);
-    L.page_rows = std::min(std::max(1, n), max_rows);
-    const int hgt = fixed_h + L.page_rows * cell_h;
-    L.box = {screen.x + (screen.w - w) / 2, screen.y + (screen.h - hgt) / 2, w, hgt};
-    L.title_bar = {L.box.x + border, L.box.y + border, std::max(0, w - 2 * border), cell_h};
-    L.scroll = std::clamp(h.scroll, 0, std::max(0, n - L.page_rows));
+    const int fixedH = 2 * border + cellH + 2 * padY; // borders, title row, padding
+    const int maxRows = std::max(0, (screen.h - 2 * margin - fixedH) / cellH);
+    l.pageRows = std::min(std::max(1, n), maxRows);
+    const int hgt = fixedH + l.pageRows * cellH;
+    l.box = {screen.x + (screen.w - w) / 2, screen.y + (screen.h - hgt) / 2, w, hgt};
+    l.titleBar = {l.box.x + border, l.box.y + border, std::max(0, w - 2 * border), cellH};
+    l.scroll = std::clamp(h.scroll, 0, std::max(0, n - l.pageRows));
 
-    const int inner_x = L.box.x + border + pad_x;
-    const int inner_right = L.box.right() - border - pad_x;
-    const int cols = std::max(0, (inner_right - inner_x) / adv);
+    const int innerX = l.box.x + border + padX;
+    const int innerRight = l.box.right() - border - padX;
+    const int cols = std::max(0, (innerRight - innerX) / adv);
 
     // Title: "keymaps" bold on the left, the count on the right if it fits.
-    L.title.push_back({inner_x, "keymaps", Token::muted, true});
-    const int count_x = inner_right - codepoint_count(count) * sadv;
-    if (count_x >= inner_x + 9 * sadv) {
-        L.title.push_back({count_x, count, Token::muted, false});
+    l.title.push_back({innerX, "keymaps", Token::Muted, true});
+    const int countX = innerRight - codepointCount(count) * sadv;
+    if (countX >= innerX + 9 * sadv) {
+        l.title.push_back({countX, count, Token::Muted, false});
     }
 
-    const int top = L.title_bar.bottom() + pad_y;
-    for (int i = 0; i < L.page_rows && L.scroll + i < n; ++i) {
-        const auto& e = h.entries[static_cast<std::size_t>(L.scroll + i)];
-        KeyHelpLayout::Row row{top + i * cell_h, {}};
+    const int top = l.titleBar.bottom() + padY;
+    for (int i = 0; i < l.pageRows && l.scroll + i < n; ++i) {
+        const auto& e = h.entries[static_cast<std::size_t>(l.scroll + i)];
+        KeyHelpLayout::Row row{top + i * cellH, {}};
         auto put = [&](int col, std::string text, int room, Token color) {
             room = std::min(room, cols - col);
             text = ellipsize(text, room);
             if (!text.empty()) {
-                row.runs.push_back({inner_x + col * adv, std::move(text), color, false});
+                row.runs.push_back({innerX + col * adv, std::move(text), color, false});
             }
         };
-        put(0, e.mode, mode_cols - 1, Token::muted);
-        put(mode_cols, e.keys, keys_cols, Token::text);
-        put(mode_cols + keys_cols + gap_cols, e.desc, desc_cols, Token::muted);
-        L.rows.push_back(std::move(row));
+        put(0, e.mode, modeCols - 1, Token::Muted);
+        put(modeCols, e.keys, keysCols, Token::Text);
+        put(modeCols + keysCols + gapCols, e.desc, descCols, Token::Muted);
+        l.rows.push_back(std::move(row));
     }
-    return L;
+    return l;
 }
 
-void draw_key_help(Canvas& c, const KeyHelpLayout& L) {
-    if (L.box.empty()) {
+void drawKeyHelp(Canvas& c, const KeyHelpLayout& l) {
+    if (l.box.empty()) {
         return;
     }
-    c.fill(L.box, Token::chrome);
-    c.fill(L.title_bar, Token::bar);
-    c.outline(L.box, c.theme().lines.border, Token::line);
-    for (const auto& r : L.title) {
-        c.text(r.x, L.title_bar.y, L.title_bar.h, FontRole::small, r.color, r.text, r.bold);
+    c.fill(l.box, Token::Chrome);
+    c.fill(l.titleBar, Token::Bar);
+    c.outline(l.box, c.theme().lines.border, Token::Line);
+    for (const auto& r : l.title) {
+        c.text(r.x, l.titleBar.y, l.titleBar.h, FontRole::Small, r.color, r.text, r.bold);
     }
-    for (const auto& row : L.rows) {
+    for (const auto& row : l.rows) {
         for (const auto& r : row.runs) {
-            c.text(r.x, row.y, L.text_h, FontRole::grid, r.color, r.text, r.bold);
+            c.text(r.x, row.y, l.textH, FontRole::Grid, r.color, r.text, r.bold);
         }
     }
 }
 
-bool key_help_key(KeyHelp& h, const KeyEvent& ev, const KeyHelpLayout& L) {
+bool keyHelpKey(KeyHelp& h, const KeyEvent& ev, const KeyHelpLayout& l) {
     if (!h.open) {
         return false;
     }
     const int n = static_cast<int>(h.entries.size());
-    const int max_scroll = std::max(0, n - L.page_rows);
-    const int half = std::max(1, L.page_rows / 2);
-    const bool g = h.pending_g;
-    h.pending_g = false;
-    const bool plain = ev.mods == mod_none;
-    int to = std::clamp(h.scroll, 0, max_scroll);
-    if (plain && (ev.key == U'q' || ev.key == key::escape)) {
+    const int maxScroll = std::max(0, n - l.pageRows);
+    const int half = std::max(1, l.pageRows / 2);
+    const bool g = h.pendingG;
+    h.pendingG = false;
+    const bool plain = ev.mods == ModNone;
+    int to = std::clamp(h.scroll, 0, maxScroll);
+    if (plain && (ev.key == U'q' || ev.key == key::kEscape)) {
         h.open = false;
         return true;
     }
-    if (plain && (ev.key == U'j' || ev.key == key::down)) {
+    if (plain && (ev.key == U'j' || ev.key == key::kDown)) {
         to += 1;
-    } else if (plain && (ev.key == U'k' || ev.key == key::up)) {
+    } else if (plain && (ev.key == U'k' || ev.key == key::kUp)) {
         to -= 1;
-    } else if (ev.ctrl_only() && ev.key == U'd') {
+    } else if (ev.ctrlOnly() && ev.key == U'd') {
         to += half;
-    } else if (ev.ctrl_only() && ev.key == U'u') {
+    } else if (ev.ctrlOnly() && ev.key == U'u') {
         to -= half;
     } else if (plain && ev.key == U'G') {
-        to = max_scroll;
+        to = maxScroll;
     } else if (plain && ev.key == U'g') {
         if (g) {
             to = 0;
         } else {
-            h.pending_g = true;
+            h.pendingG = true;
         }
     }
-    h.scroll = std::clamp(to, 0, max_scroll);
+    h.scroll = std::clamp(to, 0, maxScroll);
     return true;
 }
 

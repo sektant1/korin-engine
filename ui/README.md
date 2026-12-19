@@ -39,15 +39,17 @@ user config or plugins) whose colors are generated from the `Palette`. Tested wi
 `<module>/src`, `.h` files, the engine's `.clang-format`, and `korin_target_warnings` (warnings
 are errors) plus `-Wconversion`.
 
-Two deliberate differences, both documented in [`cmake/KorinUi.cmake`](cmake/KorinUi.cmake):
+Identifiers follow the engine's style (doc 14): `camelBack` functions, members and parameters
+(`Workspace::focusedWindow()`), `m_` private members, `CamelCase` types and enum values
+(`Token::Accent`), `k` constants (`key::kEscape`); the root `.clang-tidy` checks them. Two
+exceptions: the Lua API (`vk.*`) keeps Neovim's names, and `opengl3/src/gl.h` keeps OpenGL's.
+
+One deliberate difference, documented in [`cmake/KorinUi.cmake`](cmake/KorinUi.cmake):
 
 - **Exceptions.** Core, editor, opengl3, sdl3 and glfw build without exceptions, like the rest
   of Korin; errors are a `CommandResult` or go to `kr::ui::fatal` (`error.h`). The modules that
   wrap throwing third-party code (vulkan, app, lua/sol2, neovim/msgpack, imgui) build with
   exceptions. RTTI is off everywhere in `ui/`.
-- **Identifier style.** Identifiers are still the library's `snake_case`
-  (`Workspace::focused_window()`), not the engine's `camelCase` (doc 14). The naming check is off
-  for `ui/` in [`.clang-tidy`](.clang-tidy) until they are converted.
 
 Tests use doctest (fetched) and are registered in ctest as `ui.*`, label `ui`. Tests that need a
 display and a GPU carry the label `gpu` and are excluded from the default test presets.
@@ -71,16 +73,16 @@ reports failures as a `CommandResult` naming the offending view, action, key or 
 ```cpp
 kr::ui::Editor editor;
 kr::ui::EditorConfig config;
-config.scene = scene_adapter;
+config.scene = sceneAdapter;
 config.layout.pages = {{"Cena", "game", "inspector", 36}, {"Materiais", "material", {}}};
-config.views = {{"material", make_material_view}};
-config.root = project_dir;
-config.resources = {{".material", "Materiais", open_material}, {".scene", "Cena", open_scene}};
+config.views = {{"material", makeMaterialView}};
+config.root = projectDir;
+config.resources = {{".material", "Materiais", openMaterial}, {".scene", "Cena", openScene}};
 config.actions = {{.name = "BuildGame", .label = "Build game", .menu = "Build",
-                   .keys = "<leader>b", .run = build_game}};
-config.setup = [&](kr::ui::Editor&) { return lua.load_config(init_lua); };  // optional
-config.text = [](const kr::ui::Palette& p) { return make_neovim(p); };        // optional
-config.initial_workspace = "Cena";
+                   .keys = "<leader>b", .run = buildGame}};
+config.setup = [&](kr::ui::Editor&) { return lua.loadConfig(initLua); };  // optional
+config.text = [](const kr::ui::Palette& p) { return makeNeovim(p); };        // optional
+config.initialWorkspace = "Cena";
 auto result = editor.start(config);
 ```
 
@@ -103,14 +105,14 @@ Alt+0 open the numbered row (1–10) at once, Esc or a click outside cancels. In
 Files, Ctrl+v opens the file in a vertical split and Ctrl+x in a horizontal one;
 rows show the file name, then its folder; unsaved and open documents come first,
 then shallow paths. A scope can add such keys with `FinderScope::alternates`. Engine scopes (entities, prefabs) use
-`register_finder({id, label, snapshot, confirm})` with stable item IDs.
-`:Open path`, the explorer and `open_resource(path)` share the route table;
+`registerFinder({id, label, snapshot, confirm})` with stable item IDs.
+`:Open path`, the explorer and `openResource(path)` share the route table;
 `:Back` / `:Forward` (Alt+Left/Right) walk resource opens and workspace switches;
 Ctrl+Tab cycles workspaces; `:NextDocument`, `:PreviousDocument` and
 `:CloseDocument[!]` cycle the documents kept per text split, whose unsaved
 changes still block quit, close and layout loads.
 
-**Actions.** `register_action` (or `config.actions`) binds an uppercase command,
+**Actions.** `registerAction` (or `config.actions`) binds an uppercase command,
 its `:help` line, an optional menu item and an optional Normal-mode shortcut to one
 owner. Duplicate names, invalid keys and keys already mapped are refused before
 anything changes.
@@ -143,19 +145,19 @@ editor.settings().add({.path = "Game.fov", .label = "field of view", .value = 90
                            game.fov = std::get<int>(v);
                            return kr::ui::CommandResult{};
                        }});
-editor.settings().file = config_dir / "settings.lua";
-runtime.load_configs({editor.settings().file.string(), "init.lua"});
+editor.settings().file = configDir / "settings.lua";
+runtime.loadConfigs({editor.settings().file.string(), "init.lua"});
 ```
 
 `:w` writes only the changed settings to `settings.file` as Lua
 (`vk.o.timeoutlen = 500`, `vk.action.configure(...)`, `vk.settings.set("Game.fov", 100)`).
-Load it before `init.lua` with `load_configs`, so hand-written settings win.
+Load it before `init.lua` with `loadConfigs`, so hand-written settings win.
 `vk.settings.get(path)` reads a value from Lua.
 
-**Migrating.** Existing direct calls (`configure_layout`, `register_workspace_tab`,
-`set_scene`, `attach_text`) keep working, and without `start` the old workspace
+**Migrating.** Existing direct calls (`configureLayout`, `registerWorkspaceTab`,
+`setScene`, `attachText`) keep working, and without `start` the old workspace
 tabs and contextual Ctrl+Tab stay. To adopt `start`, move those calls into an
-`EditorConfig`, and turn `commands().add` + `menu_bar().add` + `input().map` for
+`EditorConfig`, and turn `commands().add` + `menuBar().add` + `input().map` for
 the same command into one `Action`.
 
 ### SDL3 and Vulkan host
@@ -169,17 +171,17 @@ target_link_libraries(korin_editor PRIVATE korin::ui_editor korin::ui_vulkan kor
 #include "korin/ui/sdl3/input_router.h"
 #include "korin/ui/vulkan/renderer.h"
 
-kr::ui::Editor ws({.name = "my-engine"}, {}, kr::ui::sdl3::integer_scale(window));
+kr::ui::Editor ws({.name = "my-engine"}, {}, kr::ui::sdl3::integerScale(window));
 kr::ui::sdl3::InputRouter input(ws, window);
-kr::ui::vulkan::Renderer ui_renderer(
-    {physical_device, device, swapchain_format, frames_in_flight}, ws.atlas());
-auto texture = ui_renderer.register_texture(scene_color_view);
-ws.set_game_texture(texture.id(), scene_width, scene_height);
-ws.game_view().set_playing(true);
-ws.show_workspace_tab("GameView");
+kr::ui::vulkan::Renderer uiRenderer(
+    {physicalDevice, device, swapchainFormat, framesInFlight}, ws.atlas());
+auto texture = uiRenderer.registerTexture(sceneColorView);
+ws.setGameTexture(texture.id(), sceneWidth, sceneHeight);
+ws.gameView().setPlaying(true);
+ws.showWorkspaceTab("GameView");
 ```
 
-**Clipboard.** `ws.set_clipboard(kr::ui::sdl3::clipboard())` (or
+**Clipboard.** `ws.setClipboard(kr::ui::sdl3::clipboard())` (or
 `glfw::clipboard(window)`, or your own `{get, set}` pair) connects the system
 clipboard, like ImGui's clipboard callbacks. In the `:` line, the console, the
 finder query and a Buffer's text field (`Buffer::paste`), `<C-r>+` / `<C-r>*` (as
@@ -198,18 +200,18 @@ follows Dear ImGui's single global context.
 `-fno-exceptions -fno-rtti`. The few errors that can't be a `CommandResult` (a font
 that does not load) go to `kr::ui::fatal` (`"korin/ui/error.h"`). By default it
 throws `std::runtime_error`, or aborts in a build without exceptions. Install your
-own with `set_fatal_handler`. A full glyph atlas is not an error: new glyphs draw
+own with `setFatalHandler`. A full glyph atlas is not an error: new glyphs draw
 blank and `atlas.full()` turns true until `reset()`.
 
 Route each event once. `editor` means consumed, including keys sent to ImGui
 by a panel. Forward `panel` to the ImGui platform backend, `game` to gameplay
 and `host` to custom passthrough buffers. `ignored` leaves event handling to
 the engine. Continue handling window events, clear held gameplay input on
-focus loss and call `ws.set_scale()` when display scale changes.
+focus loss and call `ws.setScale()` when display scale changes.
 
 ```cpp
-auto target = input.process_event(sdl_event, now_ms);
-if (target == kr::ui::InputTarget::game) game.on_event(sdl_event);
+auto target = input.processEvent(sdlEvent, nowMs);
+if (target == kr::ui::InputTarget::Game) game.onEvent(sdlEvent);
 ```
 
 Draw once per frame on the UI thread. Both lists belong to the editor and
@@ -217,33 +219,33 @@ are reused on its next `draw`. Submit ImGui panels between the two layers
 as shown in [the sandbox](sandbox/main.cpp).
 
 ```cpp
-const auto& frame = ws.draw(width_px, height_px, now_ms);
-ui_renderer.complete_frame(frame_index);
-ui_renderer.prepare(cmd, frame_index, ws.theme(), ws.metrics(), frame.windows);
-ui_renderer.prepare(cmd, frame_index, ws.theme(), ws.metrics(), frame.overlays, 1);
-vkCmdBeginRendering(cmd, &rendering_info);
-ui_renderer.draw(cmd, frame_index, extent);
-ui_renderer.draw(cmd, frame_index, extent, 1);
+const auto& frame = ws.draw(widthPx, heightPx, nowMs);
+uiRenderer.completeFrame(frameIndex);
+uiRenderer.prepare(cmd, frameIndex, ws.theme(), ws.metrics(), frame.windows);
+uiRenderer.prepare(cmd, frameIndex, ws.theme(), ws.metrics(), frame.overlays, 1);
+vkCmdBeginRendering(cmd, &renderingInfo);
+uiRenderer.draw(cmd, frameIndex, extent);
+uiRenderer.draw(cmd, frameIndex, extent, 1);
 vkCmdEndRendering(cmd);
 ```
 
-`set_game_texture` borrows the ID. Call it again on replacement or resize.
-`game_view().to_texture(x, y)` maps physical window pixels to image pixels
+`setGameTexture` borrows the ID. Call it again on replacement or resize.
+`gameView().toTexture(x, y)` maps physical window pixels to image pixels
 and returns an empty optional outside the image. Play mode defaults to off.
 The host owns GPU synchronization and resource destruction.
 
-Call `complete_frame(slot)` **after waiting for the slot fence** and before
+Call `completeFrame(slot)` **after waiting for the slot fence** and before
 the first `prepare` for that slot, once across all targets. You can also call
 it when minimized after waiting for outstanding frames. On the render thread,
 replace registrations between frames, after preparing all previous lists:
 
 ```cpp
-auto target = ui_renderer.register_texture(view, sampler, release_old_image);
-ws.set_game_texture(target.id(), width, height);
+auto target = uiRenderer.registerTexture(view, sampler, releaseOldImage);
+ws.setGameTexture(target.id(), width, height);
 ```
 
 On resize call `target.replace(new_view, new_sampler, release_new_image)` and
-pass the new ID and dimensions to `set_game_texture`. Replacement needs one
+pass the new ID and dimensions to `setGameTexture`. Replacement needs one
 free descriptor; if registration fails the old ID remains valid. The move-only
 handle must die before the renderer. `reset()` and destruction retire the ID.
 The nonthrowing callback runs once after the last referencing slot completes,
@@ -260,11 +262,11 @@ A game view draws your render target with `canvas.image(rect, texture_id)`. The 
 backend hands out the id, like ImGui's `ImTextureID`:
 
 ```cpp
-kr::ui::TextureId scene = ui_renderer.add_texture(scene_color_view);   // optional sampler
+kr::ui::TextureId scene = uiRenderer.addTexture(sceneColorView);   // optional sampler
 // in MyGameView::draw(canvas, px, focused):  canvas.image(px, scene);
-// before ui_renderer.draw(): the image is in SHADER_READ_ONLY_OPTIMAL, its writes made
+// before uiRenderer.draw(): the image is in SHADER_READ_ONLY_OPTIMAL, its writes made
 // visible to fragment reads by your barrier. Use an *_SRGB view for an sRGB target.
-ui_renderer.remove_texture(scene);   // when no frame in flight uses it (target resized)
+uiRenderer.removeTexture(scene);   // when no frame in flight uses it (target resized)
 ```
 
 `:GameView` in the sandbox shows one (an `app::Texture` test image).
@@ -293,25 +295,25 @@ build/linux-clang-debug/ui/examples/korin_ui_example_glfw_opengl3
 #include "korin/ui/glfw/input_router.h"
 #include "korin/ui/opengl3/renderer.h"
 
-kr::ui::Editor editor({.name = "my-engine"}, {}, kr::ui::glfw::integer_scale(window));
-kr::ui::opengl3::Renderer ui({.get_proc_address = my_loader}, editor.atlas());
-editor.set_game_texture(kr::ui::opengl3::texture_id(scene_color_tex), w, h);
+kr::ui::Editor editor({.name = "my-engine"}, {}, kr::ui::glfw::integerScale(window));
+kr::ui::opengl3::Renderer ui({.getProcAddress = myLoader}, editor.atlas());
+editor.setGameTexture(kr::ui::opengl3::textureId(sceneColorTex), w, h);
 kr::ui::glfw::InputRouter input(editor, window);
 // GLFW callbacks: input.key(...), input.character(...), input.cursor(...),
 // input.button(...), input.scroll(...), input.focus(...). Each returns the InputTarget.
 
 // each frame, with the target framebuffer bound:
-const auto& frame = editor.draw(w, h, now_ms);
+const auto& frame = editor.draw(w, h, nowMs);
 ui.render(editor.theme(), editor.metrics(), frame.windows, w, h);
 ui.render(editor.theme(), editor.metrics(), frame.overlays, w, h);
 ```
 
 `my_loader` is `void* (*)(const char*)`: wrap `glfwGetProcAddress` or pass
-`SDL_GL_GetProcAddress`. For GLES 3 / WebGL 2 set `.glsl_version = "#version 300 es"`.
+`SDL_GL_GetProcAddress`. For GLES 3 / WebGL 2 set `.glslVersion = "#version 300 es"`.
 With `GL_FRAMEBUFFER_SRGB` on an sRGB framebuffer pass
-`.color_space = kr::ui::ColorSpace::linear`. `render()` saves and restores the GL
+`.colorSpace = kr::ui::ColorSpace::Linear`. `render()` saves and restores the GL
 state it changes. Destroy the renderer while its context is still current.
-`texture_id` makes a TextureId from a GL texture name. The texture's own filter
+`textureId` makes a TextureId from a GL texture name. The texture's own filter
 applies, and it is drawn opaque.
 
 GLFW only knows the character Shift + a symbol types (`:`) in its char callback, so
@@ -329,21 +331,21 @@ Skip `korin::ui_vulkan` and turn each draw list into triangles with
 ```cpp
 kr::ui::DrawData data;   // reuse it across frames
 kr::ui::TessellateOptions opt;
-opt.color_space = target_is_srgb ? kr::ui::ColorSpace::linear : kr::ui::ColorSpace::srgb;
-opt.accept_image = [&](kr::ui::TextureId id) { return my_textures.contains(id); };
+opt.colorSpace = targetIsSrgb ? kr::ui::ColorSpace::Linear : kr::ui::ColorSpace::Srgb;
+opt.acceptImage = [&](kr::ui::TextureId id) { return myTextures.contains(id); };
 
-const auto& frame = ws.draw(width_px, height_px, now_ms);
+const auto& frame = ws.draw(widthPx, heightPx, nowMs);
 data.clear();
 kr::ui::tessellate(frame.windows, ws.theme(), ws.metrics(), ws.atlas(), opt, data);
 if (ws.atlas().dirty()) {   // new glyphs: upload only this rect
-    upload_atlas(ws.atlas().dirty_rect(), ws.atlas().pixels());   // R8, kSize x kSize
-    ws.atlas().clear_dirty();
+    uploadAtlas(ws.atlas().dirtyRect(), ws.atlas().pixels());   // R8, kSize x kSize
+    ws.atlas().clearDirty();
 }
 upload(data.vertices, data.indices);
 for (const auto& b : data.batches) {
-    bind(b.texture == kr::ui::kFontAtlasTexture ? atlas : my_textures[b.texture]);
-    set_opaque(b.opaque);   // host image: force alpha 1
-    draw_indexed(b.index_count, b.index_offset);
+    bind(b.texture == kr::ui::kFontAtlasTexture ? atlas : myTextures[b.texture]);
+    setOpaque(b.opaque);   // host image: force alpha 1
+    drawIndexed(b.indexCount, b.indexOffset);
 }
 // then the same for frame.overlays
 ```
@@ -352,7 +354,7 @@ One pipeline does it all: `out = vertex.color * texture(tex, uv)`, alpha blendin
 (`SRC_ALPHA`, `ONE_MINUS_SRC_ALPHA`), no depth, no culling, a projection from
 physical pixels (top-left origin, y down). Vertices are 32 bytes (`float pos[2]`,
 `float uv[2]`, `float color[4]`), indices `uint32`. Upload the atlas as R8 swizzled
-to `(1, 1, 1, R)`, or as RGBA through `kr::ui::atlas_rgba`, and sample it
+to `(1, 1, 1, R)`, or as RGBA through `kr::ui::atlasRgba`, and sample it
 `NEAREST`. Glyph quads sit on whole pixels and map texel for texel. Texel
 `(0, 0)` is white: flat fills sample it. Text is clipped on the CPU, so no
 scissor is needed. `kr::ui::vulkan::Renderer` is built exactly this way.
@@ -372,7 +374,7 @@ layout.tabs = {"hierarchy", "explorer"};
 layout.initial = "hierarchy";
 layout.width = 26;
 layout.pages = {{"GameView", "game", "inspector", 36}, {"Preview", "preview", {}}};
-auto result = ws.configure_layout(layout);
+auto result = ws.configureLayout(layout);
 ```
 
 With `kr::ui::lua::Runtime runtime(ws)`, the same declaration in `init.lua` is:
@@ -398,17 +400,17 @@ when the build has no Inspector.
 Existing `Field` initializers still work. Additional examples:
 
 ```cpp
-using namespace korin::ui_imgui;
+using namespace kr::ui::imgui;
 Field layer{"Render", "layer", 1};
 layer.range = Range{0, 31};
 Field pos{"Transform", "position", Vec3{0, 1, 0}};
 Field tint{"Render", "tint", Vec4{1, 1, 1, 1}};
-tint.kind = FieldKind::color;
+tint.kind = FieldKind::Color;
 Field material{"Render", "material", std::uint64_t{7}};
-material.kind = FieldKind::asset;
+material.kind = FieldKind::Asset;
 material.choices = {{7, "Stone"}, {9, "Wood"}};
 Field tags{"Entity", "tags", ScalarList{std::string("player")}};
-tags.list_default = std::string{};
+tags.listDefault = std::string{};
 ```
 
 Use `Vec2` through `Vec4` for float components. Colors use RGBA in [0, 1];
@@ -423,13 +425,13 @@ Each successful nonempty Apply or `:w` records one local step. `:Undo` and
 `:Redo` replay up to 100 steps across entities; `u` discards only the current
 draft. Replay fails on pending edits to that entity, missing fields, changed
 types, read-only fields or conflicting live values. Return an empty inspection
-for deleted IDs and never reuse IDs within one scene. `set_scene` clears local
-history and drafts. Call `scene_changed()` for changes within the same scene.
+for deleted IDs and never reuse IDs within one scene. `setScene` clears local
+history and drafts. Call `sceneChanged()` for changes within the same scene.
 
-To use engine history, call `ws.set_history({undo, redo})` with two callbacks
+To use engine history, call `ws.setHistory({undo, redo})` with two callbacks
 returning `CommandResult`. The engine records one command in `apply`, handles
 conflicts, and owns history reset on world changes. Only the engine callbacks
-run in this mode. `ws.set_history({})` restores local history. Switching
+run in this mode. `ws.setHistory({})` restores local history. Switching
 providers clears the local stacks. Apply must commit atomically and expose
 accepted values through `describe` synchronously. Attach or replace the
 Inspector between frames, outside panel callbacks. Reattaching replaces
@@ -444,29 +446,29 @@ workspaces; `:NextSidebar` / `:PreviousSidebar` or a click switch sidebar tabs.
 Without `start`, workspace tabs sit above
 the main buffer and `Ctrl+Tab` cycles sidebar tabs from the sidebar.
 
-Use `register_workspace_tab(name, centerType, rightType)` for additional workspaces.
+Use `registerWorkspaceTab(name, centerType, rightType)` for additional workspaces.
 The center factory must return a buffer. The right factory is optional. Register
-factories before showing the tab. Use `show_workspace_tab(name)` to switch and
-`focus_buffer(type)` to focus a panel. The layout file stores the Editor splits,
+factories before showing the tab. Use `showWorkspaceTab(name)` to switch and
+`focusBuffer(type)` to focus a panel. The layout file stores the Editor splits,
 sidebar selection and active workspace name; other workspaces rebuild from factories.
 
 ```cpp
-ws.set_scene({[&] { return scene.nodes(); },
+ws.setScene({[&] { return scene.nodes(); },
               [&] { return scene.selected; },
               [&](std::uint64_t id) { scene.selected = id; }});
-ws.show_sidebar_tab("hierarchy");
+ws.showSidebarTab("hierarchy");
 ```
 
 Use stable, unique, nonzero `SceneNode::id` values and `TreeIcon` for the node
 type. Keep callback captures alive while the editor uses them. Call
-`ws.scene_changed()` after external edits. Selection is read each frame.
+`ws.sceneChanged()` after external edits. Selection is read each frame.
 Click a disclosure triangle to fold, or
 click the row to select. `j/k` move, `h/l` fold or expand, `/` searches and
-Enter selects. `set_active` mirrors engine selection without firing `on_select`.
+Enter selects. `setActive` mirrors engine selection without firing `onSelect`.
 
 With `KORIN_UI_IMGUI=ON` (the default), link `korin::ui_imgui`.
 Before first opening GameView, call
-`kr::ui::imgui::attach_inspector(ws, describe, apply)` from
+`kr::ui::imgui::attachInspector(ws, describe, apply)` from
 `"korin/ui/imgui/inspector.h"`. It shares selection and refreshes the tree
 after successful commits. Omit `apply` for read-only inspection.
 
@@ -480,7 +482,7 @@ fields.commit = [&](std::uint64_t id, const Entity& next) { /* one write */ };
 fields.title = [](const Entity& e) { return e.name; };
 fields.bind("Transform.position", &Entity::position, {.unit = "m"});
 fields.bind("Render.layer", &Entity::layer, {.step = 1, .range = kr::ui::imgui::Range{0, 31}});
-kr::ui::imgui::attach_inspector(editor, fields.describe_fn(), fields.apply_fn());
+kr::ui::imgui::attachInspector(editor, fields.describeFn(), fields.applyFn());
 ```
 
 Records are looked up by ID on every read and write; no pointer into the world is
@@ -498,15 +500,15 @@ Use unique, stable `group.name` paths. A failed `CommandResult` keeps the draft.
 Call `model->revert(id)` when deleting an entity. Drafts live in memory.
 
 ```cpp
-ws.register_buffer("inspector", [model](std::string_view) {
+ws.registerBuffer("inspector", [model](std::string_view) {
     return std::make_shared<kr::ui::imgui::Inspector>(model);
 });
 ```
 
-The host owns the ImGui context and backends. Call `imgui::apply_theme` when the
-theme or scale changes and `imgui::submit_panels` inside the ImGui frame after
+The host owns the ImGui context and backends. Call `imgui::applyTheme` when the
+theme or scale changes and `imgui::submitPanels` inside the ImGui frame after
 `Workspace::frame`. Draw the panels between the window and overlay draw lists.
-See `scene_inspector` and `ImGuiHost` in `sandbox/main.cpp` for the complete binding.
+See `sceneInspector` and `ImGuiHost` in `sandbox/main.cpp` for the complete binding.
 In the Inspector, `p` pins the entity, `/` filters, `j/k` move, `h/l` step, Enter
 edits, `:w` applies and `u` reverts the current entity's pending changes.
 
@@ -514,13 +516,13 @@ edits, `:w` applies and `u` reverts the current entity's pending changes.
 
 ```cpp
 kr::ui::neovim::Session nvim({.executable = "nvim", .palette = theme.palette});
-std::shared_ptr<kr::ui::TextBuffer> code = nvim.create_view();
+std::shared_ptr<kr::ui::TextBuffer> code = nvim.createView();
 code->edit("scripts/player.lua");
 code->resize(cols, rows);                       // the window's size in cells
-input.set_text_buffer(code.get());              // ModalInput forwards unmapped keys
+input.setTextBuffer(code.get());              // ModalInput forwards unmapped keys
 // every frame / when woken
 nvim.poll();                                    // nonblocking: redraws, mode, messages
-kr::ui::draw_text_view(canvas, code->state(), rect, focused, blink.visible(...));
+kr::ui::drawTextView(canvas, code->state(), rect, focused, blink.visible(...));
 ```
 
 Host mappings, `:` commands and the console keep priority; unknown `:` commands go
@@ -531,18 +533,18 @@ Insert (the user's override of guide 6.1), a hollow block when unfocused.
 ## File explorer
 
 `kr::ui::FileTree` reads a folder (folders first, hidden entries left out, each
-folder read when it opens) into a `TreeView`, drawn by `draw_tree_view`. Keys:
+folder read when it opens) into a `TreeView`, drawn by `drawTreeView`. Keys:
 `j`/`k`, `gg`/`G`, `l`/`h` open and close, `<CR>` returns the file to open.
 
 ## Windows
 
 `LayoutTree` holds the splits. Beyond `split`/`close` it has Vim's window moves as
-plain functions on cells: `resize`, `set_size`, `equalize` (`<C-w>< > + - _ | =`),
-`exchange` (`<C-w>x`), `move_to_edge` (`<C-w>H J K L`) and `drag_separator` for border
+plain functions on cells: `resize`, `setSize`, `equalize` (`<C-w>< > + - _ | =`),
+`exchange` (`<C-w>x`), `moveToEdge` (`<C-w>H J K L`) and `dragSeparator` for border
 drags (`Layout::separators[i].split` is the area that separator divides).
 
-`pin_left(cols)` adds a side window that nothing moves: it can't be split, exchanged or
-moved, `split_root` and `move_to_edge` work right of it, and resizing other windows
+`pinLeft(cols)` adds a side window that nothing moves: it can't be split, exchanged or
+moved, `splitRoot` and `moveToEdge` work right of it, and resizing other windows
 keeps its width. The sandbox pins the file explorer this way, routes every `<C-w>` key
 to its own windows (unknown ones are `E474`, never passed to Neovim), keeps one
 window besides the explorer open, and focuses a window on click.
@@ -556,22 +558,22 @@ kr::ui::MenuBar bar;
 bar.name = "engine";
 bar.add("Build", {.label = "Build game", .command = "BuildGame", .keys = "<leader>b"});
 bar.add("Build", {.label = "Show grid", .command = "ToggleGrid", .checked = [&] { return grid; }});
-kr::ui::sync_menu_bar(bar, registry);          // disables entries whose command is unknown
+kr::ui::syncMenuBar(bar, registry);          // disables entries whose command is unknown
 
 kr::ui::MenuBarState menu;
-const auto layout = kr::ui::layout_menu_bar(bar, menu, bar_rect, screen, theme, metrics);
-auto action = kr::ui::menu_bar_key(bar, menu, key);          // F10, Alt+letter, arrows...
-action = kr::ui::menu_bar_mouse(bar, menu, layout, mouse);   // titles, hover, drag-release
+const auto layout = kr::ui::layoutMenuBar(bar, menu, barRect, screen, theme, metrics);
+auto action = kr::ui::menuBarKey(bar, menu, key);          // F10, Alt+letter, arrows...
+action = kr::ui::menuBarMouse(bar, menu, layout, mouse);   // titles, hover, drag-release
 if (!action.command.empty()) input.execute(action.command);   // same registry as : and keys
-kr::ui::draw_menu_bar(canvas, layout);
+kr::ui::drawMenuBar(canvas, layout);
 // ... draw panes ...
-kr::ui::draw_menu_popup(canvas, layout);                   // last, covers the panes
+kr::ui::drawMenuPopup(canvas, layout);                   // last, covers the panes
 ```
 
 From Lua, `vk.menu.add(menu, { label, cmd, keys, checked })`, `vk.menu.rule(menu)` and
 `vk.menu.remove(menu, label)` add entries owned by the script; reloading the config
 removes them. `:Menu Build` opens a menu, `:Menu Build>Build game` runs an entry.
-`sandbox/init.lua` extends the host's Build menu that way (a `Show grid` toggle); `kr::ui::sdl3::translate_mouse`
+`sandbox/init.lua` extends the host's Build menu that way (a `Show grid` toggle); `kr::ui::sdl3::translateMouse`
 converts SDL mouse events to `MouseEvent`.
 
 ## Build and run

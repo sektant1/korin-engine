@@ -5,7 +5,7 @@
 
 namespace kr::ui {
 
-std::string lua_literal(const SettingValue& v) {
+std::string luaLiteral(const SettingValue& v) {
     if (const auto* b = std::get_if<bool>(&v)) {
         return *b ? "true" : "false";
     }
@@ -26,7 +26,7 @@ std::string lua_literal(const SettingValue& v) {
     return out + "\"";
 }
 
-std::string setting_text(const SettingValue& v) {
+std::string settingText(const SettingValue& v) {
     if (const auto* b = std::get_if<bool>(&v)) {
         return *b ? "[x]" : "[ ]";
     }
@@ -75,22 +75,22 @@ CommandResult Settings::add(Setting setting) {
     }
     // After the last setting of its section, so a section added to later stays one group.
     const auto section = e.setting.path.substr(0, e.setting.path.find('.') + 1);
-    auto at = entries_.end();
-    for (auto it = entries_.begin(); it != entries_.end(); ++it) {
+    auto at = m_entries.end();
+    for (auto it = m_entries.begin(); it != m_entries.end(); ++it) {
         if (it->setting.path.starts_with(section)) {
             at = it + 1;
         }
     }
-    entries_.insert(at, std::move(e));
+    m_entries.insert(at, std::move(e));
     return {};
 }
 
 bool Settings::remove(std::string_view path) {
-    return std::erase_if(entries_, [&](const Entry& e) { return e.setting.path == path; }) > 0;
+    return std::erase_if(m_entries, [&](const Entry& e) { return e.setting.path == path; }) > 0;
 }
 
 Settings::Entry* Settings::entry(std::string_view path) {
-    for (auto& e : entries_) {
+    for (auto& e : m_entries) {
         if (e.setting.path == path) {
             return &e;
         }
@@ -99,7 +99,7 @@ Settings::Entry* Settings::entry(std::string_view path) {
 }
 
 const Settings::Entry* Settings::find(std::string_view path) const {
-    for (const auto& e : entries_) {
+    for (const auto& e : m_entries) {
         if (e.setting.path == path) {
             return &e;
         }
@@ -133,7 +133,7 @@ CommandResult Settings::set(std::string_view path, SettingValue v) {
         }
     }
     e->stored = std::move(v);
-    dirty_ = true;
+    m_dirty = true;
     return {true, e->setting.restart ? "note: " + e->setting.path + " applies after a restart" : ""};
 }
 
@@ -145,7 +145,7 @@ CommandResult Settings::reset(std::string_view path) {
     return set(path, e->fallback);
 }
 
-bool Settings::set_default(std::string_view path, SettingValue v) {
+bool Settings::setDefault(std::string_view path, SettingValue v) {
     Entry* e = entry(path);
     if (!e || v.index() != e->fallback.index() || !check(*e, v).ok) {
         return false;
@@ -161,13 +161,13 @@ std::string Settings::lua() const {
     std::string out =
         "-- Written by korin's settings panel (:Settings); loaded before init.lua.\n"
         "-- Settings at their defaults are left out. Edits here are kept until the next save.\n";
-    for (const auto& e : entries_) {
+    for (const auto& e : m_entries) {
         const auto v = value(e);
         if (v == e.fallback) {
             continue;
         }
         out += e.setting.lua ? e.setting.lua(v)
-                             : "vk.settings.set(\"" + e.setting.path + "\", " + lua_literal(v) + ")";
+                             : "vk.settings.set(\"" + e.setting.path + "\", " + luaLiteral(v) + ")";
         out += "\n";
     }
     return out;
@@ -192,7 +192,7 @@ CommandResult Settings::save() {
     if (ec) {
         return {false, "Cannot write " + file.string() + ": " + ec.message()};
     }
-    dirty_ = false;
+    m_dirty = false;
     return {true, "\"" + file.string() + "\" written"};
 }
 

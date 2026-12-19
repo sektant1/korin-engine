@@ -13,7 +13,7 @@ using FatalHandler = void (*)(const char* message);
 // Replaces the handler (null: the default) and returns the previous one. Default:
 // throws std::runtime_error when built with exceptions, else prints the message to
 // stderr and aborts.
-FatalHandler set_fatal_handler(FatalHandler handler);
+FatalHandler setFatalHandler(FatalHandler handler);
 
 [[noreturn]] void fatal(const std::string& message);
 

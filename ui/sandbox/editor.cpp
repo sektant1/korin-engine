@@ -9,7 +9,7 @@ namespace kr::ui::sandbox {
 
 namespace {
 
-WorkspaceOptions sandbox_options() {
+WorkspaceOptions sandboxOptions() {
     WorkspaceOptions o;
 #ifdef NDEBUG
     o.tagline = "sandbox / vulkan / release";
@@ -23,13 +23,13 @@ WorkspaceOptions sandbox_options() {
 
 SampleScene::SampleScene() {
     entities = {
-        {1, {"World", {0, 0, 0}, true, {2, 5, 6}, TreeIcon::world}},
-        {2, {"Player", {0, 1, 0}, true, {3, 4}, TreeIcon::entity}},
-        {3, {"Camera", {0, 1.6f, -4}, true, {}, TreeIcon::camera}},
-        {4, {"Weapon", {0.3f, 1.2f, 0.5f}, true, {}, TreeIcon::weapon}},
-        {5, {"Sun", {0, 50, 0}, true, {}, TreeIcon::light}},
-        {6, {"Floor", {0, 0, 0}, true, {}, TreeIcon::mesh}},
-        {7, {"HUD", {0, 0, 0}, false, {}, TreeIcon::ui}},
+        {1, {"World", {0, 0, 0}, true, {2, 5, 6}, TreeIcon::World}},
+        {2, {"Player", {0, 1, 0}, true, {3, 4}, TreeIcon::Entity}},
+        {3, {"Camera", {0, 1.6f, -4}, true, {}, TreeIcon::Camera}},
+        {4, {"Weapon", {0.3f, 1.2f, 0.5f}, true, {}, TreeIcon::Weapon}},
+        {5, {"Sun", {0, 50, 0}, true, {}, TreeIcon::Light}},
+        {6, {"Floor", {0, 0, 0}, true, {}, TreeIcon::Mesh}},
+        {7, {"HUD", {0, 0, 0}, false, {}, TreeIcon::Ui}},
     };
     roots = {1, 7};
 }
@@ -58,20 +58,20 @@ Entity* SampleScene::find(std::uint64_t id) {
 Editor::Editor(std::string config,
                std::string file,
                neovim::SessionOptions options,
-               std::filesystem::path settings_file)
-    : kr::ui::Editor(sandbox_options()), config_(std::move(config)) {
-    settings().file = std::move(settings_file);
+               std::filesystem::path settingsFile)
+    : kr::ui::Editor(sandboxOptions()), m_config(std::move(config)) {
+    settings().file = std::move(settingsFile);
     commands().add("Showcase",
                    [this](const CommandArgs&) { return open(std::make_shared<ShowcaseBuffer>()); },
                    {.help = "every component, like the ImGui demo"});
     // Saved layouts make these again.
-    register_buffer("showcase", [](std::string_view) { return std::make_shared<ShowcaseBuffer>(); });
-    auto& bar = menu_bar();
+    registerBuffer("showcase", [](std::string_view) { return std::make_shared<ShowcaseBuffer>(); });
+    auto& bar = menuBar();
     bar.add("Showcase", {.label = "Components", .command = "Showcase"});
     bar.add("Scene", {.label = "Hierarchy", .command = "Hierarchy"});
     bar.add("Scene", {.label = "Inspector", .command = "Inspector"});
     bar.add("Scene", {.label = "Game view", .command = "GameView"});
-    bar.add_separator("Scene");
+    bar.addSeparator("Scene");
     bar.add("Scene", {.label = "Save layout", .command = "SaveLayout"});
     bar.add("Scene", {.label = "Load layout", .command = "LoadLayout"});
     // Engine settings, as a game would add its own: :Settings shows them under Game.
@@ -81,7 +81,7 @@ Editor::Editor(std::string config,
                     .value = 90,
                     .range = std::pair{60, 120},
                     .apply = [this](const SettingValue& v) {
-                        fov_ = std::get<int>(v);
+                        m_fov = std::get<int>(v);
                         return CommandResult{};
                     }});
     settings().add({.path = "Game.vsync",
@@ -90,25 +90,25 @@ Editor::Editor(std::string config,
                     .value = true,
                     .restart = true,
                     .apply = [this](const SettingValue& v) {
-                        vsync_ = std::get<bool>(v);
+                        m_vsync = std::get<bool>(v);
                         return CommandResult{};
                     }});
 
-    set_config_loader([this] {
-        lua_.reset(); // its mappings, commands and menu entries go with it
-        lua_ = std::make_unique<lua::Runtime>(*this);
+    setConfigLoader([this] {
+        m_lua.reset(); // its mappings, commands and menu entries go with it
+        m_lua = std::make_unique<lua::Runtime>(*this);
 #ifdef KR_UI_SANDBOX_IMGUI
-        lua_->run("vk.g.inspector = true");
+        m_lua->run("vk.g.inspector = true");
 #endif
         // settings.lua (written by :Settings) first, then init.lua, as one batch
-        return lua_->load_configs(
-            {settings().file.empty() ? std::string() : settings().file.string(), config_});
+        return m_lua->loadConfigs(
+            {settings().file.empty() ? std::string() : settings().file.string(), m_config});
     });
 
     EditorConfig cfg;
-    cfg.scene = {[this] { return scene_.nodes(); },
-                 [this] { return scene_.selected; },
-                 [this](std::uint64_t id) { scene_.selected = id; }};
+    cfg.scene = {[this] { return m_scene.nodes(); },
+                 [this] { return m_scene.selected; },
+                 [this](std::uint64_t id) { m_scene.selected = id; }};
     // Sample host actions, as a game engine would add its own: init.lua can move them.
     cfg.actions = {
         {.name = "BuildGame",
@@ -134,7 +134,7 @@ Editor::Editor(std::string config,
     };
     // A broken init.lua is reported and the C++ defaults stay.
     cfg.setup = [this](kr::ui::Editor&) {
-        if (const auto r = reload_config(); !r.ok) {
+        if (const auto r = reloadConfig(); !r.ok) {
             input().echo("error: init.lua: " + r.message, false);
         }
         return CommandResult{};
@@ -153,8 +153,8 @@ Editor::Editor(std::string config,
         input().echo(r.message, r.ok);
     }
     bar.add("Build", {.label = "Clean build", .command = "BuildGame!", .keys = "<leader>B"});
-    if (!file.empty() && current_text()) {
-        const auto result = current_text()->edit(file);
+    if (!file.empty() && currentText()) {
+        const auto result = currentText()->edit(file);
         if (!result.ok || !result.message.empty()) {
             input().echo(result.message, result.ok);
         }
@@ -163,8 +163,8 @@ Editor::Editor(std::string config,
 
 // The Lua runtime holds the Workspace's input and menu bar: it goes first.
 Editor::~Editor() {
-    set_config_loader({});
-    lua_.reset();
+    setConfigLoader({});
+    m_lua.reset();
 }
 
 } // namespace kr::ui::sandbox

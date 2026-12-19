@@ -28,15 +28,15 @@ struct ConsoleRow {
 struct ConsoleLayout {
     Rect area;   // the whole overlay, border included
     Rect border; // bottom 1 px
-    int text_h = 0;
+    int textH = 0;
     std::vector<ConsoleRow> rows; // top to bottom; the prompt is last
 };
 
-ConsoleLayout layout_console(const std::deque<ConsoleLine>& log,
-                             const LineEditor& input,
-                             Rect window,
-                             const Theme& theme,
-                             const CellMetrics& m);
-void draw_console(Canvas& canvas, const ConsoleLayout& layout);
+ConsoleLayout layoutConsole(const std::deque<ConsoleLine>& log,
+                            const LineEditor& input,
+                            Rect window,
+                            const Theme& theme,
+                            const CellMetrics& m);
+void drawConsole(Canvas& canvas, const ConsoleLayout& layout);
 
 } // namespace kr::ui

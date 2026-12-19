@@ -1,4 +1,4 @@
-// showcase: every frame_time UI component as Korin UI draws it (kr::ui::layout_showcase),
+// showcase: every frame_time UI component as Korin UI draws it (kr::ui::layoutShowcase),
 // in a window of its own. Like Dear ImGui's demo, the page itself lives in the core so a
 // host engine can draw it too.
 //
@@ -61,40 +61,39 @@ int main(int argc, char** argv) {
         app::VkContext vkc(window.sdl(), vdesc);
         vk::FontAtlas atlas;
         vk::vulkan::Renderer renderer(
-            {vkc.physical_device(), vkc.device(), vkc.swap_format(), app::VkContext::kFramesInFlight}, atlas);
+            {vkc.physicalDevice(), vkc.device(), vkc.swapFormat(), app::VkContext::kFramesInFlight}, atlas);
         const vk::Theme theme;
-        int scale = opt.scale > 0 ? opt.scale : vk::sdl3::integer_scale(window.sdl());
-        vk::CellMetrics metrics = vk::measure_cell_metrics(atlas, theme, scale);
+        int scale = opt.scale > 0 ? opt.scale : vk::sdl3::integerScale(window.sdl());
+        vk::CellMetrics metrics = vk::measureCellMetrics(atlas, theme, scale);
 
         vk::ShowcaseState state;
-        state.scroll_rows = opt.scroll;
+        state.scrollRows = opt.scroll;
         vk::ShowcaseLayout layout;
         vk::DrawList dl;
         bool dirty = true;
         for (;;) {
             if (dirty) {
                 int w, h;
-                window.pixel_size(w, h);
-                layout = vk::layout_showcase(state, {0, 0, w, h}, theme, metrics);
-                state.scroll_rows = layout.scroll_rows;
+                window.pixelSize(w, h);
+                layout = vk::layoutShowcase(state, {0, 0, w, h}, theme, metrics);
+                state.scrollRows = layout.scrollRows;
                 dl.clear();
                 vk::Canvas c(theme, metrics, dl);
-                vk::draw_showcase(c, layout);
-                auto frame = vkc.begin_frame(w, h);
+                vk::drawShowcase(c, layout);
+                auto frame = vkc.beginFrame(w, h);
                 if (!frame) {
                     SDL_Delay(16); // minimized or swapchain out of date: try again
                     continue;
                 }
-                renderer.prepare(frame->cmd, frame->frame_index, theme, metrics, dl);
-                vkc.begin_rendering(*frame,
-                                    vk::vulkan::clear_color(theme, vk::Token::desk, vkc.swap_format()));
-                renderer.draw(frame->cmd, frame->frame_index, frame->extent);
-                vkc.end_rendering(*frame);
+                renderer.prepare(frame->cmd, frame->frameIndex, theme, metrics, dl);
+                vkc.beginRendering(*frame, vk::vulkan::clearColor(theme, vk::Token::Desk, vkc.swapFormat()));
+                renderer.draw(frame->cmd, frame->frameIndex, frame->extent);
+                vkc.endRendering(*frame);
                 app::Readback rb;
-                vkc.end_frame(*frame, opt.screenshot.empty() ? nullptr : &rb);
+                vkc.endFrame(*frame, opt.screenshot.empty() ? nullptr : &rb);
                 dirty = false;
                 if (!opt.screenshot.empty()) {
-                    if (!app::write_png(opt.screenshot, rb.width, rb.height, rb.rgba)) {
+                    if (!app::writePng(opt.screenshot, rb.width, rb.height, rb.rgba)) {
                         std::fprintf(stderr, "error: cannot write %s\n", opt.screenshot.c_str());
                         return 1;
                     }
@@ -119,18 +118,18 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
                     if (opt.scale <= 0) {
-                        scale = vk::sdl3::integer_scale(window.sdl());
+                        scale = vk::sdl3::integerScale(window.sdl());
                         atlas.reset();
-                        metrics = vk::measure_cell_metrics(atlas, theme, scale);
+                        metrics = vk::measureCellMetrics(atlas, theme, scale);
                     }
                     dirty = true;
                     break;
                 default:
-                    if (auto ev = vk::sdl3::translate_key(e)) {
-                        if (ev->key == U'q' && ev->mods == vk::mod_none) {
+                    if (auto ev = vk::sdl3::translateKey(e)) {
+                        if (ev->key == U'q' && ev->mods == vk::ModNone) {
                             return 0;
                         }
-                        if (vk::showcase_key(state, *ev, layout)) {
+                        if (vk::showcaseKey(state, *ev, layout)) {
                             dirty = true;
                         }
                     }

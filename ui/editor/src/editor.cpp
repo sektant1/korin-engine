@@ -5,29 +5,29 @@
 namespace kr::ui {
 
 Editor::Editor(WorkspaceOptions options, Theme theme, int scale)
-    : Workspace(std::move(options)), theme_(std::move(theme)),
-      metrics_(measure_cell_metrics(atlas_, theme_, std::max(1, scale))) {
-    register_workspace_tab("GameView", "game", "inspector");
+    : Workspace(std::move(options)), m_theme(std::move(theme)),
+      m_metrics(measureCellMetrics(m_atlas, m_theme, std::max(1, scale))) {
+    registerWorkspaceTab("GameView", "game", "inspector");
     commands().add("Undo", [this](const CommandArgs&) { return replay(false); }, {.help = "undo scene edit"});
     commands().add("Redo", [this](const CommandArgs&) { return replay(true); }, {.help = "redo scene edit"});
-    register_buffer("game", [this](std::string_view) -> std::shared_ptr<Buffer> {
-        return game_->ready() ? game_ : nullptr;
+    registerBuffer("game", [this](std::string_view) -> std::shared_ptr<Buffer> {
+        return m_game->ready() ? m_game : nullptr;
     });
     commands().add("Editor",
-                   [this](const CommandArgs&) { return show_workspace_tab("Editor"); },
+                   [this](const CommandArgs&) { return showWorkspaceTab("Editor"); },
                    {.help = "return to the editor workspace"});
     commands().add("GameView",
                    [this](const CommandArgs&) {
-                       if (!game_->ready()) {
+                       if (!m_game->ready()) {
                            return CommandResult{false, "GameView: no render target"};
                        }
-                       return show_view("game");
+                       return showView("game");
                    },
                    {.help = "show the game render target"});
 }
 
 CommandResult Editor::start(const EditorConfig& config) {
-    if (started_) {
+    if (m_started) {
         return {false, "Editor already started"};
     }
     for (const auto* group : {&config.views, &config.sidebar}) {
@@ -45,22 +45,22 @@ CommandResult Editor::start(const EditorConfig& config) {
             return {false, "Invalid action: " + a.name};
         }
     }
-    if (auto r = set_history(config.history); !r.ok) {
+    if (auto r = setHistory(config.history); !r.ok) {
         return r;
     }
     for (const auto& a : config.actions) {
-        if (auto r = register_action(a); !r.ok) {
+        if (auto r = registerAction(a); !r.ok) {
             return r;
         }
     }
     for (const auto& [name, make] : config.views) {
-        register_buffer(name, make);
+        registerBuffer(name, make);
     }
     for (const auto& [name, make] : config.sidebar) {
-        register_sidebar_tab(name, make);
+        registerSidebarTab(name, make);
     }
     if (config.scene.nodes) {
-        set_scene(config.scene);
+        setScene(config.scene);
     }
     // User settings (a Lua init.lua) run here: they see the actions and factories, and a
     // layout they declare replaces config.layout.
@@ -69,29 +69,29 @@ CommandResult Editor::start(const EditorConfig& config) {
             return r;
         }
     }
-    theme_.palette = palette(theme_.palette);
-    lock_palette();
+    m_theme.palette = palette(m_theme.palette);
+    lockPalette();
     if (config.text) {
-        attach_text(config.text(theme_.palette));
+        attachText(config.text(m_theme.palette));
     }
-    if (config.layout != WorkspaceLayout{} && !layout_declared()) {
-        if (auto r = configure_layout(config.layout); !r.ok) {
+    if (config.layout != WorkspaceLayout{} && !layoutDeclared()) {
+        if (auto r = configureLayout(config.layout); !r.ok) {
             return r;
         }
     }
-    if (auto r = configure_navigation(config.root, config.resources, config.catalog); !r.ok) {
+    if (auto r = configureNavigation(config.root, config.resources, config.catalog); !r.ok) {
         return r;
     }
-    started_ = true;
-    if (!config.restore_path.empty()) {
-        auto r = commands().run("LoadLayout " + config.restore_path);
+    m_started = true;
+    if (!config.restorePath.empty()) {
+        auto r = commands().run("LoadLayout " + config.restorePath);
         if (r.ok) {
             return r;
         }
         return {true, r.message};
     }
-    if (!config.initial_workspace.empty()) {
-        auto r = show_workspace_tab(config.initial_workspace);
+    if (!config.initialWorkspace.empty()) {
+        auto r = showWorkspaceTab(config.initialWorkspace);
         if (!r.ok) {
             return {true, r.message};
         }
@@ -99,155 +99,155 @@ CommandResult Editor::start(const EditorConfig& config) {
     return {};
 }
 
-void Editor::set_game_texture(TextureId texture, int width, int height) {
-    game_->set_texture(texture, width, height);
+void Editor::setGameTexture(TextureId texture, int width, int height) {
+    m_game->setTexture(texture, width, height);
 }
 
-void Editor::set_scene(SceneAdapter adapter) {
-    if (reset_inspector_) {
-        reset_inspector_(!host_.undo, true);
+void Editor::setScene(SceneAdapter adapter) {
+    if (m_resetInspector) {
+        m_resetInspector(!m_host.undo, true);
     }
-    scene_ = std::move(adapter);
-    hierarchy_->on_select = [this](std::uint64_t id) {
-        if (scene_.select) {
-            scene_.select(id);
+    m_scene = std::move(adapter);
+    m_hierarchy->onSelect = [this](std::uint64_t id) {
+        if (m_scene.select) {
+            m_scene.select(id);
         }
-        sync_selection();
+        syncSelection();
     };
-    register_sidebar_tab("hierarchy", [tree = hierarchy_](std::string_view) { return tree; });
+    registerSidebarTab("hierarchy", [tree = m_hierarchy](std::string_view) { return tree; });
     commands().add("Hierarchy",
-                   [this](const CommandArgs&) { return show_sidebar_tab("hierarchy"); },
+                   [this](const CommandArgs&) { return showSidebarTab("hierarchy"); },
                    {.help = "show the scene hierarchy"});
-    scene_changed();
+    sceneChanged();
 }
 
 std::uint64_t Editor::selection() const {
-    return scene_.selected ? scene_.selected() : hierarchy_->active();
+    return m_scene.selected ? m_scene.selected() : m_hierarchy->active();
 }
 
-void Editor::sync_selection() {
+void Editor::syncSelection() {
     const auto id = selection();
-    if (hierarchy_->active() != id) {
-        hierarchy_->set_active(id);
+    if (m_hierarchy->active() != id) {
+        m_hierarchy->setActive(id);
     }
 }
 
-void Editor::scene_changed() {
+void Editor::sceneChanged() {
     const auto id = selection();
-    hierarchy_->set_scene(scene_.nodes ? scene_.nodes() : std::vector<SceneNode>{});
-    hierarchy_->set_active(id);
-    if (id && !hierarchy_->active() && scene_.select) {
-        scene_.select(0);
+    m_hierarchy->setScene(m_scene.nodes ? m_scene.nodes() : std::vector<SceneNode>{});
+    m_hierarchy->setActive(id);
+    if (id && !m_hierarchy->active() && m_scene.select) {
+        m_scene.select(0);
     }
 }
 
-CommandResult Editor::set_history(History host) {
+CommandResult Editor::setHistory(History host) {
     if (bool(host.undo) != bool(host.redo)) {
         return {false, "Provide both undo and redo"};
     }
-    host_ = std::move(host);
-    if (reset_inspector_) {
-        reset_inspector_(!host_.undo, false);
+    m_host = std::move(host);
+    if (m_resetInspector) {
+        m_resetInspector(!m_host.undo, false);
     }
     return {};
 }
 
 CommandResult Editor::replay(bool redo) {
-    auto& provider = host_.undo ? host_ : local_;
+    auto& provider = m_host.undo ? m_host : m_local;
     auto action = redo ? provider.redo : provider.undo;
     if (!action) {
         return {false, "No scene history"};
     }
     auto result = action();
-    if (result.ok && host_.undo) {
-        scene_changed();
+    if (result.ok && m_host.undo) {
+        sceneChanged();
     }
     return result;
 }
 
-void Editor::set_inspector(BufferFactory factory, History local, std::function<void(bool, bool)> reset) {
+void Editor::setInspector(BufferFactory factory, History local, std::function<void(bool, bool)> reset) {
     if (factory) {
-        replace_panels("inspector", factory);
+        replacePanels("inspector", factory);
     }
-    local_ = std::move(local);
-    reset_inspector_ = std::move(reset);
-    if (reset_inspector_) {
-        reset_inspector_(!host_.undo, true);
+    m_local = std::move(local);
+    m_resetInspector = std::move(reset);
+    if (m_resetInspector) {
+        m_resetInspector(!m_host.undo, true);
     }
-    register_buffer("inspector", std::move(factory));
+    registerBuffer("inspector", std::move(factory));
     commands().add("Inspector",
-                   [this](const CommandArgs&) { return show_view("inspector"); },
+                   [this](const CommandArgs&) { return showView("inspector"); },
                    {.help = "inspect the selected entity"});
 }
 
-void Editor::set_scale(int scale) {
+void Editor::setScale(int scale) {
     scale = std::max(1, scale);
-    if (scale == metrics_.scale) {
+    if (scale == m_metrics.scale) {
         return;
     }
-    atlas_.reset();
-    metrics_ = measure_cell_metrics(atlas_, theme_, scale);
+    m_atlas.reset();
+    m_metrics = measureCellMetrics(m_atlas, m_theme, scale);
 }
 
 const EditorFrame& Editor::draw(int width, int height, std::int64_t now) {
     tick(now);
-    sync_selection();
-    game_->image_ = {};
-    frame_.windows.clear();
-    frame_.overlays.clear();
-    Canvas windows(theme_, metrics_, frame_.windows), overlays(theme_, metrics_, frame_.overlays);
+    syncSelection();
+    m_game->m_image = {};
+    m_frame.windows.clear();
+    m_frame.overlays.clear();
+    Canvas windows(m_theme, m_metrics, m_frame.windows), overlays(m_theme, m_metrics, m_frame.overlays);
     frame(windows, overlays, width, height);
-    return frame_;
+    return m_frame;
 }
 
 InputTarget Editor::destination() const {
-    auto* b = buffer(focused_window());
-    return b ? b->input_target() : InputTarget::host;
+    auto* b = buffer(focusedWindow());
+    return b ? b->inputTarget() : InputTarget::Host;
 }
 
-InputTarget Editor::process_event(const KeyEvent& event, std::int64_t now) {
-    return key(event, now) ? InputTarget::editor : destination();
+InputTarget Editor::processEvent(const KeyEvent& event, std::int64_t now) {
+    return key(event, now) ? InputTarget::Editor : destination();
 }
 
-InputTarget Editor::unmapped_key_target() const {
-    return accepts_unmapped_keys() ? destination() : InputTarget::ignored;
+InputTarget Editor::unmappedKeyTarget() const {
+    return acceptsUnmappedKeys() ? destination() : InputTarget::Ignored;
 }
 
-InputTarget Editor::process_event(const MouseEvent& event, std::int64_t now) {
-    auto& owner = pressed_[static_cast<std::size_t>(event.button)];
-    if (event.kind == MouseEvent::Kind::up && owner) {
+InputTarget Editor::processEvent(const MouseEvent& event, std::int64_t now) {
+    auto& owner = m_pressed[static_cast<std::size_t>(event.button)];
+    if (event.kind == MouseEvent::Kind::Up && owner) {
         const auto target = *owner;
         owner.reset();
-        if (target == InputTarget::editor) {
+        if (target == InputTarget::Editor) {
             mouse(event, now);
         }
         return target;
     }
-    if (event.kind == MouseEvent::Kind::move && !finder_open()) {
-        for (const auto& button : pressed_) {
-            if (button && *button != InputTarget::editor) {
+    if (event.kind == MouseEvent::Kind::Move && !finderOpen()) {
+        for (const auto& button : m_pressed) {
+            if (button && *button != InputTarget::Editor) {
                 return *button;
             }
         }
     }
     const bool took = mouse(event, now);
     // Pointer motion the UI took without any visible change: nothing to redraw.
-    if (took && event.kind == MouseEvent::Kind::move && !mouse_changed()) {
-        return InputTarget::ignored;
+    if (took && event.kind == MouseEvent::Kind::Move && !mouseChanged()) {
+        return InputTarget::Ignored;
     }
-    auto target = took ? InputTarget::editor : destination();
-    if (target == InputTarget::game && !game_->to_texture(event.x, event.y)) {
-        target = InputTarget::editor;
+    auto target = took ? InputTarget::Editor : destination();
+    if (target == InputTarget::Game && !m_game->toTexture(event.x, event.y)) {
+        target = InputTarget::Editor;
     }
-    if (event.kind == MouseEvent::Kind::down && event.button != MouseButton::none) {
+    if (event.kind == MouseEvent::Kind::Down && event.button != MouseButton::None) {
         owner = target;
     }
     return target;
 }
 
-void Editor::cancel_pointer_capture() {
-    pressed_ = {};
-    cancel_drag();
+void Editor::cancelPointerCapture() {
+    m_pressed = {};
+    cancelDrag();
 }
 
 } // namespace kr::ui

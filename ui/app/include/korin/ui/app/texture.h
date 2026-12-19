@@ -19,21 +19,21 @@ class Texture {
     Texture(const Texture&) = delete;
     Texture& operator=(const Texture&) = delete;
 
-    VkImageView view() const { return view_; }
+    VkImageView view() const { return m_view; }
 
-    VkSampler sampler() const { return sampler_; }
+    VkSampler sampler() const { return m_sampler; }
 
-    int width() const { return width_; }
+    int width() const { return m_width; }
 
-    int height() const { return height_; }
+    int height() const { return m_height; }
 
   private:
-    VkDevice device_ = VK_NULL_HANDLE;
-    VkImage image_ = VK_NULL_HANDLE;
-    VkDeviceMemory memory_ = VK_NULL_HANDLE;
-    VkImageView view_ = VK_NULL_HANDLE;
-    VkSampler sampler_ = VK_NULL_HANDLE;
-    int width_ = 0, height_ = 0;
+    VkDevice m_device = VK_NULL_HANDLE;
+    VkImage m_image = VK_NULL_HANDLE;
+    VkDeviceMemory m_memory = VK_NULL_HANDLE;
+    VkImageView m_view = VK_NULL_HANDLE;
+    VkSampler m_sampler = VK_NULL_HANDLE;
+    int m_width = 0, m_height = 0;
 };
 
 } // namespace kr::ui::app

@@ -5,13 +5,13 @@
 TEST_CASE("unknown commands delegate without hiding registered command errors") {
     kr::ui::CommandRegistry registry;
     std::string delegated;
-    registry.set_fallback([&](std::string_view line) {
+    registry.setFallback([&](std::string_view line) {
         delegated = line;
         return kr::ui::CommandResult{true, "backend"};
     });
     registry.add("write",
                  [](const kr::ui::CommandArgs&) { return kr::ui::CommandResult{false, "disk full"}; },
-                 {.min_abbrev = 1});
+                 {.minAbbrev = 1});
     CHECK(registry.run(":w").message == "disk full");
     CHECK(delegated.empty());
     CHECK(registry.run(" %s/old/new/g").ok);
@@ -40,8 +40,8 @@ CommandFn record(Calls& c, std::string name) {
 TEST_CASE("built-in commands accept vim abbreviations down to min_abbrev") {
     CommandRegistry r;
     Calls c;
-    REQUIRE(r.add("vsplit", record(c, "vsplit"), {.min_abbrev = 2}));
-    REQUIRE(r.add("split", record(c, "split"), {.min_abbrev = 2}));
+    REQUIRE(r.add("vsplit", record(c, "vsplit"), {.minAbbrev = 2}));
+    REQUIRE(r.add("split", record(c, "split"), {.minAbbrev = 2}));
     for (const char* line : {"vs", "vsp", "vspl", "vsplit"}) {
         CAPTURE(line);
         c.last.clear();
@@ -57,8 +57,8 @@ TEST_CASE("built-in commands accept vim abbreviations down to min_abbrev") {
 TEST_CASE("exact name wins over a prefix of a longer command") {
     CommandRegistry r;
     Calls c;
-    r.add("only", record(c, "only"), {.min_abbrev = 2});
-    r.add("on", record(c, "on"), {.min_abbrev = 2});
+    r.add("only", record(c, "only"), {.minAbbrev = 2});
+    r.add("on", record(c, "on"), {.minAbbrev = 2});
     CHECK(r.run("on").ok);
     CHECK(c.last == "on");
     CHECK(r.run("onl").ok);
@@ -85,7 +85,7 @@ TEST_CASE("invalid names are rejected") {
     CHECK_FALSE(r.add("1abc", fn));
     CHECK_FALSE(r.add("build-game", fn));
     CHECK_FALSE(r.add("echo2", fn)); // built-ins are letters only, as in vim
-    CHECK_FALSE(r.add("split", fn, {.min_abbrev = 9}));
+    CHECK_FALSE(r.add("split", fn, {.minAbbrev = 9}));
     CHECK(r.add("echo", fn)); // min_abbrev 0: full name only
     CHECK_FALSE(r.run("ech").ok);
 }
@@ -93,7 +93,7 @@ TEST_CASE("invalid names are rejected") {
 TEST_CASE("run parses ':', spaces, bang and arguments") {
     CommandRegistry r;
     Calls c;
-    r.add("echo", record(c, "echo"), {.min_abbrev = 2});
+    r.add("echo", record(c, "echo"), {.minAbbrev = 2});
     r.add("BuildGame", record(c, "BuildGame"));
     CHECK(r.run("  :echo   hello  world ").ok);
     CHECK(c.args == "hello  world");
@@ -122,7 +122,7 @@ TEST_CASE("add replaces, remove deletes, list is sorted") {
     r.add("BuildGame", record(c, "second"));
     r.run("BuildGame");
     CHECK(c.last == "second");
-    r.add("echo", record(c, "echo"), {.min_abbrev = 2, .help = "print"});
+    r.add("echo", record(c, "echo"), {.minAbbrev = 2, .help = "print"});
     const auto l = r.list();
     REQUIRE(l.size() == 2);
     CHECK(l[0]->name == "BuildGame");

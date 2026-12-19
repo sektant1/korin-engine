@@ -22,8 +22,8 @@ TEST_CASE("lua workspace layout: validate before replacing declarations") {
     CHECK_FALSE(runtime.run("vk.workspace.configure{pages={[2]={name='Gap',center='g'}}}").ok);
     REQUIRE(runtime.run("vk.workspace.configure{width=24, pages={{name='Test',center='late'}}}").ok);
     CHECK_FALSE(runtime.run("vk.workspace.configure{width=0}").ok);
-    CHECK(ws.show_workspace_tab("Test").message == "Unavailable buffer: late");
-    CHECK(ws.workspace_tab() == "Editor");
+    CHECK(ws.showWorkspaceTab("Test").message == "Unavailable buffer: late");
+    CHECK(ws.workspaceTab() == "Editor");
 }
 
 namespace {
@@ -35,7 +35,7 @@ struct Fixture {
     Fixture() {
         reg.add("echo",
                 [](const CommandArgs& a) { return CommandResult{true, std::string(a.args)}; },
-                {.min_abbrev = 2});
+                {.minAbbrev = 2});
         reg.add("BuildGame", [this](const CommandArgs& a) {
             ran.push_back("BuildGame" + std::string(a.bang ? "!" : "") +
                           (a.args.empty() ? "" : " " + std::string(a.args)));
@@ -48,13 +48,13 @@ struct Fixture {
     }
 
     void type(std::string_view keys, std::int64_t now = 0) {
-        for (const auto& k : parse_keys(keys)) {
+        for (const auto& k : parseKeys(keys)) {
             in.handle(k, now);
         }
     }
 };
 
-std::string temp_file(const std::string& name, const std::string& content) {
+std::string tempFile(const std::string& name, const std::string& content) {
     const auto p = std::filesystem::temp_directory_path() / name;
     std::ofstream(p) << content;
     return p.string();
@@ -97,7 +97,7 @@ TEST_CASE("keymap.set in insert and command modes; keymap.del removes") {
     )")
                 .ok);
     f.type("ijk");
-    CHECK(f.in.mode() == Mode::normal);
+    CHECK(f.in.mode() == Mode::Normal);
     f.type(":<C-b><CR>");
     CHECK(f.ran == std::vector<std::string>{"BuildGame"});
     f.type("x");
@@ -222,15 +222,15 @@ TEST_CASE("vk.cmd raises on failure; vk.notify and print reach the user") {
     CHECK_FALSE(f.in.message().ok);
 
     REQUIRE(rt.run(R"(print("a", 1, true))").ok);
-    REQUIRE_FALSE(f.in.console_log().empty());
-    CHECK(f.in.console_log().back().text == "a\t1\ttrue");
+    REQUIRE_FALSE(f.in.consoleLog().empty());
+    CHECK(f.in.consoleLog().back().text == "a\t1\ttrue");
 }
 
 TEST_CASE("vk.o.timeoutlen reads and writes the input option") {
     Fixture f;
     lua::Runtime rt(f.in);
     REQUIRE(rt.run("vk.o.timeoutlen = 300").ok);
-    CHECK(f.in.options().timeout_ms == 300);
+    CHECK(f.in.options().timeoutMs == 300);
     CHECK(rt.run("assert(vk.o.timeoutlen == 300)").ok);
 }
 
@@ -241,9 +241,9 @@ TEST_CASE(":lua and :source run through the command registry") {
     CHECK(f.ran.size() == 1);
     const auto r = f.reg.run("lua =1 + 2");
     CHECK(r.ok);
-    CHECK(f.in.console_log().back().text == "3");
+    CHECK(f.in.consoleLog().back().text == "3");
 
-    const auto path = temp_file("korin_ui_source_test.lua", "vk.cmd('DebugStart')\n");
+    const auto path = tempFile("korin_ui_source_test.lua", "vk.cmd('DebugStart')\n");
     CHECK(f.reg.run("so " + path).ok);
     CHECK(f.ran.back() == "DebugStart");
     CHECK_FALSE(f.reg.run("source /no/such/file.lua").ok);
@@ -252,9 +252,9 @@ TEST_CASE(":lua and :source run through the command registry") {
 TEST_CASE("load_config: missing file is fine, syntax errors are reported") {
     Fixture f;
     lua::Runtime rt(f.in);
-    CHECK(rt.load_config("/no/such/init.lua").ok);
-    const auto path = temp_file("korin_ui_bad_init.lua", "vk.keymap.set(\n");
-    const auto r = rt.load_config(path);
+    CHECK(rt.loadConfig("/no/such/init.lua").ok);
+    const auto path = tempFile("korin_ui_bad_init.lua", "vk.keymap.set(\n");
+    const auto r = rt.loadConfig(path);
     CHECK_FALSE(r.ok);
     CHECK(r.message.find("korin_ui_bad_init.lua") != std::string::npos);
 }
@@ -270,7 +270,7 @@ TEST_CASE("destroying the runtime removes its maps and commands") {
         )")
                     .ok);
     }
-    CHECK(f.in.keymap(Mode::normal)->empty());
+    CHECK(f.in.keymap(Mode::Normal)->empty());
     CHECK(f.reg.find("Mine") == nullptr);
     CHECK(f.reg.find("lua") == nullptr);
     CHECK(f.reg.find("BuildGame") != nullptr);
@@ -278,7 +278,7 @@ TEST_CASE("destroying the runtime removes its maps and commands") {
 }
 
 TEST_CASE("default_config_path follows XDG") {
-    CHECK(lua::default_config_path("engine").ends_with("/engine/init.lua"));
+    CHECK(lua::defaultConfigPath("engine").ends_with("/engine/init.lua"));
 }
 
 namespace {
@@ -288,21 +288,21 @@ struct ActionFixture {
 
     ActionFixture() {
         for (auto [name, keys] : {std::pair{"BuildGame", "<F5>"}, std::pair{"RunGame", "<F6>"}}) {
-            REQUIRE(ws.register_action({.name = name,
-                                        .label = name,
-                                        .menu = "Build",
-                                        .keys = keys,
-                                        .run =
-                                            [this, n = std::string(name)](const CommandArgs&) {
-                                                ran.push_back(n);
-                                                return CommandResult{};
-                                            }})
+            REQUIRE(ws.registerAction({.name = name,
+                                       .label = name,
+                                       .menu = "Build",
+                                       .keys = keys,
+                                       .run =
+                                           [this, n = std::string(name)](const CommandArgs&) {
+                                               ran.push_back(n);
+                                               return CommandResult{};
+                                           }})
                         .ok);
         }
     }
 
     void type(std::string_view keys) {
-        for (const auto& k : parse_keys(keys, ws.input().options().leader)) {
+        for (const auto& k : parseKeys(keys, ws.input().options().leader)) {
             ws.key(k, 0);
         }
     }
@@ -314,31 +314,31 @@ struct ActionFixture {
 TEST_CASE("vk.action.configure: a config file applies its settings as one batch") {
     ActionFixture f;
     lua::Runtime rt(f.ws);
-    const auto swap = temp_file(
+    const auto swap = tempFile(
         "korin_ui_actions.lua",
         "vk.g.mapleader = ','\n"
         "vk.action.configure('BuildGame', {keys = '<leader>b', menu = 'Projeto', label = 'Compilar'})\n"
         "vk.action.configure('RunGame', {keys = '<F5>'})\n");
-    REQUIRE(rt.load_config(swap).ok);
+    REQUIRE(rt.loadConfig(swap).ok);
     f.type(",b");
     CHECK(f.last() == "BuildGame");
     f.type("<F5>");
     CHECK(f.last() == "RunGame");
 
     SUBCASE("a failing reload keeps the active shortcuts") {
-        const auto bad = temp_file("korin_ui_actions_bad.lua",
-                                   "vk.action.configure('BuildGame', {keys = '<F7>'})\nerror('boom')\n");
-        CHECK_FALSE(rt.load_config(bad).ok);
+        const auto bad = tempFile("korin_ui_actions_bad.lua",
+                                  "vk.action.configure('BuildGame', {keys = '<F7>'})\nerror('boom')\n");
+        CHECK_FALSE(rt.loadConfig(bad).ok);
         const auto clash =
-            temp_file("korin_ui_actions_clash.lua",
-                      "vk.action.configure('BuildGame', {keys = '<F6>'})\n"); // RunGame goes back to <F6>
-        CHECK_FALSE(rt.load_config(clash).ok);
+            tempFile("korin_ui_actions_clash.lua",
+                     "vk.action.configure('BuildGame', {keys = '<F6>'})\n"); // RunGame goes back to <F6>
+        CHECK_FALSE(rt.loadConfig(clash).ok);
         f.ran.clear();
         f.type("<F5>");
         CHECK(f.last() == "RunGame");
     }
     SUBCASE("a reload without settings restores the defaults") {
-        REQUIRE(rt.load_config(temp_file("korin_ui_actions_none.lua", "-- nothing\n")).ok);
+        REQUIRE(rt.loadConfig(tempFile("korin_ui_actions_none.lua", "-- nothing\n")).ok);
         f.type("<F5>");
         CHECK(f.last() == "BuildGame");
     }
@@ -379,9 +379,9 @@ TEST_CASE("vk.theme.configure: strict colors, known names, restart once locked")
     REQUIRE(rt.run("vk.theme.configure{accent = '#ff8877'}").ok);
     CHECK(ws.palette(Palette{}).accent == Rgb8{0xFF, 0x88, 0x77});
 
-    ws.lock_palette();
+    ws.lockPalette();
     const auto reload =
-        rt.load_config(temp_file("korin_ui_theme.lua", "vk.theme.configure{text = '#FFFFFF'}\n"));
+        rt.loadConfig(tempFile("korin_ui_theme.lua", "vk.theme.configure{text = '#FFFFFF'}\n"));
     CHECK(reload.ok);
     CHECK(reload.message.find("restart") != std::string::npos);
     CHECK(ws.palette(Palette{}).accent == Rgb8{0xFF, 0x88, 0x77});
@@ -403,14 +403,14 @@ TEST_CASE("vk.settings and load_configs: the settings file loads first, init.lua
     REQUIRE(f.ws.settings().set("Shortcuts.BuildGame", std::string("<F7>")).ok);
     REQUIRE(f.ws.settings().set("Shortcuts.RunGame", std::string("<F8>")).ok);
     REQUIRE(f.ws.settings().set("Shortcuts.timeoutlen", 300).ok);
-    const auto panel = temp_file("korin_ui_settings.lua", f.ws.settings().lua());
-    const auto init = temp_file("korin_ui_init.lua", "vk.action.configure('RunGame', {keys = '<F9>'})\n");
+    const auto panel = tempFile("korin_ui_settings.lua", f.ws.settings().lua());
+    const auto init = tempFile("korin_ui_init.lua", "vk.action.configure('RunGame', {keys = '<F9>'})\n");
     REQUIRE(f.ws.settings().reset("Shortcuts.BuildGame").ok);
     REQUIRE(f.ws.settings().reset("Shortcuts.RunGame").ok);
     REQUIRE(f.ws.settings().reset("Shortcuts.timeoutlen").ok);
 
-    REQUIRE(rt.load_configs({panel, "/no/such/init.lua", init}).ok);
-    CHECK(f.ws.input().options().timeout_ms == 300);
+    REQUIRE(rt.loadConfigs({panel, "/no/such/init.lua", init}).ok);
+    CHECK(f.ws.input().options().timeoutMs == 300);
     f.type("<F7>");
     CHECK(f.last() == "BuildGame");
     f.type("<F9>");

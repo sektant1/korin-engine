@@ -13,135 +13,135 @@ CommandResult ok() {
 }
 } // namespace
 
-void Workspace::add_settings() {
+void Workspace::addSettings() {
     // Shortcuts
-    settings_.add({.path = "Shortcuts.leader",
-                   .label = "leader key",
-                   .help = "<leader> in mappings: a key such as <Space> or ,",
-                   .value = key_notation({input_.options().leader}),
-                   .apply = [this](const SettingValue& v) -> CommandResult {
-                       const auto keys = parse_keys(std::get<std::string>(v));
-                       if (keys.size() != 1 || (keys[0].key == U'<' && keys[0].mods == mod_none)) {
-                           return {false, "leader must be one key"};
-                       }
-                       input_.options().leader = keys[0].key;
-                       if (auto r = configure_actions(action_settings_); !r.ok) {
-                           return r;
-                       }
-                       if (finder_mode_) {
-                           map_finder();
-                       }
-                       return ok();
-                   },
-                   .read = [this] { return SettingValue{key_notation({input_.options().leader})}; },
-                   .lua = [](const SettingValue& v) { return "vk.g.mapleader = " + lua_literal(v); }});
-    settings_.add({.path = "Shortcuts.timeoutlen",
-                   .label = "key sequence timeout (ms)",
-                   .help = "how long to wait for the rest of a key sequence",
-                   .value = input_.options().timeout_ms,
-                   .range = std::pair{0, 5000},
-                   .apply =
-                       [this](const SettingValue& v) {
-                           input_.options().timeout_ms = std::get<int>(v);
-                           return ok();
-                       },
-                   .read = [this] { return SettingValue{input_.options().timeout_ms}; },
-                   .lua = [](const SettingValue& v) { return "vk.o.timeoutlen = " + lua_literal(v); }});
+    m_settings.add({.path = "Shortcuts.leader",
+                    .label = "leader key",
+                    .help = "<leader> in mappings: a key such as <Space> or ,",
+                    .value = keyNotation({m_input.options().leader}),
+                    .apply = [this](const SettingValue& v) -> CommandResult {
+                        const auto keys = parseKeys(std::get<std::string>(v));
+                        if (keys.size() != 1 || (keys[0].key == U'<' && keys[0].mods == ModNone)) {
+                            return {false, "leader must be one key"};
+                        }
+                        m_input.options().leader = keys[0].key;
+                        if (auto r = configureActions(m_actionSettings); !r.ok) {
+                            return r;
+                        }
+                        if (m_finderMode) {
+                            mapFinder();
+                        }
+                        return ok();
+                    },
+                    .read = [this] { return SettingValue{keyNotation({m_input.options().leader})}; },
+                    .lua = [](const SettingValue& v) { return "vk.g.mapleader = " + luaLiteral(v); }});
+    m_settings.add({.path = "Shortcuts.timeoutlen",
+                    .label = "key sequence timeout (ms)",
+                    .help = "how long to wait for the rest of a key sequence",
+                    .value = m_input.options().timeoutMs,
+                    .range = std::pair{0, 5000},
+                    .apply =
+                        [this](const SettingValue& v) {
+                            m_input.options().timeoutMs = std::get<int>(v);
+                            return ok();
+                        },
+                    .read = [this] { return SettingValue{m_input.options().timeoutMs}; },
+                    .lua = [](const SettingValue& v) { return "vk.o.timeoutlen = " + luaLiteral(v); }});
     // Editor
-    settings_.add({.path = "Editor.sidebar_width",
-                   .label = "sidebar width",
-                   .help = "the explorer column, in cells",
-                   .value = 30,
-                   .range = std::pair{10, 120},
-                   .apply =
-                       [this](const SettingValue& v) {
-                           sidebar_width_ = std::get<int>(v);
-                           if (explorer_ != kNoWindow && tree_.contains(explorer_)) {
-                               tree_.set_size(explorer_, SplitAxis::vertical, *sidebar_width_, grid_);
-                               relayout();
-                           }
-                           return ok();
-                       },
-                   .read =
-                       [this] {
-                           return SettingValue{
-                               sidebar_width_.value_or(declaration_ ? declaration_->width : 30)};
-                       }});
-    settings_.add({.path = "Editor.explorer",
-                   .label = "explorer on start",
-                   .help = "open the file explorer when the editor starts",
-                   .value = true,
-                   .restart = true});
+    m_settings.add({.path = "Editor.sidebar_width",
+                    .label = "sidebar width",
+                    .help = "the explorer column, in cells",
+                    .value = 30,
+                    .range = std::pair{10, 120},
+                    .apply =
+                        [this](const SettingValue& v) {
+                            m_sidebarWidth = std::get<int>(v);
+                            if (m_explorer != kNoWindow && m_tree.contains(m_explorer)) {
+                                m_tree.setSize(m_explorer, SplitAxis::Vertical, *m_sidebarWidth, m_grid);
+                                relayout();
+                            }
+                            return ok();
+                        },
+                    .read =
+                        [this] {
+                            return SettingValue{
+                                m_sidebarWidth.value_or(m_declaration ? m_declaration->width : 30)};
+                        }});
+    m_settings.add({.path = "Editor.explorer",
+                    .label = "explorer on start",
+                    .help = "open the file explorer when the editor starts",
+                    .value = true,
+                    .restart = true});
     // Finder
-    settings_.add({.path = "Finder.skip",
-                   .label = "skipped folders",
-                   .help = "folder names Files never enters (a trailing * matches a prefix); "
-                           "hidden ones are always skipped",
-                   .value = std::string("build build-* out node_modules"),
-                   .apply = [this](const SettingValue& v) {
-                       std::istringstream in(std::get<std::string>(v));
-                       skip_.clear();
-                       for (std::string word; in >> word;) {
-                           skip_.push_back(word);
-                       }
-                       file_cache_.clear(); // the next search lists the tree again
-                       return ok();
-                   }});
+    m_settings.add({.path = "Finder.skip",
+                    .label = "skipped folders",
+                    .help = "folder names Files never enters (a trailing * matches a prefix); "
+                            "hidden ones are always skipped",
+                    .value = std::string("build build-* out node_modules"),
+                    .apply = [this](const SettingValue& v) {
+                        std::istringstream in(std::get<std::string>(v));
+                        m_skip.clear();
+                        for (std::string word; in >> word;) {
+                            m_skip.push_back(word);
+                        }
+                        m_fileCache.clear(); // the next search lists the tree again
+                        return ok();
+                    }});
     // Text (the embedded Neovim)
     for (const auto& [option, label, on] : {std::tuple{"number", "line numbers", true},
                                             std::tuple{"relativenumber", "relative line numbers", false}}) {
-        settings_.add({.path = std::string("Text.") + option,
-                       .label = label,
-                       .help = std::string("Neovim's '") + option + "' in every text window",
-                       .value = on,
-                       .apply = [this, name = std::string(option)](const SettingValue& v) {
-                           set_text_option(name, std::get<bool>(v));
-                           return ok();
-                       }});
+        m_settings.add({.path = std::string("Text.") + option,
+                        .label = label,
+                        .help = std::string("Neovim's '") + option + "' in every text window",
+                        .value = on,
+                        .apply = [this, name = std::string(option)](const SettingValue& v) {
+                            setTextOption(name, std::get<bool>(v));
+                            return ok();
+                        }});
     }
 
-    register_buffer("settings",
-                    [this](std::string_view) { return std::make_shared<SettingsBuffer>(settings_); });
-    registry_.add("Settings",
-                  [this](const CommandArgs&) -> CommandResult {
-                      for (const auto& [id, b] : buffers_) {
-                          if (b->type() == "settings" && tree_.contains(id)) {
-                              return focus(id);
-                          }
-                      }
-                      return open(std::make_shared<SettingsBuffer>(settings_));
-                  },
-                  {.help = "shortcuts, editor and engine settings"});
-}
-
-void Workspace::add_action_setting(const Action& a) {
-    settings_.add({.path = "Shortcuts." + a.name,
-                   .label = a.label.empty() ? a.name : a.label,
-                   .help = ":" + a.name + " in Normal mode (empty: no shortcut)",
-                   .value = a.keys,
-                   .apply =
-                       [this, name = a.name](const SettingValue& v) {
-                           auto next = action_settings_;
-                           next[name].keys = std::get<std::string>(v);
-                           return configure_actions(std::move(next));
-                       },
-                   .read =
-                       [this, name = a.name] {
-                           for (const auto& e : effective_actions(actions_, action_settings_)) {
-                               if (e.name == name) {
-                                   return SettingValue{e.keys};
-                               }
+    registerBuffer("settings",
+                   [this](std::string_view) { return std::make_shared<SettingsBuffer>(m_settings); });
+    m_registry.add("Settings",
+                   [this](const CommandArgs&) -> CommandResult {
+                       for (const auto& [id, b] : m_buffers) {
+                           if (b->type() == "settings" && m_tree.contains(id)) {
+                               return focus(id);
                            }
-                           return SettingValue{std::string()};
-                       },
-                   .lua =
-                       [name = a.name](const SettingValue& v) {
-                           return "vk.action.configure(\"" + name + "\", {keys = " + lua_literal(v) + "})";
-                       }});
+                       }
+                       return open(std::make_shared<SettingsBuffer>(m_settings));
+                   },
+                   {.help = "shortcuts, editor and engine settings"});
 }
 
-void Workspace::set_text_option(const std::string& name, bool on) {
-    if (!text_) {
+void Workspace::addActionSetting(const Action& a) {
+    m_settings.add({.path = "Shortcuts." + a.name,
+                    .label = a.label.empty() ? a.name : a.label,
+                    .help = ":" + a.name + " in Normal mode (empty: no shortcut)",
+                    .value = a.keys,
+                    .apply =
+                        [this, name = a.name](const SettingValue& v) {
+                            auto next = m_actionSettings;
+                            next[name].keys = std::get<std::string>(v);
+                            return configureActions(std::move(next));
+                        },
+                    .read =
+                        [this, name = a.name] {
+                            for (const auto& e : effectiveActions(m_actions, m_actionSettings)) {
+                                if (e.name == name) {
+                                    return SettingValue{e.keys};
+                                }
+                            }
+                            return SettingValue{std::string()};
+                        },
+                    .lua =
+                        [name = a.name](const SettingValue& v) {
+                            return "vk.action.configure(\"" + name + "\", {keys = " + luaLiteral(v) + "})";
+                        }});
+}
+
+void Workspace::setTextOption(const std::string& name, bool on) {
+    if (!m_text) {
         return;
     }
     const auto line = "set " + std::string(on ? "" : "no") + name;
@@ -150,15 +150,15 @@ void Workspace::set_text_option(const std::string& name, bool on) {
             t->command(line);
         }
     };
-    for (const auto& [id, t] : texts_) {
+    for (const auto& [id, t] : m_texts) {
         apply(t);
     }
-    for (const auto& page : pages_) {
+    for (const auto& page : m_pages) {
         for (const auto& [id, t] : page.texts) {
             apply(t);
         }
     }
-    for (const auto& [id, docs] : hidden_) {
+    for (const auto& [id, docs] : m_hidden) {
         for (const auto& t : docs) {
             apply(t);
         }
@@ -169,7 +169,7 @@ bool Workspace::skipped(const std::string& name) const {
     if (name.starts_with('.')) {
         return true;
     }
-    for (const auto& pattern : skip_) {
+    for (const auto& pattern : m_skip) {
         if (pattern.ends_with('*') ? name.starts_with(std::string_view(pattern).substr(0, pattern.size() - 1))
                                    : name == pattern) {
             return true;

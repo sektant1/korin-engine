@@ -25,7 +25,7 @@ bool until(neovim::Session& session, F condition) {
 }
 
 void keys(TextBuffer& view, std::string_view text) {
-    for (auto key : parse_keys(text)) {
+    for (auto key : parseKeys(text)) {
         REQUIRE(view.key(key).ok);
     }
 }
@@ -33,7 +33,7 @@ void keys(TextBuffer& view, std::string_view text) {
 // The bundled config shows a 4-cell number gutter (guide 6.11); text starts after it.
 constexpr int kGutter = 4;
 
-std::string first_line(const TextBuffer& view) {
+std::string firstLine(const TextBuffer& view) {
     std::string text;
     const auto& grid = view.state().grid;
     for (int i = kGutter; i < grid.cols && i < static_cast<int>(grid.cells.size()); ++i) {
@@ -48,27 +48,27 @@ std::string first_line(const TextBuffer& view) {
 
 TEST_CASE("session: edit undo redo visual search and shared independent views") {
     neovim::Session session;
-    auto view = session.create_view();
+    auto view = session.createView();
     REQUIRE(view->resize(30, 8).ok);
     keys(*view, "ihello world<Esc>");
-    REQUIRE(until(session, [&] { return first_line(*view) == "hello world"; }));
+    REQUIRE(until(session, [&] { return firstLine(*view) == "hello world"; }));
     CHECK(view->state().modified);
     keys(*view, "u");
-    REQUIRE(until(session, [&] { return first_line(*view).empty(); }));
+    REQUIRE(until(session, [&] { return firstLine(*view).empty(); }));
     keys(*view, "<C-r>");
-    REQUIRE(until(session, [&] { return first_line(*view) == "hello world"; }));
+    REQUIRE(until(session, [&] { return firstLine(*view) == "hello world"; }));
     keys(*view, "0vll");
-    REQUIRE(until(session, [&] { return view->state().mode == Mode::visual; }));
+    REQUIRE(until(session, [&] { return view->state().mode == Mode::Visual; }));
     keys(*view, "<Esc>/world<CR>");
     REQUIRE(until(session, [&] { return view->state().cursor.col == kGutter + 6; }));
-    auto other = session.split_view(*view);
+    auto other = session.splitView(*view);
     REQUIRE(other->resize(15, 4).ok);
     REQUIRE(session.focus(*other).ok);
     keys(*other, "0");
     REQUIRE(until(session, [&] { return other->state().cursor.col == kGutter; }));
     CHECK(view->state().cursor.col == kGutter + 6);
     keys(*other, "iX<Esc>");
-    REQUIRE(until(session, [&] { return first_line(*view) == "Xhello world"; }));
+    REQUIRE(until(session, [&] { return firstLine(*view) == "Xhello world"; }));
     CHECK(view->state().document == other->state().document);
     REQUIRE(session.close(*other).ok);
     CHECK_FALSE(session.close(*view).ok);
@@ -87,7 +87,7 @@ TEST_CASE("session: file roundtrip treats special paths as data and protects dir
     } cleanup{root};
 
     neovim::Session session;
-    auto view = session.create_view();
+    auto view = session.createView();
     const auto path = (root / "hé ' | file.txt").string();
     REQUIRE(view->edit(path).ok);
     keys(*view, "ihello é<CR>second<Esc>");
@@ -99,7 +99,7 @@ TEST_CASE("session: file roundtrip treats special paths as data and protects dir
     CHECK(contents == "hello é\nsecond\n");
     REQUIRE(view->edit((root / "other").string()).ok);
     REQUIRE(view->edit(path).ok);
-    REQUIRE(until(session, [&] { return first_line(*view) == "hello é"; }));
+    REQUIRE(until(session, [&] { return firstLine(*view) == "hello é"; }));
     keys(*view, "iX<Esc>");
     REQUIRE(until(session, [&] { return view->state().modified; }));
     CHECK_FALSE(view->write((root / "missing" / "file").string()).ok);

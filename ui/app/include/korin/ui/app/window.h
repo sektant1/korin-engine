@@ -21,13 +21,13 @@ class Window {
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
 
-    SDL_Window* sdl() const { return window_; }
+    SDL_Window* sdl() const { return m_window; }
 
     // Drawable size in physical pixels.
-    void pixel_size(int& w, int& h) const;
+    void pixelSize(int& w, int& h) const;
 
   private:
-    SDL_Window* window_ = nullptr;
+    SDL_Window* m_window = nullptr;
 };
 
 } // namespace kr::ui::app

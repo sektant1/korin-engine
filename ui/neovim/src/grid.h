@@ -8,7 +8,7 @@ namespace kr::ui::neovim {
 
 class Redraw {
   public:
-    explicit Redraw(Palette palette = {}) : palette_(palette) {}
+    explicit Redraw(Palette palette = {}) : m_palette(palette) {}
 
     void apply(std::string_view name, const msgpack::object& args);
     void batch(const msgpack::object& events);
@@ -21,12 +21,12 @@ class Redraw {
 
   private:
     Token token(int rgb, Token fallback) const;
-    Palette palette_;
-    std::map<int, TextState> pending_;
-    std::map<int, TextCell> highlights_;
-    TextPrompt prompt_pending_;
-    TextPopup popup_pending_;
-    Mode mode_ = Mode::normal;
+    Palette m_palette;
+    std::map<int, TextState> m_pending;
+    std::map<int, TextCell> m_highlights;
+    TextPrompt m_promptPending;
+    TextPopup m_popupPending;
+    Mode m_mode = Mode::Normal;
 };
 
 } // namespace kr::ui::neovim

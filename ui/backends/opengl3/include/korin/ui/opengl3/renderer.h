@@ -6,7 +6,7 @@
 // (SDL_GL_GetProcAddress, glfwGetProcAddress, eglGetProcAddress...), which must also
 // resolve GL 1.x entry points (SDL and GLFW do).
 //
-//   kr::ui::opengl3::Renderer ui({.get_proc_address = SDL_GL_GetProcAddress}, atlas);
+//   kr::ui::opengl3::Renderer ui({.getProcAddress = SDL_GL_GetProcAddress}, atlas);
 //   // each frame, with the context current and the target framebuffer bound:
 //   ui.render(theme, metrics, frame.windows, width_px, height_px);
 //   ui.render(theme, metrics, frame.overlays, width_px, height_px);
@@ -17,12 +17,12 @@
 //
 // Host images (a game view): any GL texture name is its TextureId.
 //
-//   canvas.image(rect, kr::ui::opengl3::texture_id(scene_color_tex));
+//   canvas.image(rect, kr::ui::opengl3::textureId(scene_color_tex));
 //
 // The texture's own filter and wrap parameters apply. It is drawn opaque.
 //
 // Color space: with GL_FRAMEBUFFER_SRGB enabled on an sRGB framebuffer, pass
-// ColorSpace::linear; otherwise ColorSpace::srgb. Either way text on `editor` lands
+// ColorSpace::Linear; otherwise ColorSpace::Srgb. Either way text on `editor` lands
 // as #E6E1D6 (guide 11.2).
 #pragma once
 
@@ -39,15 +39,15 @@ namespace kr::ui::opengl3 {
 using GetProcAddress = void* (*)(const char* name);
 
 struct InitInfo {
-    GetProcAddress get_proc_address = nullptr;
-    ColorSpace color_space = ColorSpace::srgb;
+    GetProcAddress getProcAddress = nullptr;
+    ColorSpace colorSpace = ColorSpace::Srgb;
     // "#version 330 core" for desktop GL 3.3+, "#version 300 es" for GLES 3 / WebGL 2.
-    const char* glsl_version = "#version 330 core";
+    const char* glslVersion = "#version 330 core";
 };
 
 // The TextureId of a host GL texture name, like ImGui's ImTextureID.
-inline TextureId texture_id(unsigned int gl_texture) {
-    return gl_texture;
+inline TextureId textureId(unsigned int glTexture) {
+    return glTexture;
 }
 
 class Renderer {
@@ -64,21 +64,21 @@ class Renderer {
     // physical px. Uploads new glyphs first.
     void render(const Theme& theme, const CellMetrics& metrics, const DrawList& list, int width, int height);
     // Draws already tessellated data (kr::ui::tessellate with this atlas). Upload the
-    // atlas first with update_atlas() if it is dirty.
+    // atlas first with updateAtlas() if it is dirty.
     void render(const DrawData& data, int width, int height);
     // Uploads the atlas' dirty rect, if any, and clears it.
-    void update_atlas();
+    void updateAtlas();
 
-    ColorSpace color_space() const { return color_space_; }
+    ColorSpace colorSpace() const { return m_colorSpace; }
 
   private:
     struct Gl;
-    std::unique_ptr<Gl> gl_;
-    FontAtlas& atlas_;
-    ColorSpace color_space_;
-    unsigned int program_ = 0, vao_ = 0, vbo_ = 0, ibo_ = 0, atlas_tex_ = 0;
-    int u_viewport_ = -1, u_opaque_ = -1, u_tex_ = -1;
-    DrawData data_; // reused by render(list)
+    std::unique_ptr<Gl> m_gl;
+    FontAtlas& m_atlas;
+    ColorSpace m_colorSpace;
+    unsigned int m_program = 0, m_vao = 0, m_vbo = 0, m_ibo = 0, m_atlasTex = 0;
+    int m_uViewport = -1, m_uOpaque = -1, m_uTex = -1;
+    DrawData m_data; // reused by render(list)
 };
 
 } // namespace kr::ui::opengl3

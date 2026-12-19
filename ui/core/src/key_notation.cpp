@@ -18,12 +18,12 @@ struct Named {
 
 // First spelling of each key is the one key_notation writes.
 constexpr std::array<Named, 25> kNamed{{
-    {"CR", key::enter},  {"Enter", key::enter},  {"Return", key::enter}, {"Esc", key::escape},
-    {"Tab", key::tab},   {"BS", key::backspace}, {"Left", key::left},    {"Right", key::right},
-    {"Up", key::up},     {"Down", key::down},    {"Space", U' '},        {"lt", U'<'},
-    {"Bslash", U'\\'},   {"F1", key::f(1)},      {"F2", key::f(2)},      {"F3", key::f(3)},
-    {"F4", key::f(4)},   {"F5", key::f(5)},      {"F6", key::f(6)},      {"F7", key::f(7)},
-    {"F8", key::f(8)},   {"F9", key::f(9)},      {"F10", key::f(10)},    {"F11", key::f(11)},
+    {"CR", key::kEnter}, {"Enter", key::kEnter},  {"Return", key::kEnter}, {"Esc", key::kEscape},
+    {"Tab", key::kTab},  {"BS", key::kBackspace}, {"Left", key::kLeft},    {"Right", key::kRight},
+    {"Up", key::kUp},    {"Down", key::kDown},    {"Space", U' '},         {"lt", U'<'},
+    {"Bslash", U'\\'},   {"F1", key::f(1)},       {"F2", key::f(2)},       {"F3", key::f(3)},
+    {"F4", key::f(4)},   {"F5", key::f(5)},       {"F6", key::f(6)},       {"F7", key::f(7)},
+    {"F8", key::f(8)},   {"F9", key::f(9)},       {"F10", key::f(10)},     {"F11", key::f(11)},
     {"F12", key::f(12)},
 }};
 
@@ -34,7 +34,7 @@ bool iequals(std::string_view a, std::string_view b) {
            });
 }
 
-std::optional<char32_t> named_key(std::string_view name) {
+std::optional<char32_t> namedKey(std::string_view name) {
     for (const auto& n : kNamed) {
         if (iequals(n.name, name)) {
             return n.key;
@@ -44,7 +44,7 @@ std::optional<char32_t> named_key(std::string_view name) {
 }
 
 // Parses the inside of "<...>" (without the brackets).
-std::optional<KeyEvent> parse_bracket(std::string_view body, char32_t leader) {
+std::optional<KeyEvent> parseBracket(std::string_view body, char32_t leader) {
     if (iequals(body, "leader")) {
         return KeyEvent{leader};
     }
@@ -53,35 +53,35 @@ std::optional<KeyEvent> parse_bracket(std::string_view body, char32_t leader) {
     while (body.size() > 2 && body[1] == '-') {
         switch (std::tolower(static_cast<unsigned char>(body[0]))) {
         case 'c':
-            ev.mods |= mod_ctrl;
+            ev.mods |= ModCtrl;
             break;
         case 'm':
         case 'a':
-            ev.mods |= mod_alt;
+            ev.mods |= ModAlt;
             break;
         case 's':
-            ev.mods |= mod_shift;
+            ev.mods |= ModShift;
             break;
         case 'd':
-            ev.mods |= mod_super;
+            ev.mods |= ModSuper;
             break;
         default:
             return std::nullopt;
         }
         body.remove_prefix(2);
     }
-    if (auto k = named_key(body)) {
+    if (auto k = namedKey(body)) {
         ev.key = *k;
         return ev;
     }
     // A single code point after modifiers: <C-w>, <M-é>. Letters are stored lowercase,
     // as the platform backend delivers Ctrl chords.
-    if (ev.mods == mod_none) {
+    if (ev.mods == ModNone) {
         return std::nullopt;
     }
     const std::string s(body);
     std::size_t i = 0;
-    const char32_t cp = next_codepoint(s, i);
+    const char32_t cp = nextCodepoint(s, i);
     if (i != s.size()) {
         return std::nullopt;
     }
@@ -91,18 +91,18 @@ std::optional<KeyEvent> parse_bracket(std::string_view body, char32_t leader) {
 
 } // namespace
 
-std::string key_notation(const KeyEvent& ev) {
+std::string keyNotation(const KeyEvent& ev) {
     std::string mods;
-    if (ev.mods & mod_ctrl) {
+    if (ev.mods & ModCtrl) {
         mods += "C-";
     }
-    if (ev.mods & mod_alt) {
+    if (ev.mods & ModAlt) {
         mods += "M-";
     }
-    if (ev.mods & mod_shift) {
+    if (ev.mods & ModShift) {
         mods += "S-";
     }
-    if (ev.mods & mod_super) {
+    if (ev.mods & ModSuper) {
         mods += "D-";
     }
 
@@ -115,7 +115,7 @@ std::string key_notation(const KeyEvent& ev) {
     }
     if (name.empty()) {
         std::string glyph;
-        append_utf8(glyph, ev.key);
+        appendUtf8(glyph, ev.key);
         if (mods.empty()) {
             return glyph;
         }
@@ -124,15 +124,15 @@ std::string key_notation(const KeyEvent& ev) {
     return "<" + mods + name + ">";
 }
 
-std::string keys_notation(const std::vector<KeyEvent>& keys) {
+std::string keysNotation(const std::vector<KeyEvent>& keys) {
     std::string out;
     for (const auto& k : keys) {
-        out += key_notation(k);
+        out += keyNotation(k);
     }
     return out;
 }
 
-std::vector<KeyEvent> parse_keys(std::string_view s, char32_t leader) {
+std::vector<KeyEvent> parseKeys(std::string_view s, char32_t leader) {
     std::vector<KeyEvent> out;
     const std::string str(s);
     std::size_t i = 0;
@@ -140,7 +140,7 @@ std::vector<KeyEvent> parse_keys(std::string_view s, char32_t leader) {
         if (str[i] == '<') {
             const auto close = str.find('>', i + 1);
             if (close != std::string::npos) {
-                if (auto ev = parse_bracket(std::string_view(str).substr(i + 1, close - i - 1), leader)) {
+                if (auto ev = parseBracket(std::string_view(str).substr(i + 1, close - i - 1), leader)) {
                     out.push_back(*ev);
                     i = close + 1;
                     continue;
@@ -150,7 +150,7 @@ std::vector<KeyEvent> parse_keys(std::string_view s, char32_t leader) {
             ++i;
             continue;
         }
-        out.push_back({next_codepoint(str, i)});
+        out.push_back({nextCodepoint(str, i)});
     }
     return out;
 }

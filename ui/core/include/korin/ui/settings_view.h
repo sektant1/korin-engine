@@ -15,7 +15,7 @@ namespace kr::ui {
 
 class SettingsBuffer final : public Buffer {
   public:
-    explicit SettingsBuffer(Settings& settings) : settings_(settings) {}
+    explicit SettingsBuffer(Settings& settings) : m_settings(settings) {}
 
     std::string title() const override { return "settings"; }
 
@@ -26,24 +26,24 @@ class SettingsBuffer final : public Buffer {
     void mouse(const MouseEvent&) override;
     bool paste(std::string_view utf8) override;
 
-    CommandResult write() override { return settings_.save(); }
+    CommandResult write() override { return m_settings.save(); }
 
     StatusLine status() const override;
     std::vector<HelpKey> help() const override;
 
-    std::size_t cursor() const { return cursor_; } // index into Settings::entries()
+    std::size_t cursor() const { return m_cursor; } // index into Settings::entries()
 
-    bool editing() const { return editor_.has_value(); }
+    bool editing() const { return m_editor.has_value(); }
 
-    const std::string& feedback() const { return feedback_; }
+    const std::string& feedback() const { return m_feedback; }
 
   private:
-    Settings& settings_;
-    std::size_t cursor_ = 0;
-    int first_ = 0; // first visible line
-    std::optional<LineEditor> editor_;
-    std::string feedback_;
-    std::vector<std::pair<Rect, std::size_t>> rows_; // from the last draw
+    Settings& m_settings;
+    std::size_t m_cursor = 0;
+    int m_first = 0; // first visible line
+    std::optional<LineEditor> m_editor;
+    std::string m_feedback;
+    std::vector<std::pair<Rect, std::size_t>> m_rows; // from the last draw
 
     void move(int delta);
     void step(int delta);

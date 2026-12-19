@@ -35,7 +35,7 @@ struct Session::Impl : std::enable_shared_from_this<Impl> {
 
         CommandResult key(const KeyEvent& key) override {
             return run([&](Impl& s) {
-                std::string text = key_notation(key);
+                std::string text = keyNotation(key);
                 if (text == "<") {
                     text = "<LT>";
                 }
@@ -47,7 +47,7 @@ struct Session::Impl : std::enable_shared_from_this<Impl> {
                     }
                     text.erase(0, n);
                 }
-                s.update_mode();
+                s.updateMode();
             });
         }
 
@@ -123,7 +123,7 @@ korin_ui.snapshot()
     }
 
     std::map<int, TextState> metadata;
-    Mode mode = Mode::normal;
+    Mode mode = Mode::Normal;
     bool pending = false;
     int focused = 0;
     std::uint64_t revision = 0;
@@ -144,7 +144,7 @@ korin_ui.snapshot()
                "--noplugin",
                "--cmd",
                "set shortmess+=I"},
-              options.timeout_ms),
+              options.timeoutMs),
           redraw(options.palette) {
         rpc.notification = [this](std::string_view name, const msgpack::object& args) {
             if (name == "redraw") {
@@ -174,46 +174,46 @@ korin_ui.snapshot()
                                                         {"ext_cmdline", true},
                                                         {"ext_popupmenu", true},
                                                         {"ext_messages", true}}});
-        lua(bundled_config(options.palette), std::tuple{channel});
+        lua(bundledConfig(options.palette), std::tuple{channel});
     }
 
-    void update_mode() {
+    void updateMode() {
         auto result = rpc.call("nvim_get_mode", std::tuple{});
-        const auto* mode_value = field(result.get(), "mode");
-        if (!mode_value) {
+        const auto* modeValue = field(result.get(), "mode");
+        if (!modeValue) {
             return;
         }
-        const auto text = string(*mode_value);
-        mode = text.starts_with("i") || text.starts_with("R") ? Mode::insert
-               : text.starts_with("V")                        ? Mode::visual_line
+        const auto text = string(*modeValue);
+        mode = text.starts_with("i") || text.starts_with("R") ? Mode::Insert
+               : text.starts_with("V")                        ? Mode::VisualLine
                : text.starts_with("v") || text.starts_with("\x16") || text.starts_with("s") ||
                        text.starts_with("S")
-                   ? Mode::visual
-               : text.starts_with("c") ? Mode::command
-                                       : Mode::normal;
+                   ? Mode::Visual
+               : text.starts_with("c") ? Mode::Command
+                                       : Mode::Normal;
         const auto* blocking = field(result.get(), "blocking");
-        pending = text.starts_with("no") || (blocking && blocking->as<bool>() && mode == Mode::normal);
+        pending = text.starts_with("no") || (blocking && blocking->as<bool>() && mode == Mode::Normal);
     }
 
     // What the views were last copied from: unchanged, the copy (whole grids) is skipped.
-    std::uint64_t synced_revision = ~std::uint64_t{0};
-    Mode synced_mode = Mode::normal;
-    bool synced_pending = false;
-    int synced_focus = 0;
-    std::size_t synced_views = 0;
+    std::uint64_t syncedRevision = ~std::uint64_t{0};
+    Mode syncedMode = Mode::Normal;
+    bool syncedPending = false;
+    int syncedFocus = 0;
+    std::size_t syncedViews = 0;
 
     void sync() {
         rpc.pump();
         const auto current = redraw.revision + revision;
-        if (current == synced_revision && mode == synced_mode && pending == synced_pending &&
-            focused == synced_focus && views.size() == synced_views) {
+        if (current == syncedRevision && mode == syncedMode && pending == syncedPending &&
+            focused == syncedFocus && views.size() == syncedViews) {
             return;
         }
-        synced_revision = current;
-        synced_mode = mode;
-        synced_pending = pending;
-        synced_focus = focused;
-        synced_views = views.size();
+        syncedRevision = current;
+        syncedMode = mode;
+        syncedPending = pending;
+        syncedFocus = focused;
+        syncedViews = views.size();
         for (const auto& [win, weak] : views) {
             auto view = weak.lock();
             if (!view) {
@@ -221,10 +221,10 @@ korin_ui.snapshot()
             }
             if (auto it = redraw.windows.find(win); it != redraw.windows.end()) {
                 if (auto state = redraw.states.find(it->second); state != redraw.states.end()) {
-                    const auto old_cursor = view->value.cursor;
+                    const auto oldCursor = view->value.cursor;
                     view->value = state->second;
                     if (win != focused) {
-                        view->value.cursor = old_cursor;
+                        view->value.cursor = oldCursor;
                     }
                 }
             }
@@ -257,32 +257,32 @@ return win
         view->window = integer(result.get());
         views[view->window] = view;
         focused = view->window;
-        synced_revision = ~std::uint64_t{0}; // the new view needs its first copy
-        update_mode();
+        syncedRevision = ~std::uint64_t{0}; // the new view needs its first copy
+        updateMode();
         sync();
         return view;
     }
 };
 
-Session::Session(SessionOptions options) : impl_(std::make_shared<Impl>(options)) {
+Session::Session(SessionOptions options) : m_impl(std::make_shared<Impl>(options)) {
 }
 
 Session::~Session() = default;
 
-std::shared_ptr<TextBuffer> Session::create_view() {
-    return impl_->create();
+std::shared_ptr<TextBuffer> Session::createView() {
+    return m_impl->create();
 }
 
-std::shared_ptr<TextBuffer> Session::split_view(const TextBuffer& source) {
-    const auto view = impl_->find(source);
+std::shared_ptr<TextBuffer> Session::splitView(const TextBuffer& source) {
+    const auto view = m_impl->find(source);
     if (!view) {
         throw std::runtime_error("foreign text view");
     }
-    return impl_->create(view->window);
+    return m_impl->create(view->window);
 }
 
 CommandResult Session::focus(TextBuffer& buffer) {
-    const auto view = impl_->find(buffer);
+    const auto view = m_impl->find(buffer);
     if (!view) {
         return {false, "foreign text view"};
     }
@@ -293,12 +293,12 @@ CommandResult Session::focus(TextBuffer& buffer) {
         s.rpc.call("nvim_input", std::tuple{std::string("<Esc>")});
         s.lua("local w=...; vim.api.nvim_set_current_win(w); korin_ui.snapshot()", std::tuple{view->window});
         s.focused = view->window;
-        s.update_mode();
+        s.updateMode();
     });
 }
 
 CommandResult Session::close(TextBuffer& buffer, bool force) {
-    const auto view = impl_->find(buffer);
+    const auto view = m_impl->find(buffer);
     if (!view) {
         return {false, "foreign text view"};
     }
@@ -321,27 +321,27 @@ korin_ui.snapshot()
 }
 
 bool Session::poll() {
-    const auto old = impl_->redraw.revision + impl_->revision;
-    impl_->rpc.pump();
-    impl_->update_mode();
-    impl_->sync();
-    return old != impl_->redraw.revision + impl_->revision;
+    const auto old = m_impl->redraw.revision + m_impl->revision;
+    m_impl->rpc.pump();
+    m_impl->updateMode();
+    m_impl->sync();
+    return old != m_impl->redraw.revision + m_impl->revision;
 }
 
 const TextPrompt& Session::prompt() const {
-    return impl_->redraw.prompt;
+    return m_impl->redraw.prompt;
 }
 
 const TextPopup& Session::popup() const {
-    return impl_->redraw.popup;
+    return m_impl->redraw.popup;
 }
 
 const CommandResult& Session::message() const {
-    return impl_->redraw.message;
+    return m_impl->redraw.message;
 }
 
 bool Session::alive() const {
-    return impl_->rpc.alive();
+    return m_impl->rpc.alive();
 }
 
 } // namespace kr::ui::neovim

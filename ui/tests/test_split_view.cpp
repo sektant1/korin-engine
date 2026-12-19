@@ -6,17 +6,17 @@ using namespace kr::ui;
 
 namespace {
 CellMetrics metrics(int scale) {
-    return make_cell_metrics(Theme{}, scale, 0.6f, 1.02f, 0.3f);
+    return makeCellMetrics(Theme{}, scale, 0.6f, 1.02f, 0.3f);
 }
 } // namespace
 
 TEST_CASE("cells map to whole pixels; the last row/column absorbs the remainder") {
     const auto m = metrics(1); // 10 x 19
     const Rect area{0, 0, 805, 400};
-    const CellRect grid = grid_for(area, m);
+    const CellRect grid = gridFor(area, m);
     CHECK(grid == CellRect{0, 0, 80, 21});
-    CHECK(cells_to_px({0, 0, 40, 10}, grid, area, m) == Rect{0, 0, 400, 190});
-    CHECK(cells_to_px({41, 0, 39, 21}, grid, area, m) == Rect{410, 0, 395, 400});
+    CHECK(cellsToPx({0, 0, 40, 10}, grid, area, m) == Rect{0, 0, 400, 190});
+    CHECK(cellsToPx({41, 0, 39, 21}, grid, area, m) == Rect{410, 0, 395, 400});
 }
 
 TEST_CASE("frame: editor fills, centred 1 px separators, 1 px accent focus outline") {
@@ -26,31 +26,31 @@ TEST_CASE("frame: editor fills, centred 1 px separators, 1 px accent focus outli
         const auto m = metrics(s);
         LayoutTree t;
         const WindowId a = t.vsplit(1);
-        const Rect area{0, 0, 90 * m.cell_w(), 30 * m.cell_h()};
-        const CellRect grid = grid_for(area, m);
+        const Rect area{0, 0, 90 * m.cellW(), 30 * m.cellH()};
+        const CellRect grid = gridFor(area, m);
         DrawList dl;
         Canvas c(th, m, dl);
-        auto views = draw_split_view(c, t.layout(grid), grid, area);
-        draw_focus_outline(c, views, a);
+        auto views = drawSplitView(c, t.layout(grid), grid, area);
+        drawFocusOutline(c, views, a);
         REQUIRE(views.size() == 2);
-        int line_rules = 0, accent = 0;
+        int lineRules = 0, accent = 0;
         for (const auto& cmd : dl.cmds) {
             const auto& f = std::get<FillCmd>(cmd);
-            if (f.color == Token::line) {
-                ++line_rules;
+            if (f.color == Token::Line) {
+                ++lineRules;
                 CHECK(f.rect.w == s); // 1 logical px
                 // centred in the separator column
-                const int col_x = views[0].px.right();
-                CHECK(f.rect.x == col_x + (m.cell_w() - s) / 2);
+                const int colX = views[0].px.right();
+                CHECK(f.rect.x == colX + (m.cellW() - s) / 2);
             }
-            if (f.color == Token::accent) {
+            if (f.color == Token::Accent) {
                 ++accent;
                 CHECK((f.rect.w == s || f.rect.h == s));
                 CHECK(f.rect.x >= views[0].px.x);
                 CHECK(f.rect.right() <= views[0].px.right());
             }
         }
-        CHECK(line_rules == 1);
+        CHECK(lineRules == 1);
         CHECK(accent == 4);
     }
 }

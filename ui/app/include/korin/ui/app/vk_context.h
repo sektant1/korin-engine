@@ -17,9 +17,9 @@ struct SDL_Window;
 namespace kr::ui::app {
 
 struct VkContextDesc {
-    bool prefer_srgb = true; // *_SRGB swapchain: shaders get linear colors (guide 11.2)
+    bool preferSrgb = true;  // *_SRGB swapchain: shaders get linear colors (guide 11.2)
     bool validation = false; // VK_LAYER_KHRONOS_validation if present
-    int gpu_index = -1;      // -1: pick automatically
+    int gpuIndex = -1;       // -1: pick automatically
 };
 
 struct Readback {
@@ -41,74 +41,74 @@ class VkContext {
         VkImage image;
         VkImageView view;
         VkExtent2D extent;
-        std::uint32_t image_index;
-        std::uint32_t frame_index; // 0..kFramesInFlight-1
+        std::uint32_t imageIndex;
+        std::uint32_t frameIndex; // 0..kFramesInFlight-1
     };
 
     // Waits for the frame slot, acquires an image and starts the command buffer with
     // the image in COLOR_ATTACHMENT_OPTIMAL. Returns nullopt when nothing can be drawn
     // (e.g. a zero-sized window).
-    std::optional<Frame> begin_frame(int pixel_w, int pixel_h);
+    std::optional<Frame> beginFrame(int pixelW, int pixelH);
     // Starts / ends dynamic rendering into the frame's swapchain image.
-    void begin_rendering(const Frame& f, VkClearColorValue clear) const;
-    void end_rendering(const Frame& f) const;
+    void beginRendering(const Frame& f, VkClearColorValue clear) const;
+    void endRendering(const Frame& f) const;
 
     // Transitions to present, submits and presents. With `readback`, also copies the
     // image to host memory before presenting and waits for it.
-    void end_frame(const Frame& f, Readback* readback = nullptr);
+    void endFrame(const Frame& f, Readback* readback = nullptr);
 
     // Records and runs a one-off command buffer, waiting for completion.
     void immediate(const std::function<void(VkCommandBuffer)>& record);
-    void wait_idle() const;
+    void waitIdle() const;
 
-    std::uint32_t memory_type(std::uint32_t type_bits, VkMemoryPropertyFlags props) const;
+    std::uint32_t memoryType(std::uint32_t typeBits, VkMemoryPropertyFlags props) const;
 
-    VkInstance instance() const { return instance_; }
+    VkInstance instance() const { return m_instance; }
 
-    VkQueue queue() const { return queue_; }
+    VkQueue queue() const { return m_queue; }
 
-    std::uint32_t queue_family() const { return queue_family_; }
+    std::uint32_t queueFamily() const { return m_queueFamily; }
 
-    std::uint32_t image_count() const { return static_cast<std::uint32_t>(images_.size()); }
+    std::uint32_t imageCount() const { return static_cast<std::uint32_t>(m_images.size()); }
 
-    VkPhysicalDevice physical_device() const { return phys_; }
+    VkPhysicalDevice physicalDevice() const { return m_phys; }
 
-    VkDevice device() const { return device_; }
+    VkDevice device() const { return m_device; }
 
-    VkFormat swap_format() const { return swap_format_; }
+    VkFormat swapFormat() const { return m_swapFormat; }
 
-    bool srgb_target() const { return srgb_target_; }
+    bool srgbTarget() const { return m_srgbTarget; }
 
-    const char* gpu_name() const { return gpu_name_.data(); }
+    const char* gpuName() const { return m_gpuName.data(); }
 
   private:
-    void create_instance(const VkContextDesc& desc);
-    void pick_device(int gpu_index);
-    void create_device();
-    void create_swapchain(int pixel_w, int pixel_h);
-    void destroy_swapchain();
+    void createInstance(const VkContextDesc& desc);
+    void pickDevice(int gpuIndex);
+    void createDevice();
+    void createSwapchain(int pixelW, int pixelH);
+    void destroySwapchain();
 
-    SDL_Window* window_ = nullptr;
-    VkInstance instance_ = VK_NULL_HANDLE;
-    VkDebugUtilsMessengerEXT messenger_ = VK_NULL_HANDLE;
-    VkSurfaceKHR surface_ = VK_NULL_HANDLE;
-    VkPhysicalDevice phys_ = VK_NULL_HANDLE;
-    VkDevice device_ = VK_NULL_HANDLE;
-    VkQueue queue_ = VK_NULL_HANDLE;
-    std::uint32_t queue_family_ = 0;
-    std::array<char, VK_MAX_PHYSICAL_DEVICE_NAME_SIZE> gpu_name_{};
-    bool prefer_srgb_ = true;
+    SDL_Window* m_window = nullptr;
+    VkInstance m_instance = VK_NULL_HANDLE;
+    VkDebugUtilsMessengerEXT m_messenger = VK_NULL_HANDLE;
+    VkSurfaceKHR m_surface = VK_NULL_HANDLE;
+    VkPhysicalDevice m_phys = VK_NULL_HANDLE;
+    VkDevice m_device = VK_NULL_HANDLE;
+    VkQueue m_queue = VK_NULL_HANDLE;
+    std::uint32_t m_queueFamily = 0;
+    std::array<char, VK_MAX_PHYSICAL_DEVICE_NAME_SIZE> m_gpuName{};
+    bool m_preferSrgb = true;
 
-    VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
-    VkFormat swap_format_ = VK_FORMAT_UNDEFINED;
-    VkExtent2D extent_{};
-    bool srgb_target_ = false;
-    bool needs_recreate_ = false;
-    std::vector<VkImage> images_;
-    std::vector<VkImageView> views_;
-    std::vector<VkSemaphore> render_done_; // one per swapchain image
+    VkSwapchainKHR m_swapchain = VK_NULL_HANDLE;
+    VkFormat m_swapFormat = VK_FORMAT_UNDEFINED;
+    VkExtent2D m_extent{};
+    bool m_srgbTarget = false;
+    bool m_needsRecreate = false;
+    std::vector<VkImage> m_images;
+    std::vector<VkImageView> m_views;
+    std::vector<VkSemaphore> m_renderDone; // one per swapchain image
 
-    VkCommandPool pool_ = VK_NULL_HANDLE;
+    VkCommandPool m_pool = VK_NULL_HANDLE;
 
     struct Slot {
         VkCommandBuffer cmd = VK_NULL_HANDLE;
@@ -116,8 +116,8 @@ class VkContext {
         VkSemaphore acquired = VK_NULL_HANDLE;
     };
 
-    std::array<Slot, kFramesInFlight> slots_{};
-    std::uint32_t frame_ = 0;
+    std::array<Slot, kFramesInFlight> m_slots{};
+    std::uint32_t m_frame = 0;
 };
 
 } // namespace kr::ui::app

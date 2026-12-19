@@ -4,7 +4,7 @@
 
 namespace kr::ui::neovim {
 
-std::string bundled_config(const Palette& palette) {
+std::string bundledConfig(const Palette& palette) {
     std::string code = R"lua(
 local channel = ...
 vim.o.termguicolors = true
@@ -60,33 +60,33 @@ vim.api.nvim_create_autocmd(
         code += "vim.api.nvim_set_hl(0, '" + std::string(name) + "', {fg='" + hex(fg) + "', bg='" + hex(bg) +
                 "', bold=" + (bold ? "true" : "false") + "})\n";
     };
-    highlight("Normal", Token::code_text, Token::code_bg);
-    highlight("NormalFloat", Token::code_text, Token::code_bg);
-    highlight("NonText", Token::muted, Token::code_bg);
-    highlight("EndOfBuffer", Token::muted, Token::code_bg);
-    highlight("LineNr", Token::muted, Token::code_bg);
-    highlight("CursorLineNr", Token::text, Token::code_bg);
-    highlight("Visual", Token::text, Token::line);
-    highlight("Search", Token::desk, Token::link);
-    highlight("IncSearch", Token::desk, Token::accent);
-    highlight("Pmenu", Token::text, Token::chrome);
-    highlight("PmenuSel", Token::text, Token::line);
+    highlight("Normal", Token::CodeText, Token::CodeBg);
+    highlight("NormalFloat", Token::CodeText, Token::CodeBg);
+    highlight("NonText", Token::Muted, Token::CodeBg);
+    highlight("EndOfBuffer", Token::Muted, Token::CodeBg);
+    highlight("LineNr", Token::Muted, Token::CodeBg);
+    highlight("CursorLineNr", Token::Text, Token::CodeBg);
+    highlight("Visual", Token::Text, Token::Line);
+    highlight("Search", Token::Desk, Token::Link);
+    highlight("IncSearch", Token::Desk, Token::Accent);
+    highlight("Pmenu", Token::Text, Token::Chrome);
+    highlight("PmenuSel", Token::Text, Token::Line);
     for (const char* name : {"Statement", "Conditional", "Repeat", "Keyword", "Operator", "Exception"}) {
-        highlight(name, Token::code_kw, Token::code_bg);
+        highlight(name, Token::CodeKw, Token::CodeBg);
     }
     for (const char* name : {"Type", "Structure", "StorageClass", "Typedef"}) {
-        highlight(name, Token::code_ty, Token::code_bg);
+        highlight(name, Token::CodeTy, Token::CodeBg);
     }
     for (const char* name : {"Function", "Identifier"}) {
-        highlight(name, Token::code_fn, Token::code_bg);
+        highlight(name, Token::CodeFn, Token::CodeBg);
     }
     for (const char* name : {"String", "Character"}) {
-        highlight(name, Token::code_str, Token::code_bg);
+        highlight(name, Token::CodeStr, Token::CodeBg);
     }
     for (const char* name : {"Number", "Boolean", "Float", "Constant"}) {
-        highlight(name, Token::code_num, Token::code_bg);
+        highlight(name, Token::CodeNum, Token::CodeBg);
     }
-    highlight("Comment", Token::code_cm, Token::code_bg);
+    highlight("Comment", Token::CodeCm, Token::CodeBg);
     return code;
 }
 

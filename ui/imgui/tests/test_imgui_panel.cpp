@@ -26,7 +26,7 @@ struct Context {
         io.IniFilename = nullptr;
         io.DisplaySize = {1280, 600};
         io.DeltaTime = 1.0f / 60.0f;
-        imgui::add_font();
+        imgui::addFont();
     }
 
     ~Context() { ImGui::DestroyContext(); }
@@ -34,7 +34,7 @@ struct Context {
 
 struct Frame {
     Theme theme;
-    CellMetrics m = make_cell_metrics(theme, 1, 0.6f, 1.02f, 0.3f);
+    CellMetrics m = makeCellMetrics(theme, 1, 0.6f, 1.02f, 0.3f);
     DrawList windows, overlays;
 
     void run(Workspace& ws, float scale = 1.0f) {
@@ -43,7 +43,7 @@ struct Frame {
         Canvas a(theme, m, windows), b(theme, m, overlays);
         ws.frame(a, b, 1280, 600);
         ImGui::NewFrame();
-        imgui::submit_panels(scale);
+        imgui::submitPanels(scale);
         ImGui::Render();
     }
 };
@@ -62,8 +62,8 @@ TEST_CASE("fields: bounds choices and typed lists survive commit and undo") {
                      {"A", "list", ScalarList{1, 2}}}};
     auto& fields = live.fields;
     fields[0].range = Range{1, 5};
-    fields[3].kind = FieldKind::color;
-    fields[4].kind = FieldKind::asset;
+    fields[3].kind = FieldKind::Color;
+    fields[4].kind = FieldKind::Asset;
     fields[4].choices = {{4, "a"}, {9, "b"}};
     m.describe = [&](auto) { return live; };
     m.apply = [&](auto, const Changes& changes) {
@@ -97,7 +97,7 @@ TEST_CASE("fields: keyboard steps vector components and skips read-only custom e
     Workspace ws;
     auto m = std::make_shared<imgui::InspectorModel>();
     imgui::Inspection live{"Test", {{"A", "pos", imgui::Vec3{}}, {"A", "lock", 1}}};
-    live.fields[1].read_only = true;
+    live.fields[1].readOnly = true;
     live.fields[1].custom = [](auto& v) {
         v = 2;
         ImGui::TextUnformatted("lock");
@@ -112,7 +112,7 @@ TEST_CASE("fields: keyboard steps vector components and skips read-only custom e
     };
     REQUIRE(ws.open(std::make_shared<imgui::Inspector>(m)).ok);
     frame.run(ws);
-    for (auto k : parse_keys("]l")) {
+    for (auto k : parseKeys("]l")) {
         ws.key(k, 0);
     }
     CHECK(m->pending(1) == 1);
@@ -168,7 +168,7 @@ TEST_CASE("history: one atomic step validates the live entity and retains reject
 TEST_CASE("history: scene rebinding and host commands isolate local changes") {
     Editor ed;
     imgui::Field f{"A", "visible", false};
-    imgui::attach_inspector(
+    imgui::attachInspector(
         ed,
         [&](auto) { return imgui::Inspection{"A", {f}}; },
         [&](auto, const imgui::Changes& changes) {
@@ -176,20 +176,20 @@ TEST_CASE("history: scene rebinding and host commands isolate local changes") {
             return CommandResult{};
         });
     int host = 0;
-    REQUIRE(ed.set_history({[&] {
-                                --host;
-                                return CommandResult{};
-                            },
-                            [&] {
-                                ++host;
-                                return CommandResult{};
-                            }})
+    REQUIRE(ed.setHistory({[&] {
+                               --host;
+                               return CommandResult{};
+                           },
+                           [&] {
+                               ++host;
+                               return CommandResult{};
+                           }})
                 .ok);
     REQUIRE(ed.commands().run("Undo").ok);
     CHECK(host == -1);
     REQUIRE(ed.commands().run("Redo").ok);
     CHECK(host == 0);
-    REQUIRE(ed.set_history({}).ok);
+    REQUIRE(ed.setHistory({}).ok);
     CHECK_FALSE(ed.commands().run("Undo").ok);
 }
 
@@ -201,7 +201,7 @@ TEST_CASE("history: resetting history inside apply cannot transfer steps to a ne
     m.apply = [&](auto, const imgui::Changes& changes) {
         f.value = changes.at(f.path());
         if (reset) {
-            m.reset_history(true, true);
+            m.resetHistory(true, true);
         }
         return CommandResult{};
     };
@@ -227,13 +227,13 @@ TEST_CASE("history: scene replacement abandons active text with the same path an
     m->apply = [&](auto, const imgui::Changes&) { return CommandResult{}; };
     REQUIRE(ws.open(std::make_shared<imgui::Inspector>(m)).ok);
     frame.run(ws);
-    for (auto k : parse_keys("<CR>Draft")) {
+    for (auto k : parseKeys("<CR>Draft")) {
         ws.key(k, 0);
         frame.run(ws);
     }
     REQUIRE(m->pending(1) == 1);
     name = "New";
-    m->reset_history(true, true);
+    m->resetHistory(true, true);
     frame.run(ws);
     ws.key(KeyEvent{U'Z'}, 0);
     frame.run(ws);
@@ -245,11 +245,11 @@ TEST_CASE("history: reattaching inspector updates live and hidden panels") {
     Context ctx;
     Frame frame;
     Editor ed;
-    ed.set_scene({[] { return std::vector<SceneNode>{{1, "A"}}; }, [] { return 1; }});
-    ed.set_game_texture(1, 800, 600);
+    ed.setScene({[] { return std::vector<SceneNode>{{1, "A"}}; }, [] { return 1; }});
+    ed.setGameTexture(1, 800, 600);
     int old = 0, next = 0;
     auto bind = [&](int& writes) {
-        imgui::attach_inspector(
+        imgui::attachInspector(
             ed,
             [](auto) { return imgui::Inspection{"A", {{"A", "flag", false}}}; },
             [&](auto, const imgui::Changes&) {
@@ -261,11 +261,11 @@ TEST_CASE("history: reattaching inspector updates live and hidden panels") {
     REQUIRE(ed.commands().run("Inspector").ok);
     frame.run(ed);
     ed.key(KeyEvent{U'l'}, 0);
-    REQUIRE(ed.show_workspace_tab("Editor").ok);
+    REQUIRE(ed.showWorkspaceTab("Editor").ok);
     bind(next);
     REQUIRE(ed.commands().run("Inspector").ok);
     frame.run(ed);
-    for (auto k : parse_keys(":w<CR>l:w<CR>")) {
+    for (auto k : parseKeys(":w<CR>l:w<CR>")) {
         ed.key(k, 0);
         frame.run(ed);
     }
@@ -278,10 +278,10 @@ TEST_CASE("editor integration: applying an inspector edit refreshes the scene an
     Context ctx;
     Editor editor;
     std::string name = "Player";
-    editor.set_scene({[&] { return std::vector<SceneNode>{{7, name}}; }});
-    editor.set_game_texture(1, 800, 600);
-    editor.game_view().set_playing(true);
-    imgui::attach_inspector(
+    editor.setScene({[&] { return std::vector<SceneNode>{{7, name}}; }});
+    editor.setGameTexture(1, 800, 600);
+    editor.gameView().setPlaying(true);
+    imgui::attachInspector(
         editor,
         [&](std::uint64_t id) {
             CHECK(id == 7);
@@ -292,21 +292,20 @@ TEST_CASE("editor integration: applying an inspector edit refreshes the scene an
             return CommandResult{};
         });
     REQUIRE(editor.commands().run("Hierarchy").ok);
-    editor.process_event(KeyEvent{key::enter}, 0);
+    editor.processEvent(KeyEvent{key::kEnter}, 0);
     REQUIRE(editor.commands().run("Inspector").ok);
     Frame frame;
     frame.run(editor);
     const auto r = editor.views().back().px;
-    CHECK(editor.process_event(MouseEvent{MouseEvent::Kind::move, r.x + 1, r.y + 1}, 0) ==
-          InputTarget::panel);
-    for (auto k : parse_keys("<CR>Hero<CR>:w<CR>")) {
-        editor.process_event(k, 0);
+    CHECK(editor.processEvent(MouseEvent{MouseEvent::Kind::Move, r.x + 1, r.y + 1}, 0) == InputTarget::Panel);
+    for (auto k : parseKeys("<CR>Hero<CR>:w<CR>")) {
+        editor.processEvent(k, 0);
         frame.run(editor);
     }
     CHECK(editor.hierarchy().view().items.front().name == "Hero");
     REQUIRE(editor.commands().run("Undo").ok);
     CHECK(name == "Player");
-    editor.set_scene({});
+    editor.setScene({});
     CHECK_FALSE(editor.commands().run("Redo").ok);
 }
 
@@ -327,11 +326,11 @@ TEST_CASE("inspector: editing text keeps the first character and routes write af
     bool chrome = false;
     for (const auto& cmd : frame.windows.cmds) {
         if (const auto* fill = std::get_if<FillCmd>(&cmd); fill && fill->rect == ws.views().front().px) {
-            chrome |= fill->color == Token::chrome;
+            chrome |= fill->color == Token::Chrome;
         }
     }
     CHECK(chrome);
-    for (auto k : parse_keys("<CR>Hero<CR>:w<CR>")) {
+    for (auto k : parseKeys("<CR>Hero<CR>:w<CR>")) {
         ws.key(k, 0);
         frame.run(ws);
     }
@@ -360,7 +359,7 @@ TEST_CASE("inspector: selection isolates drafts and write applies only the curre
     auto panel = std::make_shared<imgui::Inspector>(model);
     REQUIRE(ws.open(panel).ok);
     auto type = [&](std::string_view keys) {
-        for (auto k : parse_keys(keys)) {
+        for (auto k : parseKeys(keys)) {
             ws.key(k, 0);
         }
         frame.run(ws);
@@ -392,20 +391,20 @@ TEST_CASE("inspector: selection isolates drafts and write applies only the curre
 TEST_CASE("imgui: the theme gives flat, square widgets in palette colors at the grid size") {
     Context ctx;
     const Theme th;
-    const auto m = make_cell_metrics(th, 2, 0.6f, 1.02f, 0.3f);
-    imgui::apply_theme(th, m, /*linear=*/false, /*px_per_unit=*/2.0f);
+    const auto m = makeCellMetrics(th, 2, 0.6f, 1.02f, 0.3f);
+    imgui::applyTheme(th, m, /*linear=*/false, /*px_per_unit=*/2.0f);
     const ImGuiStyle& s = ImGui::GetStyle();
     CHECK(s.FrameRounding == 0.0f);
     CHECK(s.WindowRounding == 0.0f);
     CHECK_FALSE(s.AntiAliasedLines);
-    CHECK(s.FontSizeBase > static_cast<float>(m.grid.px_size) / 2.0f); // em size, see below
-    CHECK(s.WindowPadding.x == doctest::Approx(static_cast<float>(m.cell_w()) / 2.0f));
-    const Rgb8 text = th[Token::text];
+    CHECK(s.FontSizeBase > static_cast<float>(m.grid.pxSize) / 2.0f); // em size, see below
+    CHECK(s.WindowPadding.x == doctest::Approx(static_cast<float>(m.cellW()) / 2.0f));
+    const Rgb8 text = th[Token::Text];
     CHECK(s.Colors[ImGuiCol_Text].x == doctest::Approx(text.r / 255.0f));
     CHECK(s.Colors[ImGuiCol_ModalWindowDimBg].w == 0.0f); // no dimming
 
-    imgui::apply_theme(th, m, /*linear=*/true, 2.0f);
-    CHECK(ImGui::GetStyle().Colors[ImGuiCol_Text].x == doctest::Approx(to_linear(text).r));
+    imgui::applyTheme(th, m, /*linear=*/true, 2.0f);
+    CHECK(ImGui::GetStyle().Colors[ImGuiCol_Text].x == doctest::Approx(toLinear(text).r));
 }
 
 TEST_CASE("imgui: a panel's ImGui window covers its Korin UI window, in ImGui units") {
@@ -440,11 +439,11 @@ TEST_CASE("imgui: keys reach a focused field and window keys stay with the edito
     Workspace ws;
     std::string name = "Player";
     char buf[64] = "Player";
-    bool focus_field = true;
+    bool focusField = true;
     auto panel = std::make_shared<imgui::Panel>("inspector", [&] {
-        if (focus_field) {
+        if (focusField) {
             ImGui::SetKeyboardFocusHere();
-            focus_field = false;
+            focusField = false;
         }
         if (ImGui::InputText("name", buf, sizeof buf)) {
             name = buf;
@@ -454,28 +453,28 @@ TEST_CASE("imgui: keys reach a focused field and window keys stay with the edito
     Frame f;
     f.run(ws);
     f.run(ws); // the field is active now
-    for (const auto& k : parse_keys("<Right><BS><BS>1:")) {
+    for (const auto& k : parseKeys("<Right><BS><BS>1:")) {
         CHECK(ws.key(k, 0));
         f.run(ws);
         f.run(ws);
     }
     CHECK(name == "Play1:"); // `:` is text while typing
-    CHECK(ws.input().mode() == Mode::normal);
+    CHECK(ws.input().mode() == Mode::Normal);
 
-    CHECK(ws.key(KeyEvent{key::escape}, 0)); // stop editing
+    CHECK(ws.key(KeyEvent{key::kEscape}, 0)); // stop editing
     for (int i = 0; i < 3; ++i) {
         f.run(ws);
     }
     CHECK_FALSE(ImGui::GetIO().WantTextInput);
     CHECK(ws.key(KeyEvent{U':'}, 0));
-    CHECK(ws.input().mode() == Mode::command);
-    ws.key(KeyEvent{key::escape}, 0);
+    CHECK(ws.input().mode() == Mode::Command);
+    ws.key(KeyEvent{key::kEscape}, 0);
 
-    const WindowId at = ws.focused_window();
-    for (const auto& k : parse_keys("<C-w>p")) {
+    const WindowId at = ws.focusedWindow();
+    for (const auto& k : parseKeys("<C-w>p")) {
         ws.key(k, 0);
     }
-    CHECK(ws.focused_window() != at);
+    CHECK(ws.focusedWindow() != at);
     f.run(ws);
     f.run(ws);
     CHECK_FALSE(panel->focused());
@@ -483,18 +482,18 @@ TEST_CASE("imgui: keys reach a focused field and window keys stay with the edito
 
 TEST_CASE("imgui: send_key presses and releases named keys and types printable ones") {
     Context ctx;
-    CHECK(imgui::send_key(KeyEvent{key::tab}));
-    CHECK(imgui::send_key(KeyEvent{U'a', mod_ctrl}));
-    CHECK(imgui::send_key(KeyEvent{U'é'})); // a character with no ImGuiKey
-    CHECK_FALSE(imgui::send_key(KeyEvent{U'é', mod_ctrl}));
+    CHECK(imgui::sendKey(KeyEvent{key::kTab}));
+    CHECK(imgui::sendKey(KeyEvent{U'a', ModCtrl}));
+    CHECK(imgui::sendKey(KeyEvent{U'é'})); // a character with no ImGuiKey
+    CHECK_FALSE(imgui::sendKey(KeyEvent{U'é', ModCtrl}));
 }
 
 TEST_CASE("imgui: text in panels has the grid's advance (same font, same em size)") {
     Context ctx;
     const Theme th;
     FontAtlas atlas;
-    const CellMetrics m = measure_cell_metrics(atlas, th, 1);
-    imgui::apply_theme(th, m, false, 1.0f);
+    const CellMetrics m = measureCellMetrics(atlas, th, 1);
+    imgui::applyTheme(th, m, false, 1.0f);
     ImGui::NewFrame();
     ImGui::Begin("probe");
     const float ten = ImGui::CalcTextSize("MMMMMMMMMM").x;
@@ -534,7 +533,7 @@ TEST_CASE("typed fields: one commit per change set, no partial writes, undo and 
     REQUIRE(fields.bind("Motion.speed", &Thing::speed, {.range = imgui::Range{0, 10}}).ok);
     REQUIRE(fields.bind("Render.layer", &Thing::layer).ok);
     REQUIRE(fields.bind("Transform.position", &Thing::position).ok);
-    REQUIRE(fields.bind("Render.visible", &Thing::visible, {.read_only = true}).ok);
+    REQUIRE(fields.bind("Render.visible", &Thing::visible, {.readOnly = true}).ok);
     CHECK_FALSE(fields.bind("Render.layer", &Thing::layer).ok);
     CHECK_FALSE(fields.bind("layer", &Thing::layer).ok);
 
@@ -545,8 +544,8 @@ TEST_CASE("typed fields: one commit per change set, no partial writes, undo and 
     CHECK(fields.describe(9).fields.empty());
 
     imgui::InspectorModel m;
-    m.describe = fields.describe_fn();
-    m.apply = fields.apply_fn();
+    m.describe = fields.describeFn();
+    m.apply = fields.applyFn();
     m.edit(1, shown.fields[0], 4.f);
     m.edit(1, shown.fields[1], 3);
     m.edit(1, shown.fields[2], imgui::Vec3{1, 2, 3});
@@ -597,7 +596,7 @@ TEST_CASE("inspector: a vector takes one row per axis and j/k walk the axes") {
     REQUIRE(ws.open(std::make_shared<imgui::Inspector>(m)).ok);
     frame.run(ws);
     auto type = [&](std::string_view keys) {
-        for (auto k : parse_keys(keys)) {
+        for (auto k : parseKeys(keys)) {
             ws.key(k, 0);
             frame.run(ws);
         }
@@ -627,7 +626,7 @@ TEST_CASE("inspector: Enter types a number into the cursor row") {
     };
     REQUIRE(ws.open(std::make_shared<imgui::Inspector>(m)).ok);
     frame.run(ws);
-    for (auto k : parse_keys("<CR>2.5<CR>:w<CR>")) {
+    for (auto k : parseKeys("<CR>2.5<CR>:w<CR>")) {
         ws.key(k, 0);
         frame.run(ws);
         frame.run(ws);

@@ -26,7 +26,7 @@ class VulkanHost {
 
     // Colors and sizes from the theme, for the window's current pixel density. Call
     // again when the display scale changes.
-    void apply_theme(const Theme& theme, const CellMetrics& metrics);
+    void applyTheme(const Theme& theme, const CellMetrics& metrics);
 
     // One ImGui frame: the panels the last Workspace::frame drew, over their windows.
     void frame();
@@ -43,11 +43,11 @@ class VulkanHost {
     bool settling();
 
   private:
-    app::Window& window_;
-    app::VkContext& vk_;
-    VkFormat format_ = VK_FORMAT_UNDEFINED;
-    float px_per_unit_ = 1;
-    int settle_ = 0;
+    app::Window& m_window;
+    app::VkContext& m_vk;
+    VkFormat m_format = VK_FORMAT_UNDEFINED;
+    float m_pxPerUnit = 1;
+    int m_settle = 0;
 };
 
 } // namespace kr::ui::imgui

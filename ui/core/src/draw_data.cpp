@@ -44,16 +44,16 @@ struct Builder {
         for (DrawIndex i : {0u, 1u, 2u, 0u, 2u, 3u}) {
             out.indices.push_back(base + i);
         }
-        out.batches.back().index_count += 6;
+        out.batches.back().indexCount += 6;
     }
 };
 
 } // namespace
 
-void token_color(const Theme& theme, Token token, ColorSpace space, float out[3]) {
+void tokenColor(const Theme& theme, Token token, ColorSpace space, float out[3]) {
     const Rgb8 c = theme[token];
-    if (space == ColorSpace::linear) {
-        const LinearRgb l = to_linear(c);
+    if (space == ColorSpace::Linear) {
+        const LinearRgb l = toLinear(c);
         out[0] = l.r;
         out[1] = l.g;
         out[2] = l.b;
@@ -79,7 +79,7 @@ void tessellate(const DrawList& list,
                 continue;
             }
             float color[4] = {0, 0, 0, 1};
-            token_color(theme, f->color, options.color_space, color);
+            tokenColor(theme, f->color, options.colorSpace, color);
             b.quad(kFontAtlasTexture,
                    false,
                    float(f->rect.x),
@@ -95,7 +95,7 @@ void tessellate(const DrawList& list,
             if (img->texture == kNoTexture || img->texture == kFontAtlasTexture || img->rect.empty()) {
                 continue;
             }
-            if (options.accept_image && !options.accept_image(img->texture)) {
+            if (options.acceptImage && !options.acceptImage(img->texture)) {
                 continue;
             }
             const float white[4] = {1, 1, 1, 1};
@@ -112,17 +112,17 @@ void tessellate(const DrawList& list,
                    white);
         } else if (const auto* t = std::get_if<TextCmd>(&c)) {
             const FontMetrics& fm = metrics.font(t->role);
-            const int baseline = t->y + fm.baseline_in(t->box_h);
+            const int baseline = t->y + fm.baselineIn(t->boxH);
             float color[4] = {0, 0, 0, 1};
-            token_color(theme, t->color, options.color_space, color);
+            tokenColor(theme, t->color, options.colorSpace, color);
             int pen = t->x;
             for (std::size_t i = 0; i < t->utf8.size(); pen += t->cluster ? 0 : fm.advance) {
-                const char32_t cp = next_codepoint(t->utf8, i);
-                const AtlasGlyph* g = atlas.glyph(fm.px_size, t->bold, cp);
+                const char32_t cp = nextCodepoint(t->utf8, i);
+                const AtlasGlyph* g = atlas.glyph(fm.pxSize, t->bold, cp);
                 if (!g) {
                     continue;
                 }
-                int x0 = pen + g->bearing_x, y0 = baseline - g->bearing_y;
+                int x0 = pen + g->bearingX, y0 = baseline - g->bearingY;
                 int x1 = x0 + g->w, y1 = y0 + g->h;
                 int u = g->u, v = g->v;
                 if (t->clip) {
@@ -153,7 +153,7 @@ void tessellate(const DrawList& list,
     }
 }
 
-void atlas_rgba(const FontAtlas& atlas, Rect rect, std::vector<std::uint8_t>& out) {
+void atlasRgba(const FontAtlas& atlas, Rect rect, std::vector<std::uint8_t>& out) {
     out.resize(std::size_t(std::max(rect.w, 0)) * std::size_t(std::max(rect.h, 0)) * 4);
     const auto& px = atlas.pixels();
     std::size_t o = 0;

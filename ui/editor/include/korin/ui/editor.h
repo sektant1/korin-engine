@@ -35,7 +35,7 @@ struct EditorConfig {
     std::vector<ResourceRoute> resources;
     std::vector<Action> actions; // registered before `setup`, so user settings can move them
     AssetCatalog catalog;
-    std::string initial_workspace, restore_path;
+    std::string initialWorkspace, restorePath;
     std::function<CommandResult(Editor&)> setup;
     std::function<std::unique_ptr<TextBackend>(const Palette&)> text;
 };
@@ -44,47 +44,47 @@ class Editor : public Workspace {
   public:
     explicit Editor(WorkspaceOptions options = {}, Theme theme = {}, int scale = 1);
     CommandResult start(const EditorConfig& config = {});
-    void set_game_texture(TextureId texture, int width, int height);
+    void setGameTexture(TextureId texture, int width, int height);
 
-    GameView& game_view() { return *game_; }
+    GameView& gameView() { return *m_game; }
 
-    void set_scene(SceneAdapter adapter);
-    void scene_changed();
+    void setScene(SceneAdapter adapter);
+    void sceneChanged();
     std::uint64_t selection() const;
 
-    Hierarchy& hierarchy() { return *hierarchy_; }
+    Hierarchy& hierarchy() { return *m_hierarchy; }
 
-    void set_inspector(BufferFactory factory, History local = {}, std::function<void(bool, bool)> reset = {});
-    CommandResult set_history(History host);
+    void setInspector(BufferFactory factory, History local = {}, std::function<void(bool, bool)> reset = {});
+    CommandResult setHistory(History host);
 
-    InputTarget process_event(const KeyEvent&, std::int64_t now_ms);
-    InputTarget process_event(const MouseEvent&, std::int64_t now_ms);
-    InputTarget unmapped_key_target() const;
-    void cancel_pointer_capture();
-    const EditorFrame& draw(int width, int height, std::int64_t now_ms);
-    void set_scale(int scale);
+    InputTarget processEvent(const KeyEvent&, std::int64_t nowMs);
+    InputTarget processEvent(const MouseEvent&, std::int64_t nowMs);
+    InputTarget unmappedKeyTarget() const;
+    void cancelPointerCapture();
+    const EditorFrame& draw(int width, int height, std::int64_t nowMs);
+    void setScale(int scale);
 
-    FontAtlas& atlas() { return atlas_; }
+    FontAtlas& atlas() { return m_atlas; }
 
-    const CellMetrics& metrics() const { return metrics_; }
+    const CellMetrics& metrics() const { return m_metrics; }
 
-    const Theme& theme() const { return theme_; }
+    const Theme& theme() const { return m_theme; }
 
   private:
-    bool started_ = false;
+    bool m_started = false;
     InputTarget destination() const;
-    void sync_selection();
-    Theme theme_;
-    FontAtlas atlas_;
-    CellMetrics metrics_;
-    EditorFrame frame_;
-    std::shared_ptr<GameView> game_ = std::make_shared<GameView>();
-    std::shared_ptr<Hierarchy> hierarchy_ = std::make_shared<Hierarchy>();
-    SceneAdapter scene_;
-    History host_, local_;
-    std::function<void(bool, bool)> reset_inspector_;
+    void syncSelection();
+    Theme m_theme;
+    FontAtlas m_atlas;
+    CellMetrics m_metrics;
+    EditorFrame m_frame;
+    std::shared_ptr<GameView> m_game = std::make_shared<GameView>();
+    std::shared_ptr<Hierarchy> m_hierarchy = std::make_shared<Hierarchy>();
+    SceneAdapter m_scene;
+    History m_host, m_local;
+    std::function<void(bool, bool)> m_resetInspector;
     CommandResult replay(bool redo);
-    std::array<std::optional<InputTarget>, 4> pressed_{};
+    std::array<std::optional<InputTarget>, 4> m_pressed{};
 };
 
 } // namespace kr::ui

@@ -13,13 +13,13 @@ using namespace kr::ui;
 namespace {
 
 void type(Workspace& ws, std::string_view keys) {
-    for (const auto& k : parse_keys(keys, ws.input().options().leader)) {
+    for (const auto& k : parseKeys(keys, ws.input().options().leader)) {
         ws.key(k, 0);
     }
 }
 
 void press(SettingsBuffer& panel, std::string_view keys) {
-    for (const auto& k : parse_keys(keys)) {
+    for (const auto& k : parseKeys(keys)) {
         panel.key(k);
     }
 }
@@ -80,9 +80,9 @@ TEST_CASE("settings: a restart setting says so; set_default moves the default") 
     REQUIRE(r.ok);
     CHECK(r.message.find("restart") != std::string::npos);
     REQUIRE(s.add({.path = "Editor.width", .value = 30, .range = std::pair{10, 99}}).ok);
-    CHECK(s.set_default("Editor.width", 21));
+    CHECK(s.setDefault("Editor.width", 21));
     CHECK(s.value("Editor.width") == SettingValue{21});
-    CHECK_FALSE(s.set_default("Editor.width", 500));
+    CHECK_FALSE(s.setDefault("Editor.width", 500));
 }
 
 TEST_CASE("settings: save writes only changed settings, as Lua") {
@@ -95,7 +95,7 @@ TEST_CASE("settings: save writes only changed settings, as Lua") {
     REQUIRE(s.add({.path = "Game.name", .value = std::string("x")}).ok);
     REQUIRE(s.add({.path = "Shortcuts.timeoutlen",
                    .value = 1000,
-                   .lua = [](const SettingValue& v) { return "vk.o.timeoutlen = " + lua_literal(v); }})
+                   .lua = [](const SettingValue& v) { return "vk.o.timeoutlen = " + luaLiteral(v); }})
                 .ok);
     CHECK(s.lua().find("Game.fov") == std::string::npos);
     REQUIRE(s.set("Game.fov", 100).ok);
@@ -162,7 +162,7 @@ TEST_CASE("settings panel: draws a row per setting under its section") {
     REQUIRE(s.set("Editor.width", 31).ok);
     SettingsBuffer panel(s);
     Theme theme;
-    const auto m = make_cell_metrics(theme, 1, 0.6f, 1.02f, 0.3f);
+    const auto m = makeCellMetrics(theme, 1, 0.6f, 1.02f, 0.3f);
     DrawList dl;
     Canvas c(theme, m, dl);
     panel.draw(c, {0, 0, 900, 400}, true);
@@ -182,20 +182,20 @@ TEST_CASE("settings panel: draws a row per setting under its section") {
 TEST_CASE("workspace settings: shortcuts, timeout, leader and :Settings") {
     Workspace ws;
     int builds = 0;
-    REQUIRE(ws.register_action({.name = "BuildGame",
-                                .keys = "<leader>b",
-                                .run =
-                                    [&](const CommandArgs&) {
-                                        ++builds;
-                                        return CommandResult{};
-                                    }})
+    REQUIRE(ws.registerAction({.name = "BuildGame",
+                               .keys = "<leader>b",
+                               .run =
+                                   [&](const CommandArgs&) {
+                                       ++builds;
+                                       return CommandResult{};
+                                   }})
                 .ok);
     auto& s = ws.settings();
     REQUIRE(s.find("Shortcuts.BuildGame"));
     CHECK(s.value("Shortcuts.BuildGame") == SettingValue{std::string("<leader>b")});
 
     REQUIRE(s.set("Shortcuts.timeoutlen", 250).ok);
-    CHECK(ws.input().options().timeout_ms == 250);
+    CHECK(ws.input().options().timeoutMs == 250);
 
     REQUIRE(s.set("Shortcuts.leader", std::string(",")).ok);
     CHECK(ws.input().options().leader == U',');
@@ -209,11 +209,11 @@ TEST_CASE("workspace settings: shortcuts, timeout, leader and :Settings") {
     CHECK(s.lua().find("vk.action.configure(\"BuildGame\", {keys = \"<F7>\"})") != std::string::npos);
     CHECK(s.lua().find("vk.g.mapleader = \",\"") != std::string::npos);
 
-    const auto windows = ws.window_count();
+    const auto windows = ws.windowCount();
     REQUIRE(ws.input().execute("Settings").ok);
-    CHECK(ws.window_count() == windows + 1);
-    REQUIRE(ws.buffer(ws.focused_window()));
-    CHECK(ws.buffer(ws.focused_window())->type() == "settings");
+    CHECK(ws.windowCount() == windows + 1);
+    REQUIRE(ws.buffer(ws.focusedWindow()));
+    CHECK(ws.buffer(ws.focusedWindow())->type() == "settings");
     REQUIRE(ws.input().execute("Settings").ok); // focuses the open one
-    CHECK(ws.window_count() == windows + 1);
+    CHECK(ws.windowCount() == windows + 1);
 }

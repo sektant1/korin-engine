@@ -11,21 +11,21 @@
 
 namespace kr::ui::imgui {
 
-VulkanHost::VulkanHost(app::Window& window, app::VkContext& vk) : window_(window), vk_(vk) {
+VulkanHost::VulkanHost(app::Window& window, app::VkContext& vk) : m_window(window), m_vk(vk) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigInputTextCursorBlink = false; // still UI: no blinking (guide, "Still")
-    add_font();
+    addFont();
     ImGui_ImplSDL3_InitForVulkan(window.sdl());
-    format_ = vk.swap_format();
+    m_format = vk.swapFormat();
     ImGui_ImplVulkan_InitInfo ii{};
     ii.ApiVersion = VK_API_VERSION_1_3;
     ii.Instance = vk.instance();
-    ii.PhysicalDevice = vk.physical_device();
+    ii.PhysicalDevice = vk.physicalDevice();
     ii.Device = vk.device();
-    ii.QueueFamily = vk.queue_family();
+    ii.QueueFamily = vk.queueFamily();
     ii.Queue = vk.queue();
     ii.DescriptorPoolSize = 16;
     ii.MinImageCount = 2;
@@ -33,7 +33,7 @@ VulkanHost::VulkanHost(app::Window& window, app::VkContext& vk) : window_(window
     ii.UseDynamicRendering = true;
     ii.PipelineInfoMain.PipelineRenderingCreateInfo = {VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
     ii.PipelineInfoMain.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
-    ii.PipelineInfoMain.PipelineRenderingCreateInfo.pColorAttachmentFormats = &format_;
+    ii.PipelineInfoMain.PipelineRenderingCreateInfo.pColorAttachmentFormats = &m_format;
     if (!ImGui_ImplVulkan_Init(&ii)) {
         ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();
@@ -42,22 +42,22 @@ VulkanHost::VulkanHost(app::Window& window, app::VkContext& vk) : window_(window
 }
 
 VulkanHost::~VulkanHost() {
-    vkDeviceWaitIdle(vk_.device());
+    vkDeviceWaitIdle(m_vk.device());
     ImGui_ImplVulkan_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
 }
 
-void VulkanHost::apply_theme(const Theme& theme, const CellMetrics& metrics) {
-    px_per_unit_ = SDL_GetWindowPixelDensity(window_.sdl());
-    imgui::apply_theme(theme, metrics, vk_.srgb_target(), px_per_unit_);
+void VulkanHost::applyTheme(const Theme& theme, const CellMetrics& metrics) {
+    m_pxPerUnit = SDL_GetWindowPixelDensity(m_window.sdl());
+    imgui::applyTheme(theme, metrics, m_vk.srgbTarget(), m_pxPerUnit);
 }
 
 void VulkanHost::frame() {
     ImGui_ImplVulkan_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
-    submit_panels(px_per_unit_);
+    submitPanels(m_pxPerUnit);
     ImGui::Render();
 }
 
@@ -72,17 +72,17 @@ void VulkanHost::event(const SDL_Event& e, bool routed, bool panel) {
         } else if (e.type == SDL_EVENT_MOUSE_MOTION) {
             ImGui::GetIO().AddMousePosEvent(-FLT_MAX, -FLT_MAX);
         }
-        settle_ = 3;
+        m_settle = 3;
     } else if (e.type >= SDL_EVENT_WINDOW_FIRST && e.type <= SDL_EVENT_WINDOW_LAST) {
         ImGui_ImplSDL3_ProcessEvent(&e);
     }
 }
 
 bool VulkanHost::settling() {
-    if (settle_ <= 0) {
+    if (m_settle <= 0) {
         return false;
     }
-    --settle_;
+    --m_settle;
     return true;
 }
 

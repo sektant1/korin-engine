@@ -20,7 +20,7 @@ struct HelpKey {
 // A window's content that is not a text view. The host subclasses it for its own
 // panels and opens them with Workspace::open(); any Buffer can show in any window.
 // Buffers with a type() are saved with the layout and made again on load by the
-// factory registered under that type (Workspace::register_buffer).
+// factory registered under that type (Workspace::registerBuffer).
 class Buffer {
   public:
     virtual ~Buffer() = default;
@@ -56,7 +56,7 @@ class Buffer {
     // For a game view in play mode.
     virtual bool passthrough() const { return false; }
 
-    virtual InputTarget input_target() const { return InputTarget::host; }
+    virtual InputTarget inputTarget() const { return InputTarget::Host; }
 
     // Saved layouts: the factory name (empty: not restored; the window comes back
     // as an empty text window) and a one-line state the factory gets back.

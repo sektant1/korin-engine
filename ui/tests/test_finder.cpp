@@ -8,19 +8,19 @@ TEST_CASE("finder: stable fuzzy results, append and wrap") {
     REQUIRE(finder.reset({{"slow", "path/logo"}, {"player", "Player"}, {"tie", "Player"}}).ok);
     finder.type(U'p');
     finder.type(U'L');
-    CHECK(finder.selected_id() == "player");
+    CHECK(finder.selectedId() == "player");
     finder.move(1);
-    CHECK(finder.selected_id() == "tie");
+    CHECK(finder.selectedId() == "tie");
     finder.move(-1);
     REQUIRE(finder.append({{"extra", "PL"}}).ok);
-    CHECK(finder.selected_id() == "player");
+    CHECK(finder.selectedId() == "player");
     CHECK_FALSE(finder.append({{"player", "Another"}}).ok);
     finder.move(-1);
-    CHECK(finder.selected_id() == "slow");
+    CHECK(finder.selectedId() == "slow");
     finder.type(U'猫');
-    CHECK(finder.selected_id().empty());
+    CHECK(finder.selectedId().empty());
     finder.erase();
-    CHECK(finder.selected_id() == "player");
+    CHECK(finder.selectedId() == "player");
 }
 
 TEST_CASE("finder: Alt+number picks a visible row; each row shows its number") {
@@ -31,26 +31,26 @@ TEST_CASE("finder: Alt+number picks a visible row; each row shows its number") {
     }
     REQUIRE(finder.reset(items).ok);
     CHECK(finder.pick(3)); // before any draw: from the top
-    CHECK(finder.selected_id() == "i2");
+    CHECK(finder.selectedId() == "i2");
     CHECK_FALSE(finder.pick(15));
 
     Theme theme;
-    const auto m = make_cell_metrics(theme, 1, 0.6f, 1.02f, 0.3f);
+    const auto m = makeCellMetrics(theme, 1, 0.6f, 1.02f, 0.3f);
     DrawList dl;
     Canvas canvas(theme, m, dl);
     finder.move(10); // i12: the list scrolls
     finder.draw(canvas, {0, 0, 1280, 600}, {{"all", "All"}}, 0);
     bool numbered = false;
     for (const auto& cmd : dl.cmds) {
-        if (const auto* t = std::get_if<TextCmd>(&cmd); t && t->utf8 == "0" && t->color == Token::accent) {
+        if (const auto* t = std::get_if<TextCmd>(&cmd); t && t->utf8 == "0" && t->color == Token::Accent) {
             numbered = true;
         }
     }
     CHECK(numbered);
     REQUIRE(finder.pick(1)); // the first visible row, not the first item
-    CHECK(finder.selected_id() != "i0");
+    CHECK(finder.selectedId() != "i0");
     REQUIRE(finder.pick(10));
-    CHECK(finder.selected_id() == "i12");
+    CHECK(finder.selectedId() == "i12");
     CHECK_FALSE(finder.pick(0));
 }
 
@@ -62,43 +62,43 @@ TEST_CASE("finder: paths match the file name first and sort shallow first") {
                         {"root", "README.md", "", "", true, 1},
                         {"open", "core/main.cpp", "+", "", true, -2}})
                 .ok);
-    CHECK(finder.selected_id() == "open"); // unsaved document first
+    CHECK(finder.selectedId() == "open"); // unsaved document first
     finder.move(1);
-    CHECK(finder.selected_id() == "root");
+    CHECK(finder.selectedId() == "root");
     REQUIRE(finder.append({{"top", "a.txt", "", "", true, 1}}).ok);
-    CHECK(finder.selected_id() == "root"); // a selection the user moved stays
+    CHECK(finder.selectedId() == "root"); // a selection the user moved stays
 
     for (char32_t c : std::u32string(U"player")) {
         finder.type(c);
     }
-    CHECK(finder.selected_id() == "name"); // in the name beats in the folders
+    CHECK(finder.selectedId() == "name"); // in the name beats in the folders
     finder.move(1);
-    CHECK(finder.selected_id() == "deep");
+    CHECK(finder.selectedId() == "deep");
 
     Finder fresh;
     REQUIRE(fresh.reset({{"b", "x/y/b.txt", "", "", true, 3}}).ok);
     REQUIRE(fresh.append({{"a", "a.txt", "", "", true, 1}}).ok);
-    CHECK(fresh.selected_id() == "a"); // untouched: the best result stays on top
+    CHECK(fresh.selectedId() == "a"); // untouched: the best result stays on top
 }
 
 TEST_CASE("finder: rows show the file name, then the folder muted; no > markers") {
     Finder finder;
     REQUIRE(finder.reset({{"1", "docs/specs/design.md", "", "", true, 3}}).ok);
     Theme theme;
-    const auto m = make_cell_metrics(theme, 1, 0.6f, 1.02f, 0.3f);
+    const auto m = makeCellMetrics(theme, 1, 0.6f, 1.02f, 0.3f);
     DrawList dl;
     Canvas canvas(theme, m, dl);
     finder.draw(
-        canvas, {0, 0, 1280, 600}, {{"files", "Files", {}, {}, {{{U'v', mod_ctrl}, "vsplit", {}}}}}, 0);
+        canvas, {0, 0, 1280, 600}, {{"files", "Files", {}, {}, {{{U'v', ModCtrl}, "vsplit", {}}}}}, 0);
     std::string row, folder, footer;
     bool marker = false;
     for (const auto& cmd : dl.cmds) {
         if (const auto* t = std::get_if<TextCmd>(&cmd)) {
             marker |= t->utf8 == ">" || t->utf8.starts_with(" > ");
-            if (t->color == Token::text && t->utf8.size() <= 2) {
+            if (t->color == Token::Text && t->utf8.size() <= 2) {
                 row += t->utf8;
             }
-            if (t->color == Token::muted && t->utf8.size() <= 2) {
+            if (t->color == Token::Muted && t->utf8.size() <= 2) {
                 folder += t->utf8;
             }
             if (t->utf8.starts_with("Enter open")) {

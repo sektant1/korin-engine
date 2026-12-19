@@ -29,7 +29,7 @@ std::uint64_t key(int px, bool bold, char32_t cp) {
 }
 } // namespace
 
-std::span<const unsigned char> embedded_font_ttf(bool bold) {
+std::span<const unsigned char> embeddedFontTtf(bool bold) {
     return bold ? std::span<const unsigned char>(kBoldTtf) : std::span<const unsigned char>(kRegularTtf);
 }
 
@@ -41,74 +41,74 @@ struct FontAtlas::Impl {
     FT_Face face(bool b) const { return b ? bold : regular; }
 };
 
-FontAtlas::FontAtlas() : impl_(std::make_unique<Impl>()), pixels_(std::size_t(kSize) * kSize, 0) {
-    if (FT_Init_FreeType(&impl_->lib)) {
+FontAtlas::FontAtlas() : m_impl(std::make_unique<Impl>()), m_pixels(std::size_t(kSize) * kSize, 0) {
+    if (FT_Init_FreeType(&m_impl->lib)) {
         fatal("FT_Init_FreeType failed");
     }
-    if (FT_New_Memory_Face(impl_->lib, kRegularTtf, sizeof kRegularTtf, 0, &impl_->regular) ||
-        FT_New_Memory_Face(impl_->lib, kBoldTtf, sizeof kBoldTtf, 0, &impl_->bold)) {
+    if (FT_New_Memory_Face(m_impl->lib, kRegularTtf, sizeof kRegularTtf, 0, &m_impl->regular) ||
+        FT_New_Memory_Face(m_impl->lib, kBoldTtf, sizeof kBoldTtf, 0, &m_impl->bold)) {
         fatal("cannot load embedded font");
     }
-    init_check();
-    pixels_[0] = 255;
+    initCheck();
+    m_pixels[0] = 255;
 }
 
-FontAtlas::FontAtlas(const std::string& regular_ttf, const std::string& bold_ttf)
-    : impl_(std::make_unique<Impl>()), pixels_(std::size_t(kSize) * kSize, 0) {
-    if (FT_Init_FreeType(&impl_->lib)) {
+FontAtlas::FontAtlas(const std::string& regularTtf, const std::string& boldTtf)
+    : m_impl(std::make_unique<Impl>()), m_pixels(std::size_t(kSize) * kSize, 0) {
+    if (FT_Init_FreeType(&m_impl->lib)) {
         fatal("FT_Init_FreeType failed");
     }
-    if (FT_New_Face(impl_->lib, regular_ttf.c_str(), 0, &impl_->regular)) {
-        fatal("cannot load font: " + regular_ttf);
+    if (FT_New_Face(m_impl->lib, regularTtf.c_str(), 0, &m_impl->regular)) {
+        fatal("cannot load font: " + regularTtf);
     }
-    if (FT_New_Face(impl_->lib, bold_ttf.c_str(), 0, &impl_->bold)) {
-        fatal("cannot load font: " + bold_ttf);
+    if (FT_New_Face(m_impl->lib, boldTtf.c_str(), 0, &m_impl->bold)) {
+        fatal("cannot load font: " + boldTtf);
     }
-    init_check();
-    pixels_[0] = 255;
+    initCheck();
+    m_pixels[0] = 255;
 }
 
-void FontAtlas::init_check() {
-    if (!FT_IS_FIXED_WIDTH(impl_->regular) || !FT_IS_FIXED_WIDTH(impl_->bold)) {
+void FontAtlas::initCheck() {
+    if (!FT_IS_FIXED_WIDTH(m_impl->regular) || !FT_IS_FIXED_WIDTH(m_impl->bold)) {
         fatal("UI font must be monospace");
     }
 }
 
 FontAtlas::~FontAtlas() {
-    if (impl_->bold) {
-        FT_Done_Face(impl_->bold);
+    if (m_impl->bold) {
+        FT_Done_Face(m_impl->bold);
     }
-    if (impl_->regular) {
-        FT_Done_Face(impl_->regular);
+    if (m_impl->regular) {
+        FT_Done_Face(m_impl->regular);
     }
-    if (impl_->lib) {
-        FT_Done_FreeType(impl_->lib);
+    if (m_impl->lib) {
+        FT_Done_FreeType(m_impl->lib);
     }
 }
 
-FontMetrics FontAtlas::measure(int px_size, float line_ratio) {
-    FT_Face f = impl_->regular;
-    FT_Set_Pixel_Sizes(f, 0, static_cast<FT_UInt>(px_size));
+FontMetrics FontAtlas::measure(int pxSize, float lineRatio) {
+    FT_Face f = m_impl->regular;
+    FT_Set_Pixel_Sizes(f, 0, static_cast<FT_UInt>(pxSize));
     if (FT_Load_Char(f, 'M', kLoadFlags)) {
         fatal("cannot load 'M'");
     }
     FontMetrics m;
-    m.px_size = px_size;
+    m.pxSize = pxSize;
     m.advance = static_cast<int>(std::lround(static_cast<double>(f->glyph->advance.x) / 64.0));
-    m.line_h = line_height_px(px_size, line_ratio);
+    m.lineH = lineHeightPx(pxSize, lineRatio);
     m.ascent = static_cast<int>(std::lround(static_cast<double>(f->size->metrics.ascender) / 64.0));
     m.descent = static_cast<int>(std::lround(static_cast<double>(-f->size->metrics.descender) / 64.0));
     return m;
 }
 
-const AtlasGlyph* FontAtlas::glyph(int px_size, bool bold, char32_t cp) {
-    const auto k = key(px_size, bold, cp);
-    if (auto it = glyphs_.find(k); it != glyphs_.end()) {
+const AtlasGlyph* FontAtlas::glyph(int pxSize, bool bold, char32_t cp) {
+    const auto k = key(pxSize, bold, cp);
+    if (auto it = m_glyphs.find(k); it != m_glyphs.end()) {
         return it->second.w > 0 ? &it->second : nullptr;
     }
 
-    FT_Face f = impl_->face(bold);
-    FT_Set_Pixel_Sizes(f, 0, static_cast<FT_UInt>(px_size));
+    FT_Face f = m_impl->face(bold);
+    FT_Set_Pixel_Sizes(f, 0, static_cast<FT_UInt>(pxSize));
     FT_UInt index = FT_Get_Char_Index(f, cp);
     if (index == 0) {
         index = FT_Get_Char_Index(f, U'?'); // missing glyph: visible, not tofu
@@ -118,61 +118,61 @@ const AtlasGlyph* FontAtlas::glyph(int px_size, bool bold, char32_t cp) {
         const FT_Bitmap& bm = f->glyph->bitmap;
         g.w = static_cast<int>(bm.width);
         g.h = static_cast<int>(bm.rows);
-        g.bearing_x = f->glyph->bitmap_left;
-        g.bearing_y = f->glyph->bitmap_top;
+        g.bearingX = f->glyph->bitmap_left;
+        g.bearingY = f->glyph->bitmap_top;
         if (g.w > 0 && g.h > 0) {
-            if (shelf_x_ + g.w + 1 > kSize) {
-                shelf_x_ = 1;
-                shelf_y_ += shelf_h_ + 1;
-                shelf_h_ = 0;
+            if (m_shelfX + g.w + 1 > kSize) {
+                m_shelfX = 1;
+                m_shelfY += m_shelfH + 1;
+                m_shelfH = 0;
             }
-            if (shelf_y_ + g.h + 1 > kSize) {
+            if (m_shelfY + g.h + 1 > kSize) {
                 // Full: the glyph is cached blank until reset() clears the atlas.
-                full_ = true;
-                glyphs_.emplace(k, AtlasGlyph{});
+                m_full = true;
+                m_glyphs.emplace(k, AtlasGlyph{});
                 return nullptr;
             }
-            g.u = shelf_x_;
-            g.v = shelf_y_;
+            g.u = m_shelfX;
+            g.v = m_shelfY;
             for (int y = 0; y < g.h; ++y) {
-                std::memcpy(&pixels_[std::size_t(g.v + y) * kSize + std::size_t(g.u)],
+                std::memcpy(&m_pixels[std::size_t(g.v + y) * kSize + std::size_t(g.u)],
                             bm.buffer + std::ptrdiff_t(y) * bm.pitch,
                             std::size_t(g.w));
             }
-            shelf_x_ += g.w + 1;
-            shelf_h_ = std::max(shelf_h_, g.h);
-            mark_dirty({g.u, g.v, g.w, g.h});
+            m_shelfX += g.w + 1;
+            m_shelfH = std::max(m_shelfH, g.h);
+            markDirty({g.u, g.v, g.w, g.h});
         }
     }
-    auto [it, _] = glyphs_.emplace(k, g);
+    auto [it, _] = m_glyphs.emplace(k, g);
     return it->second.w > 0 ? &it->second : nullptr;
 }
 
 void FontAtlas::reset() {
-    glyphs_.clear();
-    std::fill(pixels_.begin(), pixels_.end(), std::uint8_t{0});
-    pixels_[0] = 255; // the white texel flat fills sample (draw_data.h)
-    shelf_x_ = shelf_y_ = 1;
-    shelf_h_ = 0;
-    full_ = false;
-    dirty_ = {0, 0, kSize, kSize};
+    m_glyphs.clear();
+    std::fill(m_pixels.begin(), m_pixels.end(), std::uint8_t{0});
+    m_pixels[0] = 255; // the white texel flat fills sample (draw_data.h)
+    m_shelfX = m_shelfY = 1;
+    m_shelfH = 0;
+    m_full = false;
+    m_dirty = {0, 0, kSize, kSize};
 }
 
-void FontAtlas::mark_dirty(Rect r) {
-    if (dirty_.empty()) {
-        dirty_ = r;
+void FontAtlas::markDirty(Rect r) {
+    if (m_dirty.empty()) {
+        m_dirty = r;
         return;
     }
-    const int x0 = std::min(dirty_.x, r.x), y0 = std::min(dirty_.y, r.y);
-    const int x1 = std::max(dirty_.right(), r.right()), y1 = std::max(dirty_.bottom(), r.bottom());
-    dirty_ = {x0, y0, x1 - x0, y1 - y0};
+    const int x0 = std::min(m_dirty.x, r.x), y0 = std::min(m_dirty.y, r.y);
+    const int x1 = std::max(m_dirty.right(), r.right()), y1 = std::max(m_dirty.bottom(), r.bottom());
+    m_dirty = {x0, y0, x1 - x0, y1 - y0};
 }
 
-CellMetrics measure_cell_metrics(FontAtlas& atlas, const Theme& theme, int scale) {
+CellMetrics measureCellMetrics(FontAtlas& atlas, const Theme& theme, int scale) {
     CellMetrics m;
     m.scale = scale;
-    m.grid = atlas.measure(theme.fonts.grid * scale, theme.line_heights.grid);
-    m.small = atlas.measure(theme.fonts.small * scale, theme.line_heights.small);
+    m.grid = atlas.measure(theme.fonts.grid * scale, theme.lineHeights.grid);
+    m.small = atlas.measure(theme.fonts.small * scale, theme.lineHeights.small);
     return m;
 }
 

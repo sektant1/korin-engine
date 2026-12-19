@@ -672,7 +672,7 @@ struct Palette {
     Rgb8 code_cm   {0x96, 0x8F, 0x83};
 };
 
-inline float srgb_to_linear(std::uint8_t c) {
+inline float srgbToLinear(std::uint8_t c) {
     const float x = c / 255.0f;
     return x <= 0.04045f ? x / 12.92f : std::pow((x + 0.055f) / 1.055f, 2.4f);
 }

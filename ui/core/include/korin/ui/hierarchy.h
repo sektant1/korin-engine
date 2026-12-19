@@ -3,8 +3,8 @@
 // it changes; open nodes, the cursor and the active node follow their ids.
 //
 //   auto h = std::make_shared<kr::ui::Hierarchy>();
-//   h->on_select = [&](std::uint64_t id) { engine.select(id); inspector.show(id); };
-//   h->set_scene(engine.scene_nodes());       // on every scene change
+//   h->onSelect = [&](std::uint64_t id) { engine.select(id); inspector.show(id); };
+//   h->setScene(engine.scene_nodes());       // on every scene change
 //   ws.open(h);
 //
 // Keys are TreeView's (j/k, gg/G, l/h, za, zM/zR, /, n/N) except <CR>: it selects the
@@ -27,23 +27,23 @@ struct SceneNode {
     std::string name;
     std::string meta; // right-hand text: a component count, a type
     std::vector<SceneNode> children;
-    TreeIcon icon = TreeIcon::entity;
+    TreeIcon icon = TreeIcon::Entity;
 };
 
 class Hierarchy : public Buffer {
   public:
-    void set_scene(const std::vector<SceneNode>& roots);
+    void setScene(const std::vector<SceneNode>& roots);
     // Marks `id` active (`>`) without calling on_select; 0 clears it.
-    void set_active(std::uint64_t id);
+    void setActive(std::uint64_t id);
     std::uint64_t active() const;
     std::uint64_t cursor() const;
 
-    std::size_t node_count() const { return ids_.size(); }
+    std::size_t nodeCount() const { return m_ids.size(); }
 
-    const TreeView& view() const { return view_; }
+    const TreeView& view() const { return m_view; }
 
     // Called when <CR> selects a node.
-    std::function<void(std::uint64_t id)> on_select;
+    std::function<void(std::uint64_t id)> onSelect;
 
     std::string title() const override { return "hierarchy"; }
 
@@ -56,10 +56,10 @@ class Hierarchy : public Buffer {
     void draw(Canvas& canvas, Rect px, bool focused) override;
 
   private:
-    TreeView view_;
-    TreeLayout layout_;
-    bool not_found_ = false;
-    std::vector<std::uint64_t> ids_; // per view_.items index
+    TreeView m_view;
+    TreeLayout m_layout;
+    bool m_notFound = false;
+    std::vector<std::uint64_t> m_ids; // per view_.items index
 };
 
 } // namespace kr::ui

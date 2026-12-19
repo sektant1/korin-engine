@@ -26,12 +26,12 @@ struct Probe {
     }
 };
 
-inline int failures = 0;
+inline int g_failures = 0;
 
 inline void report(bool ok, const std::string& what) {
     std::printf("%s %s\n", ok ? "ok:   " : "error:", what.c_str());
     if (!ok) {
-        ++failures;
+        ++g_failures;
     }
 }
 
@@ -42,14 +42,14 @@ inline std::string hex(kr::ui::Rgb8 c) {
 }
 
 // The 2x2 host image: accent, text / muted, line. RGBA8, top row first.
-inline std::array<kr::ui::Rgb8, 4> image_texels(const kr::ui::Theme& theme) {
+inline std::array<kr::ui::Rgb8, 4> imageTexels(const kr::ui::Theme& theme) {
     using kr::ui::Token;
-    return {theme[Token::accent], theme[Token::text], theme[Token::muted], theme[Token::line]};
+    return {theme[Token::Accent], theme[Token::Text], theme[Token::Muted], theme[Token::Line]};
 }
 
-inline std::array<std::uint8_t, 16> image_rgba(const kr::ui::Theme& theme) {
+inline std::array<std::uint8_t, 16> imageRgba(const kr::ui::Theme& theme) {
     std::array<std::uint8_t, 16> rgba{};
-    const auto t = image_texels(theme);
+    const auto t = imageTexels(theme);
     for (std::size_t i = 0; i < 4; ++i) {
         rgba[i * 4 + 0] = t[i].r;
         rgba[i * 4 + 1] = t[i].g;
@@ -64,54 +64,54 @@ struct Card {
     kr::ui::DrawList images;  // drawn on top: the host image and the swatches
     kr::ui::Rect editor, img;
     std::string sample;
-    int line_y = 0, dash_y = 0, edge_y = 0, line_len = 0;
+    int lineY = 0, dashY = 0, edgeY = 0, lineLen = 0;
 };
 
 // The warm-up list: a few glyphs drawn a frame before the card, so the card's other
 // glyphs arrive through an incremental atlas upload.
-inline kr::ui::DrawList warm_up(const kr::ui::Theme& theme, const kr::ui::CellMetrics& m) {
+inline kr::ui::DrawList warmUp(const kr::ui::Theme& theme, const kr::ui::CellMetrics& m) {
     kr::ui::DrawList warm;
     kr::ui::Canvas c(theme, m, warm);
-    c.text(m.cell_w(), m.cell_h(), m.cell_h(), kr::ui::FontRole::grid, kr::ui::Token::text, "tex");
+    c.text(m.cellW(), m.cellH(), m.cellH(), kr::ui::FontRole::Grid, kr::ui::Token::Text, "tex");
     return warm;
 }
 
 inline Card
-build(const kr::ui::Theme& theme, const kr::ui::CellMetrics& m, int win_w, kr::ui::TextureId image) {
+build(const kr::ui::Theme& theme, const kr::ui::CellMetrics& m, int winW, kr::ui::TextureId image) {
     using kr::ui::Token;
     Card k;
     kr::ui::Canvas c(theme, m, k.windows);
-    const int cw = m.cell_w(), ch = m.cell_h();
+    const int cw = m.cellW(), ch = m.cellH();
     // The card is measured in cells and must fit the window at any scale.
-    const int cols = std::min(60, win_w / cw - 2);
+    const int cols = std::min(60, winW / cw - 2);
     k.editor = {cw, ch, cols * cw, 8 * ch};
-    c.fill(k.editor, Token::editor);
+    c.fill(k.editor, Token::Editor);
     k.sample = std::string("text on editor: Mmmm ||| ### != -> == 0123").substr(0, std::size_t(cols - 2));
-    c.text(k.editor.x + cw, k.editor.y + ch, ch, kr::ui::FontRole::grid, Token::text, k.sample);
+    c.text(k.editor.x + cw, k.editor.y + ch, ch, kr::ui::FontRole::Grid, Token::Text, k.sample);
     c.text(
-        k.editor.x + cw, k.editor.y + 2 * ch, ch, kr::ui::FontRole::grid, Token::text, "# bold title", true);
+        k.editor.x + cw, k.editor.y + 2 * ch, ch, kr::ui::FontRole::Grid, Token::Text, "# bold title", true);
     c.text(k.editor.x + cw,
            k.editor.y + 3 * ch,
            ch,
-           kr::ui::FontRole::small,
-           Token::muted,
+           kr::ui::FontRole::Small,
+           Token::Muted,
            "muted 14px status text");
-    k.line_y = k.editor.y + 5 * ch;
-    k.dash_y = k.editor.y + 6 * ch;
-    k.edge_y = k.editor.y + 7 * ch;
-    k.line_len = (cols - 2) * cw;
-    c.hline(k.editor.x + cw, k.line_y, k.line_len, theme.lines.border, Token::line);
+    k.lineY = k.editor.y + 5 * ch;
+    k.dashY = k.editor.y + 6 * ch;
+    k.edgeY = k.editor.y + 7 * ch;
+    k.lineLen = (cols - 2) * cw;
+    c.hline(k.editor.x + cw, k.lineY, k.lineLen, theme.lines.border, Token::Line);
     c.hline(
-        k.editor.x + cw, k.dash_y, k.line_len, theme.lines.separator, Token::line, kr::ui::LineStyle::dashed);
-    c.hline(k.editor.x + cw, k.edge_y, 10 * cw, theme.lines.accent_edge, Token::accent);
-    c.vline(k.editor.x + 12 * cw, k.edge_y - ch / 2, ch / 2, theme.lines.callout, Token::muted);
+        k.editor.x + cw, k.dashY, k.lineLen, theme.lines.separator, Token::Line, kr::ui::LineStyle::Dashed);
+    c.hline(k.editor.x + cw, k.edgeY, 10 * cw, theme.lines.accentEdge, Token::Accent);
+    c.vline(k.editor.x + 12 * cw, k.edgeY - ch / 2, ch / 2, theme.lines.callout, Token::Muted);
 
     kr::ui::Canvas c2(theme, m, k.images);
     // the host image right of the text, drawn upside down (v flipped)
     k.img = {k.editor.right() - 9 * cw, k.editor.y + 2 * ch, 8 * cw, 2 * ch};
     c2.image(k.img, image, {0.0f, 1.0f, 1.0f, 0.0f});
     int sx = cw;
-    for (int t = 0; t < kr::ui::kTokenCount && sx + 3 * cw < win_w; ++t) {
+    for (int t = 0; t < kr::ui::kTokenCount && sx + 3 * cw < winW; ++t) {
         c2.fill({sx, k.editor.bottom() + ch, 3 * cw, 2 * ch}, static_cast<Token>(t));
         sx += 3 * cw + m.px(theme.spacing.s2);
     }
@@ -120,14 +120,14 @@ build(const kr::ui::Theme& theme, const kr::ui::CellMetrics& m, int win_w, kr::u
 
 // Checks the read-back card (design guide 11.2, 11.5). Failures go through report().
 inline void
-check(const Card& k, const Probe& p, const kr::ui::Theme& theme, const kr::ui::CellMetrics& m, int win_w) {
+check(const Card& k, const Probe& p, const kr::ui::Theme& theme, const kr::ui::CellMetrics& m, int winW) {
     using kr::ui::Token;
-    const int cw = m.cell_w(), ch = m.cell_h();
+    const int cw = m.cellW(), ch = m.cellH();
     const kr::ui::Rgb8 bg = p.at(k.editor.right() - 2, k.editor.y + 2);
-    report(bg == theme[Token::editor], "editor background " + hex(bg) + " (want #1B1A18)");
+    report(bg == theme[Token::Editor], "editor background " + hex(bg) + " (want #1B1A18)");
 
-    int exact = 0, other_opaque = 0;
-    const kr::ui::Rgb8 want = theme[Token::text];
+    int exact = 0, otherOpaque = 0;
+    const kr::ui::Rgb8 want = theme[Token::Text];
     const int tx0 = k.editor.x + cw, tx1 = tx0 + int(k.sample.size()) * cw;
     for (int y = k.editor.y + ch; y < k.editor.y + 2 * ch; ++y) {
         for (int x = tx0; x < tx1; ++x) {
@@ -135,15 +135,15 @@ check(const Card& k, const Probe& p, const kr::ui::Theme& theme, const kr::ui::C
             if (px == want) {
                 ++exact;
             } else if (px.r > want.r || px.g > want.g || px.b > want.b) {
-                ++other_opaque;
+                ++otherOpaque;
             }
         }
     }
-    report(exact > 0 && other_opaque == 0,
+    report(exact > 0 && otherOpaque == 0,
            "text on editor: " + std::to_string(exact) + " px exactly #E6E1D6, " +
-               std::to_string(other_opaque) + " px brighter than text");
+               std::to_string(otherOpaque) + " px brighter than text");
 
-    auto check_band = [&](const char* name, int y0, int thick, int x0, int len, Token t, bool dashed) {
+    auto checkBand = [&](const char* name, int y0, int thick, int x0, int len, Token t, bool dashed) {
         const kr::ui::Rgb8 col = theme[t];
         int bad = 0, on = 0;
         for (int y = y0 - 1; y <= y0 + thick; ++y) {
@@ -154,9 +154,9 @@ check(const Card& k, const Probe& p, const kr::ui::Theme& theme, const kr::ui::C
                     ++on;
                 } else if (inside && !dashed) {
                     ++bad;
-                } else if (!inside && px != theme[Token::editor]) {
+                } else if (!inside && px != theme[Token::Editor]) {
                     ++bad;
-                } else if (inside && px != theme[Token::editor] && px != col) {
+                } else if (inside && px != theme[Token::Editor] && px != col) {
                     ++bad;
                 }
             }
@@ -165,50 +165,50 @@ check(const Card& k, const Probe& p, const kr::ui::Theme& theme, const kr::ui::C
                std::string(name) + ": " + std::to_string(thick) + " px thick, " + std::to_string(bad) +
                    " stray px");
     };
-    check_band("1px border", k.line_y, m.px(1), k.editor.x + cw, k.line_len, Token::line, false);
-    check_band("1px dashed", k.dash_y, m.px(1), k.editor.x + cw, k.line_len, Token::line, true);
-    check_band("2px accent edge", k.edge_y, m.px(2), k.editor.x + cw, 10 * cw, Token::accent, false);
+    checkBand("1px border", k.lineY, m.px(1), k.editor.x + cw, k.lineLen, Token::Line, false);
+    checkBand("1px dashed", k.dashY, m.px(1), k.editor.x + cw, k.lineLen, Token::Line, true);
+    checkBand("2px accent edge", k.edgeY, m.px(2), k.editor.x + cw, 10 * cw, Token::Accent, false);
     // dash period: first dash must be exactly dash_on * scale wide
     int run = 0;
-    for (int x = k.editor.x + cw; p.at(x, k.dash_y) == theme[Token::line]; ++x) {
+    for (int x = k.editor.x + cw; p.at(x, k.dashY) == theme[Token::Line]; ++x) {
         ++run;
     }
-    report(run == m.px(theme.lines.dash_on),
-           "dash length " + std::to_string(run) + " px (want " + std::to_string(m.px(theme.lines.dash_on)) +
+    report(run == m.px(theme.lines.dashOn),
+           "dash length " + std::to_string(run) + " px (want " + std::to_string(m.px(theme.lines.dashOn)) +
                ")");
 
     // Flipped: the bottom texels are on top.
-    const auto texels = image_texels(theme);
+    const auto texels = imageTexels(theme);
     const int qx[2] = {k.img.x + k.img.w / 4, k.img.x + 3 * k.img.w / 4};
     const int qy[2] = {k.img.y + k.img.h / 4, k.img.y + 3 * k.img.h / 4};
-    const kr::ui::Rgb8 want_img[4] = {texels[2], texels[3], texels[0], texels[1]};
-    int img_bad = 0;
+    const kr::ui::Rgb8 wantImg[4] = {texels[2], texels[3], texels[0], texels[1]};
+    int imgBad = 0;
     for (int i = 0; i < 4; ++i) {
         const kr::ui::Rgb8 got = p.at(qx[i % 2], qy[i / 2]);
-        if (got != want_img[i]) {
-            ++img_bad;
+        if (got != wantImg[i]) {
+            ++imgBad;
             std::printf(
-                "       image quadrant %d: %s (want %s)\n", i, hex(got).c_str(), hex(want_img[i]).c_str());
+                "       image quadrant %d: %s (want %s)\n", i, hex(got).c_str(), hex(wantImg[i]).c_str());
         }
     }
-    report(img_bad == 0, "host image: 4 quadrants texel-exact, v flipped");
+    report(imgBad == 0, "host image: 4 quadrants texel-exact, v flipped");
     // The swatches come from the second list: each reads its token exactly. Swatches
     // below the window at large scales are not probed.
-    int swatch_bad = 0, swatches = 0;
-    const int swatch_y = k.editor.bottom() + 2 * ch;
+    int swatchBad = 0, swatches = 0;
+    const int swatchY = k.editor.bottom() + 2 * ch;
     int sx = cw;
-    for (int t = 0; t < kr::ui::kTokenCount && sx + 3 * cw < win_w; ++t) {
-        if (swatch_y < p.height && sx + cw < p.width) {
+    for (int t = 0; t < kr::ui::kTokenCount && sx + 3 * cw < winW; ++t) {
+        if (swatchY < p.height && sx + cw < p.width) {
             ++swatches;
-            if (p.at(sx + cw, swatch_y) != theme[static_cast<Token>(t)]) {
-                ++swatch_bad;
+            if (p.at(sx + cw, swatchY) != theme[static_cast<Token>(t)]) {
+                ++swatchBad;
             }
         }
         sx += 3 * cw + m.px(theme.spacing.s2);
     }
-    report(swatch_bad == 0,
+    report(swatchBad == 0,
            "second draw list: " + std::to_string(swatches) + " swatches probed, " +
-               std::to_string(swatch_bad) + " off");
+               std::to_string(swatchBad) + " off");
 }
 
 } // namespace card

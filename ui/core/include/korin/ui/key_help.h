@@ -30,24 +30,24 @@ struct KeyHelpEntry {
 
 // The mappings of `input` (Normal, Insert, Command), then `extra` (keys a host handles
 // outside the keymaps, like `:` and `~`), sorted by mode then keys.
-std::vector<KeyHelpEntry> key_help_entries(ModalInput& input, std::vector<KeyHelpEntry> extra = {});
+std::vector<KeyHelpEntry> keyHelpEntries(ModalInput& input, std::vector<KeyHelpEntry> extra = {});
 
 // ModalInput's own keys that no keymap holds.
-std::vector<KeyHelpEntry> modal_input_builtin_keys();
+std::vector<KeyHelpEntry> modalInputBuiltinKeys();
 
 struct KeyHelp {
     bool open = false;
     std::vector<KeyHelpEntry> entries;
     int scroll = 0; // store KeyHelpLayout::scroll back here
-    bool pending_g = false;
+    bool pendingG = false;
 };
 
 struct KeyHelpLayout {
     Rect box; // border included
-    Rect title_bar;
-    int text_h = 0;
+    Rect titleBar;
+    int textH = 0;
     int scroll = 0;
-    int page_rows = 0;
+    int pageRows = 0;
     std::vector<TextRun> title; // small font, on the title bar
 
     struct Row {
@@ -60,11 +60,11 @@ struct KeyHelpLayout {
 
 inline constexpr int kKeyHelpMaxKeyCols = 18;
 
-KeyHelpLayout layout_key_help(const KeyHelp& help, Rect screen, const Theme& theme, const CellMetrics& m);
-void draw_key_help(Canvas& canvas, const KeyHelpLayout& layout);
+KeyHelpLayout layoutKeyHelp(const KeyHelp& help, Rect screen, const Theme& theme, const CellMetrics& m);
+void drawKeyHelp(Canvas& canvas, const KeyHelpLayout& layout);
 
 // While open the popup is modal: it takes every key (scrolling, or q/<Esc> to close)
 // and returns true. Returns false, taking nothing, when it is closed.
-bool key_help_key(KeyHelp& help, const KeyEvent& ev, const KeyHelpLayout& layout);
+bool keyHelpKey(KeyHelp& help, const KeyEvent& ev, const KeyHelpLayout& layout);
 
 } // namespace kr::ui

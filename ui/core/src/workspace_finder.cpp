@@ -10,233 +10,233 @@ bool contains(Rect r, MouseEvent e) {
 }
 } // namespace
 
-CommandResult Workspace::show_view(std::string_view type) {
-    if (auto r = focus_buffer(type); r.ok) {
+CommandResult Workspace::showView(std::string_view type) {
+    if (auto r = focusBuffer(type); r.ok) {
         return r;
     }
-    for (const auto& p : pages_) {
+    for (const auto& p : m_pages) {
         if (p.center != type && p.right != type) {
             continue;
         }
-        if (auto r = show_workspace_tab(p.name); !r.ok) {
+        if (auto r = showWorkspaceTab(p.name); !r.ok) {
             return r;
         }
-        return focus_buffer(type);
+        return focusBuffer(type);
     }
     return {false, "Unavailable view: " + std::string(type)};
 }
 
-CommandResult Workspace::register_finder(FinderScope scope) {
+CommandResult Workspace::registerFinder(FinderScope scope) {
     if (scope.id.empty() || scope.label.empty() || !scope.snapshot || !scope.confirm ||
-        std::any_of(scopes_.begin(), scopes_.end(), [&](auto& s) { return s.id == scope.id; })) {
+        std::any_of(m_scopes.begin(), m_scopes.end(), [&](auto& s) { return s.id == scope.id; })) {
         return {false, "Invalid or duplicate finder scope: " + scope.id};
     }
-    scopes_.push_back(std::move(scope));
+    m_scopes.push_back(std::move(scope));
     return {};
 }
 
-void Workspace::enable_finder() {
-    if (finder_mode_) {
+void Workspace::enableFinder() {
+    if (m_finderMode) {
         return;
     }
-    finder_mode_ = true;
-    page_rects_.clear();
-    auto custom = std::exchange(scopes_, {});
-    register_finder(
+    m_finderMode = true;
+    m_pageRects.clear();
+    auto custom = std::exchange(m_scopes, {});
+    registerFinder(
         {"workspaces",
          "Workspaces",
          [this] {
              std::vector<FinderItem> items;
              auto add = [&](const Page& p) {
-                 const auto detail = p.name == workspace_tab()                       ? "current"
-                                     : !recent_.empty() && p.name == recent_.front() ? "previous"
-                                                                                     : "";
+                 const auto detail = p.name == workspaceTab()                          ? "current"
+                                     : !m_recent.empty() && p.name == m_recent.front() ? "previous"
+                                                                                       : "";
                  items.push_back(
                      {p.name, p.name, detail, p.center.empty() ? "Text editor" : p.center + "\n" + p.right});
              };
-             for (const auto& name : recent_) {
-                 for (const auto& p : pages_) {
-                     if (p.name == name && name != workspace_tab()) {
+             for (const auto& name : m_recent) {
+                 for (const auto& p : m_pages) {
+                     if (p.name == name && name != workspaceTab()) {
                          add(p);
                      }
                  }
              }
-             for (const auto& p : pages_) {
-                 if (p.name != workspace_tab() &&
-                     std::find(recent_.begin(), recent_.end(), p.name) == recent_.end()) {
+             for (const auto& p : m_pages) {
+                 if (p.name != workspaceTab() &&
+                     std::find(m_recent.begin(), m_recent.end(), p.name) == m_recent.end()) {
                      add(p);
                  }
              }
-             add(pages_[page_]);
+             add(m_pages[m_page]);
              return items;
          },
-         [this](auto id) { return show_workspace_tab(id); }});
-    register_finder(
+         [this](auto id) { return showWorkspaceTab(id); }});
+    registerFinder(
         {"files",
          "Files",
-         [this] { return file_items(); },
-         [this](auto id) { return open_file(std::string(id)); },
-         {{{U'v', mod_ctrl},
+         [this] { return fileItems(); },
+         [this](auto id) { return openFile(std::string(id)); },
+         {{{U'v', ModCtrl},
            "vsplit",
-           [this](std::string_view id) { return open_in_split(std::string(id), SplitAxis::vertical); }},
-          {{U'x', mod_ctrl}, "split", [this](std::string_view id) {
-               return open_in_split(std::string(id), SplitAxis::horizontal);
+           [this](std::string_view id) { return openInSplit(std::string(id), SplitAxis::Vertical); }},
+          {{U'x', ModCtrl}, "split", [this](std::string_view id) {
+               return openInSplit(std::string(id), SplitAxis::Horizontal);
            }}}});
-    register_finder({"actions",
-                     "Actions",
-                     [this] { return action_items(); },
-                     [this](auto id) { return registry_.run(id); }});
+    registerFinder({"actions",
+                    "Actions",
+                    [this] { return actionItems(); },
+                    [this](auto id) { return m_registry.run(id); }});
     for (auto& s : custom) {
-        register_finder(std::move(s));
+        registerFinder(std::move(s));
     }
-    registry_.add(
+    m_registry.add(
         "Find",
-        [this](const CommandArgs& a) { return open_finder(a.args.empty() ? "workspaces" : a.args); },
+        [this](const CommandArgs& a) { return openFinder(a.args.empty() ? "workspaces" : a.args); },
         {.help = "find workspaces, files or actions"});
-    map_finder();
+    mapFinder();
 }
 
-std::vector<FinderItem> Workspace::action_items() const {
+std::vector<FinderItem> Workspace::actionItems() const {
     std::vector<FinderItem> result;
-    for (const auto& a : effective_actions(actions_, action_settings_)) {
+    for (const auto& a : effectiveActions(m_actions, m_actionSettings)) {
         result.push_back({a.name,
                           a.label,
                           a.keys.empty() ? "action" : a.keys,
                           ":" + a.name + (a.help.empty() ? "" : "\n" + a.help)});
     }
-    for (auto info : registry_.list()) {
+    for (auto info : m_registry.list()) {
         if (!info->name.empty() && info->name.front() >= 'A' && info->name.front() <= 'Z' &&
-            info->name != "Find" && info->owner != &actions_) {
+            info->name != "Find" && info->owner != &m_actions) {
             result.push_back({info->name, info->name, "command", info->help});
         }
     }
     return result;
 }
 
-void Workspace::map_finder() {
-    input_.unmap_owned_by(&finder_);
+void Workspace::mapFinder() {
+    m_input.unmapOwnedBy(&m_finder);
     const std::string keys[] = {"<leader><leader>", "<leader>f", "<leader>a"};
     for (std::size_t i = 0; i < 3; ++i) {
-        if (input_.keymap(Mode::normal)->find(parse_keys(keys[i], input_.options().leader))) {
+        if (m_input.keymap(Mode::Normal)->find(parseKeys(keys[i], m_input.options().leader))) {
             continue;
         }
-        input_.map(Mode::normal,
-                   keys[i],
-                   KeyAction{{},
-                             [this, i](int) { return open_finder(scopes_[i].id); },
-                             "find " + scopes_[i].id,
-                             &finder_});
+        m_input.map(Mode::Normal,
+                    keys[i],
+                    KeyAction{{},
+                              [this, i](int) { return openFinder(m_scopes[i].id); },
+                              "find " + m_scopes[i].id,
+                              &m_finder});
     }
 }
 
-CommandResult Workspace::open_finder(std::string_view scope) {
-    if (input_.mode() != Mode::normal || input_.console_open() || help_.open || wk_.open ||
-        menu_state_.is_open()) {
+CommandResult Workspace::openFinder(std::string_view scope) {
+    if (m_input.mode() != Mode::Normal || m_input.consoleOpen() || m_help.open || m_wk.open ||
+        m_menuState.isOpen()) {
         return {false, "Finder needs Normal mode"};
     }
-    for (std::size_t i = 0; i < scopes_.size(); ++i) {
-        if (scopes_[i].id != scope) {
+    for (std::size_t i = 0; i < m_scopes.size(); ++i) {
+        if (m_scopes[i].id != scope) {
             continue;
         }
         Finder next;
-        auto snapshot = scopes_[i].snapshot();
-        dirs_.clear();
-        dir_ = {};
-        listed_.clear();
-        scanned_.clear();
-        if (scope == "files" && !catalog_.paths) {
+        auto snapshot = m_scopes[i].snapshot();
+        m_dirs.clear();
+        m_dir = {};
+        m_listed.clear();
+        m_scanned.clear();
+        if (scope == "files" && !m_catalog.paths) {
             for (const auto& item : snapshot) {
-                listed_.insert(item.id);
+                m_listed.insert(item.id);
             }
-            cache_at_ = 0; // the cached listing streams in over the next ticks, then a rescan
-            dirs_.push_back(root_);
+            m_cacheAt = 0; // the cached listing streams in over the next ticks, then a rescan
+            m_dirs.push_back(m_root);
         }
         if (auto r = next.reset(std::move(snapshot)); !r.ok) {
             return r;
         }
         next.busy = scanning();
-        input_.cancel_pending();
-        drag_.reset();
-        finder_scope_ = i;
-        finder_ = std::move(next);
+        m_input.cancelPending();
+        m_drag.reset();
+        m_finderScope = i;
+        m_finder = std::move(next);
         return {};
     }
     return {false, "Unknown finder: " + std::string(scope)};
 }
 
-void Workspace::confirm_finder(int alternate) {
-    if (!finder_.selected()) {
+void Workspace::confirmFinder(int alternate) {
+    if (!m_finder.selected()) {
         return;
     }
-    const auto id = finder_.selected_id();
-    const auto scope = scopes_[*finder_scope_];
-    finder_scope_.reset();
-    dirs_.clear();
-    cache_at_ = file_cache_.size();
-    dir_ = {};
+    const auto id = m_finder.selectedId();
+    const auto scope = m_scopes[*m_finderScope];
+    m_finderScope.reset();
+    m_dirs.clear();
+    m_cacheAt = m_fileCache.size();
+    m_dir = {};
     auto items = scope.snapshot();
     std::error_code ec;
-    const bool disk = scope.id == "files" && !catalog_.paths && std::filesystem::is_regular_file(id, ec);
+    const bool disk = scope.id == "files" && !m_catalog.paths && std::filesystem::is_regular_file(id, ec);
     if (!disk &&
         std::count_if(items.begin(), items.end(), [&](const auto& item) { return item.id == id; }) != 1) {
-        show_result({false, "Unavailable result: " + id});
+        showResult({false, "Unavailable result: " + id});
         return;
     }
-    show_result(alternate < 0 ? scope.confirm(id)
-                              : scope.alternates[static_cast<std::size_t>(alternate)].confirm(id));
+    showResult(alternate < 0 ? scope.confirm(id)
+                             : scope.alternates[static_cast<std::size_t>(alternate)].confirm(id));
 }
 
-void Workspace::finder_key(KeyEvent e) {
-    const auto& alternates = scopes_[*finder_scope_].alternates;
+void Workspace::finderKey(KeyEvent e) {
+    const auto& alternates = m_scopes[*m_finderScope].alternates;
     for (std::size_t i = 0; i < alternates.size(); ++i) {
         if (alternates[i].key.key == e.key && alternates[i].key.mods == e.mods) {
-            confirm_finder(static_cast<int>(i));
+            confirmFinder(static_cast<int>(i));
             return;
         }
     }
-    if (e.key == key::escape) {
-        finder_scope_.reset();
-    } else if (e.key == key::enter) {
-        confirm_finder();
-    } else if (e.key == key::tab) {
-        const auto n = scopes_.size();
-        show_result(open_finder(scopes_[(*finder_scope_ + (e.mods & mod_shift ? n - 1 : 1)) % n].id));
-    } else if (e.key == key::down || (e.ctrl_only() && (e.key == U'j' || e.key == U'n')) ||
-               (e.mods == mod_none && e.key == U'J') || (e.mods == mod_shift && e.key == U'j')) {
-        finder_.move(1);
-    } else if (e.key == key::up || (e.ctrl_only() && (e.key == U'k' || e.key == U'p')) ||
-               (e.mods == mod_none && e.key == U'K') || (e.mods == mod_shift && e.key == U'k')) {
-        finder_.move(-1);
-    } else if (e.key == key::backspace) {
-        finder_.erase();
-    } else if (e.mods == mod_alt && e.key >= U'0' && e.key <= U'9') {
-        if (finder_.pick(e.key == U'0' ? 10 : static_cast<int>(e.key - U'0'))) {
-            confirm_finder();
+    if (e.key == key::kEscape) {
+        m_finderScope.reset();
+    } else if (e.key == key::kEnter) {
+        confirmFinder();
+    } else if (e.key == key::kTab) {
+        const auto n = m_scopes.size();
+        showResult(openFinder(m_scopes[(*m_finderScope + (e.mods & ModShift ? n - 1 : 1)) % n].id));
+    } else if (e.key == key::kDown || (e.ctrlOnly() && (e.key == U'j' || e.key == U'n')) ||
+               (e.mods == ModNone && e.key == U'J') || (e.mods == ModShift && e.key == U'j')) {
+        m_finder.move(1);
+    } else if (e.key == key::kUp || (e.ctrlOnly() && (e.key == U'k' || e.key == U'p')) ||
+               (e.mods == ModNone && e.key == U'K') || (e.mods == ModShift && e.key == U'k')) {
+        m_finder.move(-1);
+    } else if (e.key == key::kBackspace) {
+        m_finder.erase();
+    } else if (e.mods == ModAlt && e.key >= U'0' && e.key <= U'9') {
+        if (m_finder.pick(e.key == U'0' ? 10 : static_cast<int>(e.key - U'0'))) {
+            confirmFinder();
         }
-    } else if (e.mods == mod_none && e.key >= 32 && e.key < key::named) {
-        finder_.type(e.key);
+    } else if (e.mods == ModNone && e.key >= 32 && e.key < key::kNamed) {
+        m_finder.type(e.key);
     }
 }
 
-void Workspace::finder_mouse(MouseEvent e) {
-    if (e.kind == MouseEvent::Kind::wheel) {
-        finder_.move(-e.wheel);
+void Workspace::finderMouse(MouseEvent e) {
+    if (e.kind == MouseEvent::Kind::Wheel) {
+        m_finder.move(-e.wheel);
     }
-    if (e.kind != MouseEvent::Kind::down || e.button != MouseButton::left) {
+    if (e.kind != MouseEvent::Kind::Down || e.button != MouseButton::Left) {
         return;
     }
-    if (!contains(finder_.box, e)) {
-        finder_scope_.reset();
+    if (!contains(m_finder.box, e)) {
+        m_finderScope.reset();
         return;
     }
-    for (auto [r, i] : finder_.tabs) {
+    for (auto [r, i] : m_finder.tabs) {
         if (contains(r, e)) {
-            show_result(open_finder(scopes_[i].id));
+            showResult(openFinder(m_scopes[i].id));
             return;
         }
     }
-    if (finder_.select_at(e.x, e.y)) {
-        confirm_finder();
+    if (m_finder.selectAt(e.x, e.y)) {
+        confirmFinder();
     }
 }
 } // namespace kr::ui

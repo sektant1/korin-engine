@@ -8,7 +8,7 @@
 namespace kr::ui {
 
 std::vector<WhichKeyItem>
-which_key_items(const Keymap& map, const std::vector<KeyEvent>& prefix, const WhichKeyGroups& groups) {
+whichKeyItems(const Keymap& map, const std::vector<KeyEvent>& prefix, const WhichKeyGroups& groups) {
     struct Next {
         const KeyAction* action = nullptr;
         int longer = 0;
@@ -29,9 +29,9 @@ which_key_items(const Keymap& map, const std::vector<KeyEvent>& prefix, const Wh
     std::vector<WhichKeyItem> out;
     for (const auto& [key, n] : next) {
         WhichKeyItem item;
-        item.key = key_notation(key);
+        item.key = keyNotation(key);
         if (n.action && (!n.action->desc.empty() || !n.action->fn)) {
-            item.label = !n.action->desc.empty() ? n.action->desc : keys_notation(n.action->keys);
+            item.label = !n.action->desc.empty() ? n.action->desc : keysNotation(n.action->keys);
         } else if (n.longer > 0) {
             item.group = true;
             auto seq = prefix;
@@ -67,106 +67,105 @@ which_key_items(const Keymap& map, const std::vector<KeyEvent>& prefix, const Wh
 }
 
 WhichKeyLayout
-layout_which_key(const WhichKey& wk, Rect anchor, Rect screen, const Theme& th, const CellMetrics& m) {
-    WhichKeyLayout L;
+layoutWhichKey(const WhichKey& wk, Rect anchor, Rect screen, const Theme& th, const CellMetrics& m) {
+    WhichKeyLayout l;
     if (!wk.open) {
-        return L;
+        return l;
     }
-    const int adv = std::max(1, m.cell_w());
+    const int adv = std::max(1, m.cellW());
     const int sadv = std::max(1, m.small.advance);
-    const int cell_h = std::max(1, m.cell_h());
+    const int cellH = std::max(1, m.cellH());
     const int border = m.px(th.lines.border);
-    const int pad_x = m.px(th.spacing.s3);
-    const int gap = m.px(th.spacing.s2);     // key -> label
-    const int col_gap = m.px(th.spacing.s6); // between columns
-    const int grid_pad_y = m.px(th.spacing.s2);
-    const int bar_pad_y = m.px(th.spacing.s1);
-    const int small_h = m.small.line_h;
-    L.text_h = cell_h;
+    const int padX = m.px(th.spacing.s3);
+    const int gap = m.px(th.spacing.s2);    // key -> label
+    const int colGap = m.px(th.spacing.s6); // between columns
+    const int gridPadY = m.px(th.spacing.s2);
+    const int barPadY = m.px(th.spacing.s1);
+    const int smallH = m.small.lineH;
+    l.textH = cellH;
 
     // Column width: the 6-cell key column, the gap and the longest label, at least 22 cells.
-    int label_cols = 1;
+    int labelCols = 1;
     for (const auto& it : wk.items) {
-        label_cols = std::max(label_cols, codepoint_count(it.label));
+        labelCols = std::max(labelCols, codepointCount(it.label));
     }
-    const int col_w = std::max(kWhichKeyMinColumnCols * adv, kWhichKeyKeyCols * adv + gap + label_cols * adv);
-    const int max_inner = std::min(kWhichKeyMaxCols * adv, screen.w - 2 * border - 2 * pad_x);
+    const int colW = std::max(kWhichKeyMinColumnCols * adv, kWhichKeyKeyCols * adv + gap + labelCols * adv);
+    const int maxInner = std::min(kWhichKeyMaxCols * adv, screen.w - 2 * border - 2 * padX);
     const int n = static_cast<int>(wk.items.size());
-    int columns = std::max(1, std::min(n, (max_inner + col_gap) / (col_w + col_gap)));
-    const int fixed_h = 2 * border + (small_h + 2 * bar_pad_y) + border /* title rule */ + 2 * grid_pad_y +
-                        border /* foot rule */ + (small_h + 2 * bar_pad_y);
-    const int max_rows = std::max(1, (screen.h - fixed_h) / cell_h);
+    int columns = std::max(1, std::min(n, (maxInner + colGap) / (colW + colGap)));
+    const int fixedH = 2 * border + (smallH + 2 * barPadY) + border /* title rule */ + 2 * gridPadY +
+                       border /* foot rule */ + (smallH + 2 * barPadY);
+    const int maxRows = std::max(1, (screen.h - fixedH) / cellH);
     int rows = (n + columns - 1) / std::max(1, columns);
-    rows = std::clamp(rows, 1, max_rows);
-    const int inner_w =
-        std::max(kWhichKeyMinCols * adv, std::min(max_inner, columns * col_w + (columns - 1) * col_gap));
-    const int w = inner_w + 2 * pad_x + 2 * border;
-    const int h = fixed_h + rows * cell_h;
+    rows = std::clamp(rows, 1, maxRows);
+    const int innerW =
+        std::max(kWhichKeyMinCols * adv, std::min(maxInner, columns * colW + (columns - 1) * colGap));
+    const int w = innerW + 2 * padX + 2 * border;
+    const int h = fixedH + rows * cellH;
     // Bottom right of the focused panel, s3 in from its edges, kept on screen.
     const int inset = m.px(th.spacing.s3);
     const int x = std::clamp(anchor.right() - inset - w, screen.x, std::max(screen.x, screen.right() - w));
     const int y = std::clamp(anchor.bottom() - inset - h, screen.y, std::max(screen.y, screen.bottom() - h));
-    L.box = {x, y, w, h};
+    l.box = {x, y, w, h};
 
-    const int ix = x + border + pad_x;
-    const int iright = x + w - border - pad_x;
-    L.title_bar = {x + border, y + border, w - 2 * border, small_h + 2 * bar_pad_y + border};
-    L.title.push_back({ix, ellipsize(wk.title, (iright - ix) / sadv / 2), Token::text, true});
-    if (!wk.prefix_text.empty()) {
-        L.title.push_back(
-            {iright - codepoint_count(wk.prefix_text) * sadv, wk.prefix_text, Token::muted, false});
+    const int ix = x + border + padX;
+    const int iright = x + w - border - padX;
+    l.titleBar = {x + border, y + border, w - 2 * border, smallH + 2 * barPadY + border};
+    l.title.push_back({ix, ellipsize(wk.title, (iright - ix) / sadv / 2), Token::Text, true});
+    if (!wk.prefixText.empty()) {
+        l.title.push_back(
+            {iright - codepointCount(wk.prefixText) * sadv, wk.prefixText, Token::Muted, false});
     }
 
-    const int grid_y = L.title_bar.bottom() + grid_pad_y;
+    const int gridY = l.titleBar.bottom() + gridPadY;
     for (int i = 0; i < n && i < rows * columns; ++i) {
         const int col = i / rows, row = i % rows; // fill down, then the next column
         const auto& it = wk.items[static_cast<std::size_t>(i)];
-        const int cx = ix + col * (col_w + col_gap);
+        const int cx = ix + col * (colW + colGap);
         WhichKeyLayout::Cell cell;
-        cell.y = grid_y + row * cell_h;
+        cell.y = gridY + row * cellH;
         const std::string key = ellipsize(it.key, kWhichKeyKeyCols);
-        cell.key = {cx + (kWhichKeyKeyCols - codepoint_count(key)) * adv, key, Token::accent, false};
-        const int room = (std::min(col_w, iright - cx) - kWhichKeyKeyCols * adv - gap) / adv;
+        cell.key = {cx + (kWhichKeyKeyCols - codepointCount(key)) * adv, key, Token::Accent, false};
+        const int room = (std::min(colW, iright - cx) - kWhichKeyKeyCols * adv - gap) / adv;
         cell.label = {cx + kWhichKeyKeyCols * adv + gap,
                       ellipsize(it.label, room),
-                      it.group ? Token::link : Token::text,
+                      it.group ? Token::Link : Token::Text,
                       false};
-        L.cells.push_back(std::move(cell));
+        l.cells.push_back(std::move(cell));
     }
 
-    L.foot = {
-        x + border, grid_y + rows * cell_h + grid_pad_y, w - 2 * border, border + small_h + 2 * bar_pad_y};
+    l.foot = {x + border, gridY + rows * cellH + gridPadY, w - 2 * border, border + smallH + 2 * barPadY};
     std::string foot = wk.prefix.size() > 1 ? "Esc close · BS up" : "Esc close";
-    if (!wk.foot_extra.empty()) {
-        foot += " · " + wk.foot_extra;
+    if (!wk.footExtra.empty()) {
+        foot += " · " + wk.footExtra;
     }
-    L.foot_runs.push_back({ix, foot, Token::muted, false});
-    return L;
+    l.footRuns.push_back({ix, foot, Token::Muted, false});
+    return l;
 }
 
-void draw_which_key(Canvas& c, const WhichKeyLayout& L) {
-    if (L.box.empty()) {
+void drawWhichKey(Canvas& c, const WhichKeyLayout& l) {
+    if (l.box.empty()) {
         return;
     }
     const Theme& th = c.theme();
     const CellMetrics& m = c.metrics();
     const int border = m.px(th.lines.border);
-    const int bar_pad_y = m.px(th.spacing.s1);
-    c.fill(L.box, Token::chrome);
-    c.outline(L.box, th.lines.border, Token::line);
+    const int barPadY = m.px(th.spacing.s1);
+    c.fill(l.box, Token::Chrome);
+    c.outline(l.box, th.lines.border, Token::Line);
     // Title, then a solid rule under it.
-    for (const auto& r : L.title) {
-        c.text(r.x, L.title_bar.y + bar_pad_y, m.small.line_h, FontRole::small, r.color, r.text, r.bold);
+    for (const auto& r : l.title) {
+        c.text(r.x, l.titleBar.y + barPadY, m.small.lineH, FontRole::Small, r.color, r.text, r.bold);
     }
-    c.fill({L.title_bar.x, L.title_bar.bottom() - border, L.title_bar.w, border}, Token::line);
-    for (const auto& cell : L.cells) {
-        c.text(cell.key.x, cell.y, L.text_h, FontRole::grid, cell.key.color, cell.key.text);
-        c.text(cell.label.x, cell.y, L.text_h, FontRole::grid, cell.label.color, cell.label.text);
+    c.fill({l.titleBar.x, l.titleBar.bottom() - border, l.titleBar.w, border}, Token::Line);
+    for (const auto& cell : l.cells) {
+        c.text(cell.key.x, cell.y, l.textH, FontRole::Grid, cell.key.color, cell.key.text);
+        c.text(cell.label.x, cell.y, l.textH, FontRole::Grid, cell.label.color, cell.label.text);
     }
     // Foot: a dashed rule, then the keys.
-    c.hline(L.foot.x, L.foot.y, L.foot.w, th.lines.separator, Token::line, LineStyle::dashed);
-    for (const auto& r : L.foot_runs) {
-        c.text(r.x, L.foot.y + border + bar_pad_y, m.small.line_h, FontRole::small, r.color, r.text);
+    c.hline(l.foot.x, l.foot.y, l.foot.w, th.lines.separator, Token::Line, LineStyle::Dashed);
+    for (const auto& r : l.footRuns) {
+        c.text(r.x, l.foot.y + border + barPadY, m.small.lineH, FontRole::Small, r.color, r.text);
     }
 }
 

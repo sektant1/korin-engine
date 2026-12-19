@@ -101,13 +101,13 @@ Options parse(int argc, char** argv) {
     return o;
 }
 
-std::string pick_config(const std::string& flag) {
+std::string pickConfig(const std::string& flag) {
     if (!flag.empty()) {
         return flag;
     }
     // ~/.config/korin/init.lua; the standalone library's ~/.config/Korin UI still works
     for (const char* app : {"korin", "Korin UI"}) {
-        const std::string user = vk::lua::default_config_path(app);
+        const std::string user = vk::lua::defaultConfigPath(app);
         if (std::filesystem::exists(user)) {
             return user;
         }
@@ -118,7 +118,7 @@ std::string pick_config(const std::string& flag) {
 // A 16:9 test image: a sky gradient over a checkered floor, what a scene view shows.
 constexpr int kGameW = 320, kGameH = 180;
 
-std::vector<std::uint8_t> test_image(int w, int h) {
+std::vector<std::uint8_t> testImage(int w, int h) {
     std::vector<std::uint8_t> px(static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 4);
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
@@ -143,7 +143,7 @@ std::vector<std::uint8_t> test_image(int w, int h) {
 #ifdef KR_UI_SANDBOX_IMGUI
 // Typed fields: each member is declared once; the inspector stages edits on a copy and
 // commits them in one write (the sample scene refuses an empty name).
-void scene_inspector(vk::sandbox::Editor& ed) {
+void sceneInspector(vk::sandbox::Editor& ed) {
     using vk::sandbox::Entity;
     auto fields = std::make_shared<vk::imgui::Fields<Entity>>();
     fields->get = [&ed](std::uint64_t id) -> std::optional<Entity> {
@@ -161,7 +161,7 @@ void scene_inspector(vk::sandbox::Editor& ed) {
         const bool renamed = e->name != next.name;
         *e = next;
         if (renamed) {
-            ed.scene_changed();
+            ed.sceneChanged();
         }
         return {true, "Changes applied"};
     };
@@ -170,8 +170,8 @@ void scene_inspector(vk::sandbox::Editor& ed) {
     fields->bind("Entity.visible", &Entity::visible);
     fields->bind("Transform.position", &Entity::position, {.unit = "m"});
     fields->bind("Render.layer", &Entity::layer, {.step = 1, .range = vk::imgui::Range{0, 31}});
-    fields->bind("Render.tint", &Entity::tint, {.step = 0.05f, .kind = vk::imgui::FieldKind::color});
-    vk::imgui::attach_inspector(
+    fields->bind("Render.tint", &Entity::tint, {.step = 0.05f, .kind = vk::imgui::FieldKind::Color});
+    vk::imgui::attachInspector(
         ed,
         [fields](std::uint64_t id) { return fields->describe(id); },
         [fields](std::uint64_t id, const vk::imgui::Changes& c) { return fields->apply(id, c); });
@@ -191,28 +191,28 @@ int main(int argc, char** argv) {
         app::VkContext vkc(window.sdl(), vdesc);
         // The stand-in for a game's render target (:GameView). Declared before the
         // renderer, so it is destroyed after it (the renderer waits for the GPU).
-        const auto game_pixels = test_image(kGameW, kGameH);
-        app::Texture game_image(vkc, kGameW, kGameH, game_pixels);
-        int scale = opt.scale > 0 ? opt.scale : vk::sdl3::integer_scale(window.sdl());
+        const auto gamePixels = testImage(kGameW, kGameH);
+        app::Texture gameImage(vkc, kGameW, kGameH, gamePixels);
+        int scale = opt.scale > 0 ? opt.scale : vk::sdl3::integerScale(window.sdl());
         vk::neovim::SessionOptions nopt;
         nopt.executable = opt.nvim;
         // :Settings saves next to the user's config, never next to a --config in a checkout
-        const auto settings_file =
-            std::filesystem::path(vk::lua::default_config_path("korin")).parent_path() / "settings.lua";
-        vk::sandbox::Editor ed(pick_config(opt.config), opt.file, nopt, settings_file);
-        ed.set_scale(scale);
+        const auto settingsFile =
+            std::filesystem::path(vk::lua::defaultConfigPath("korin")).parent_path() / "settings.lua";
+        vk::sandbox::Editor ed(pickConfig(opt.config), opt.file, nopt, settingsFile);
+        ed.setScale(scale);
         if (opt.file.empty()) { // first steps, on the command line (guide 8: feedback is text)
             ed.input().echo("<Space><Space> find · <Space>? keys · :help commands · ~ console · :q quit");
         }
         const auto& theme = ed.theme();
         const auto& metrics = ed.metrics();
         vk::sdl3::InputRouter input(ed, window.sdl());
-        ed.set_clipboard(vk::sdl3::clipboard());
+        ed.setClipboard(vk::sdl3::clipboard());
         vk::vulkan::Renderer renderer(
-            {vkc.physical_device(), vkc.device(), vkc.swap_format(), app::VkContext::kFramesInFlight},
+            {vkc.physicalDevice(), vkc.device(), vkc.swapFormat(), app::VkContext::kFramesInFlight},
             ed.atlas());
-        auto viewport = renderer.register_texture(game_image.view(), game_image.sampler());
-        ed.set_game_texture(viewport.id(), kGameW, kGameH);
+        auto viewport = renderer.registerTexture(gameImage.view(), gameImage.sampler());
+        ed.setGameTexture(viewport.id(), kGameW, kGameH);
         // at the left, focus stays on the text; :Settings > Editor can turn it off
         const auto explorer = ed.settings().value("Editor.explorer");
         if (opt.explorer && (!explorer || std::get<bool>(*explorer))) {
@@ -221,109 +221,109 @@ int main(int argc, char** argv) {
 
 #ifdef KR_UI_SANDBOX_IMGUI
         vk::imgui::VulkanHost imgui(window, vkc);
-        imgui.apply_theme(theme, metrics);
-        scene_inspector(ed);
-        auto imgui_frame = [&] { imgui.frame(); };
+        imgui.applyTheme(theme, metrics);
+        sceneInspector(ed);
+        auto imguiFrame = [&] { imgui.frame(); };
 #else
-        auto imgui_frame = [] {};
+        auto imguiFrame = [] {};
 #endif
 
         // Lay out once so replayed keys see real geometry.
-        auto layout_once = [&] {
+        auto layoutOnce = [&] {
             int w, h;
-            window.pixel_size(w, h);
+            window.pixelSize(w, h);
             ed.draw(w, h, static_cast<std::int64_t>(SDL_GetTicks()));
-            imgui_frame();
+            imguiFrame();
         };
-        layout_once();
-        for (const auto& k : vk::parse_keys(opt.keys)) {
-            ed.process_event(k, static_cast<std::int64_t>(SDL_GetTicks()));
-            layout_once();
+        layoutOnce();
+        for (const auto& k : vk::parseKeys(opt.keys)) {
+            ed.processEvent(k, static_cast<std::int64_t>(SDL_GetTicks()));
+            layoutOnce();
         }
         // Neovim redraws asynchronously: let it settle (100 ms without changes, at most
         // 2 s) so a --screenshot shows the result of the replayed keys.
         for (int quiet = 0, waited = 0; quiet < 10 && waited < 200; ++waited) {
             SDL_Delay(10);
             const bool changed = ed.tick(static_cast<std::int64_t>(SDL_GetTicks()));
-            layout_once();
+            layoutOnce();
             quiet = changed ? 0 : quiet + 1;
         }
 
         bool dirty = true;
-        bool cursor_shown = true;
+        bool cursorShown = true;
         // KR_UI_PERF=1: once a second, frames drawn and their CPU time (draw lists,
         // ImGui and command recording), to stderr.
         const bool perf = std::getenv("KR_UI_PERF") != nullptr;
-        int perf_frames = 0, perf_wakes = 0, perf_ticks = 0, perf_input = 0, perf_imgui = 0;
-        std::map<std::uint32_t, int> perf_events;
-        double perf_ms = 0, perf_worst = 0, perf_ed = 0, perf_draw = 0, perf_prepare = 0, perf_acquire = 0;
-        auto perf_since = SDL_GetTicksNS();
+        int perfFrames = 0, perfWakes = 0, perfTicks = 0, perfInput = 0, perfImgui = 0;
+        std::map<std::uint32_t, int> perfEvents;
+        double perfMs = 0, perfWorst = 0, perfEd = 0, perfDraw = 0, perfPrepare = 0, perfAcquire = 0;
+        auto perfSince = SDL_GetTicksNS();
         while (!ed.quit()) {
-            if (perf && SDL_GetTicksNS() - perf_since >= 1000000000ull) {
+            if (perf && SDL_GetTicksNS() - perfSince >= 1000000000ull) {
                 std::fprintf(
                     stderr,
                     "perf: %d frames, %d wakes (tick %d, input %d, imgui %d), cpu %.2f ms/frame (worst %.2f)",
-                    perf_frames,
-                    perf_wakes,
-                    perf_ticks,
-                    perf_input,
-                    perf_imgui,
-                    perf_frames ? perf_ms / perf_frames : 0.0,
-                    perf_worst);
-                for (auto [type, n] : perf_events) {
+                    perfFrames,
+                    perfWakes,
+                    perfTicks,
+                    perfInput,
+                    perfImgui,
+                    perfFrames ? perfMs / perfFrames : 0.0,
+                    perfWorst);
+                for (auto [type, n] : perfEvents) {
                     std::fprintf(stderr, " ev%#x:%d", type, n);
                 }
-                if (perf_frames) {
+                if (perfFrames) {
                     std::fprintf(stderr,
                                  " | editor %.2f draw+imgui %.2f acquire %.2f prepare %.2f",
-                                 perf_ed / perf_frames,
-                                 perf_draw / perf_frames,
-                                 perf_acquire / perf_frames,
-                                 perf_prepare / perf_frames);
+                                 perfEd / perfFrames,
+                                 perfDraw / perfFrames,
+                                 perfAcquire / perfFrames,
+                                 perfPrepare / perfFrames);
                 }
-                perf_ed = perf_draw = perf_acquire = perf_prepare = 0;
+                perfEd = perfDraw = perfAcquire = perfPrepare = 0;
                 std::fprintf(stderr, "\n");
-                perf_frames = perf_wakes = perf_ticks = perf_input = perf_imgui = 0;
-                perf_events.clear();
-                perf_ms = perf_worst = 0;
-                perf_since = SDL_GetTicksNS();
+                perfFrames = perfWakes = perfTicks = perfInput = perfImgui = 0;
+                perfEvents.clear();
+                perfMs = perfWorst = 0;
+                perfSince = SDL_GetTicksNS();
             }
             if (dirty) {
-                const auto perf_start = SDL_GetTicksNS();
+                const auto perfStart = SDL_GetTicksNS();
                 int w, h;
-                window.pixel_size(w, h);
+                window.pixelSize(w, h);
                 const auto& [dl, overlays] = ed.draw(w, h, static_cast<std::int64_t>(SDL_GetTicks()));
-                const auto perf_editor = SDL_GetTicksNS();
-                perf_ed += static_cast<double>(perf_editor - perf_start) / 1e6;
-                imgui_frame();
-                const auto perf_drawn = SDL_GetTicksNS();
-                perf_draw += static_cast<double>(perf_drawn - perf_start) / 1e6;
-                cursor_shown = ed.cursor_visible(theme, static_cast<std::int64_t>(SDL_GetTicks()));
-                auto frame = vkc.begin_frame(w, h);
-                const auto perf_acquired = SDL_GetTicksNS();
-                perf_acquire += static_cast<double>(perf_acquired - perf_drawn) / 1e6;
+                const auto perfEditor = SDL_GetTicksNS();
+                perfEd += static_cast<double>(perfEditor - perfStart) / 1e6;
+                imguiFrame();
+                const auto perfDrawn = SDL_GetTicksNS();
+                perfDraw += static_cast<double>(perfDrawn - perfStart) / 1e6;
+                cursorShown = ed.cursorVisible(theme, static_cast<std::int64_t>(SDL_GetTicks()));
+                auto frame = vkc.beginFrame(w, h);
+                const auto perfAcquired = SDL_GetTicksNS();
+                perfAcquire += static_cast<double>(perfAcquired - perfDrawn) / 1e6;
                 if (frame) {
-                    renderer.complete_frame(frame->frame_index);
-                    renderer.prepare(frame->cmd, frame->frame_index, theme, metrics, dl);
-                    renderer.prepare(frame->cmd, frame->frame_index, theme, metrics, overlays, 1);
-                    perf_prepare += static_cast<double>(SDL_GetTicksNS() - perf_acquired) / 1e6;
-                    vkc.begin_rendering(*frame,
-                                        vk::vulkan::clear_color(theme, vk::Token::desk, vkc.swap_format()));
-                    renderer.draw(frame->cmd, frame->frame_index, frame->extent);
+                    renderer.completeFrame(frame->frameIndex);
+                    renderer.prepare(frame->cmd, frame->frameIndex, theme, metrics, dl);
+                    renderer.prepare(frame->cmd, frame->frameIndex, theme, metrics, overlays, 1);
+                    perfPrepare += static_cast<double>(SDL_GetTicksNS() - perfAcquired) / 1e6;
+                    vkc.beginRendering(*frame,
+                                       vk::vulkan::clearColor(theme, vk::Token::Desk, vkc.swapFormat()));
+                    renderer.draw(frame->cmd, frame->frameIndex, frame->extent);
 #ifdef KR_UI_SANDBOX_IMGUI
                     imgui.render(frame->cmd);
 #endif
-                    renderer.draw(frame->cmd, frame->frame_index, frame->extent, 1);
-                    vkc.end_rendering(*frame);
+                    renderer.draw(frame->cmd, frame->frameIndex, frame->extent, 1);
+                    vkc.endRendering(*frame);
                     app::Readback rb;
-                    vkc.end_frame(*frame, opt.screenshot.empty() ? nullptr : &rb);
+                    vkc.endFrame(*frame, opt.screenshot.empty() ? nullptr : &rb);
                     dirty = false;
-                    const double spent = static_cast<double>(SDL_GetTicksNS() - perf_start) / 1e6;
-                    ++perf_frames;
-                    perf_ms += spent;
-                    perf_worst = std::max(perf_worst, spent);
+                    const double spent = static_cast<double>(SDL_GetTicksNS() - perfStart) / 1e6;
+                    ++perfFrames;
+                    perfMs += spent;
+                    perfWorst = std::max(perfWorst, spent);
                     if (!opt.screenshot.empty()) {
-                        if (!app::write_png(opt.screenshot, rb.width, rb.height, rb.rgba)) {
+                        if (!app::writePng(opt.screenshot, rb.width, rb.height, rb.rgba)) {
                             std::fprintf(stderr, "error: cannot write %s\n", opt.screenshot.c_str());
                             return 1;
                         }
@@ -341,10 +341,10 @@ int main(int argc, char** argv) {
             // pending key sequence, the Insert cursor blink and Neovim redraws.
             SDL_Event e;
             const auto now = static_cast<std::int64_t>(SDL_GetTicks());
-            std::int64_t deadline = ed.next_deadline(theme, now);
+            std::int64_t deadline = ed.nextDeadline(theme, now);
 #ifdef KR_UI_SANDBOX_IMGUI
-            const bool imgui_settling = imgui.settling(); // ImGui takes queued keys one frame at a time
-            if (imgui_settling) {
+            const bool imguiSettling = imgui.settling(); // ImGui takes queued keys one frame at a time
+            if (imguiSettling) {
                 deadline = now + 16;
             }
 #endif
@@ -352,20 +352,20 @@ int main(int argc, char** argv) {
                                  ? SDL_WaitEvent(&e)
                                  : SDL_WaitEventTimeout(
                                        &e, static_cast<Sint32>(std::max<std::int64_t>(0, deadline - now)));
-            ++perf_wakes;
+            ++perfWakes;
             if (!got) {
                 const auto t = static_cast<std::int64_t>(SDL_GetTicks());
-                dirty = ed.tick(t) || ed.cursor_visible(theme, t) != cursor_shown;
-                perf_ticks += dirty;
+                dirty = ed.tick(t) || ed.cursorVisible(theme, t) != cursorShown;
+                perfTicks += dirty;
 #ifdef KR_UI_SANDBOX_IMGUI
-                dirty = dirty || imgui_settling;
+                dirty = dirty || imguiSettling;
 #endif
                 continue;
             }
             do {
                 switch (e.type) {
                 case SDL_EVENT_QUIT: // the window manager's close obeys unsaved changes
-                    if (ed.request_quit().ok) {
+                    if (ed.requestQuit().ok) {
                         return 0;
                     }
                     dirty = true;
@@ -376,24 +376,24 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
                     if (opt.scale <= 0) {
-                        scale = vk::sdl3::integer_scale(window.sdl());
-                        ed.set_scale(scale);
+                        scale = vk::sdl3::integerScale(window.sdl());
+                        ed.setScale(scale);
                     }
 #ifdef KR_UI_SANDBOX_IMGUI
                     imgui.event(e, false, false);
-                    imgui.apply_theme(theme, metrics);
+                    imgui.applyTheme(theme, metrics);
 #endif
                     dirty = true;
                     break;
                 default:
-                    const auto target = input.process_event(e, static_cast<std::int64_t>(SDL_GetTicks()));
-                    if (target != vk::InputTarget::ignored) {
+                    const auto target = input.processEvent(e, static_cast<std::int64_t>(SDL_GetTicks()));
+                    if (target != vk::InputTarget::Ignored) {
                         dirty = true;
-                        ++perf_input;
-                        ++perf_events[e.type];
+                        ++perfInput;
+                        ++perfEvents[e.type];
                     }
 #ifdef KR_UI_SANDBOX_IMGUI
-                    imgui.event(e, target != vk::InputTarget::ignored, target == vk::InputTarget::panel);
+                    imgui.event(e, target != vk::InputTarget::Ignored, target == vk::InputTarget::Panel);
 #endif
                 }
             } while (SDL_PollEvent(&e));

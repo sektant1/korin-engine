@@ -5,14 +5,14 @@
 // window; each frame the host submits one borderless ImGui window per panel drawn,
 // exactly over that window's rect, and renders ImGui between the Workspace's two layers:
 //
-//   ImGui::CreateContext();  kr::ui::imgui::add_font();
-//   kr::ui::imgui::apply_theme(theme, metrics, /*linear=*/srgb_target, fb_scale);
+//   ImGui::CreateContext();  kr::ui::imgui::addFont();
+//   kr::ui::imgui::applyTheme(theme, metrics, /*linear=*/srgb_target, fb_scale);
 //   ws.open(std::make_shared<kr::ui::imgui::Panel>("inspector", [&] { draw_inspector(); }));
 //
 //   // per frame
 //   ws.frame(windows_canvas, overlays_canvas, w, h);   // Panel::draw records the rects
 //   ImGui_ImplVulkan_NewFrame(); ImGui_ImplSDL3_NewFrame(); ImGui::NewFrame();
-//   kr::ui::imgui::submit_panels(fb_scale);
+//   kr::ui::imgui::submitPanels(fb_scale);
 //   ImGui::Render();
 //   // in the pass: renderer.draw(target 0); ImGui_ImplVulkan_RenderDrawData; renderer.draw(target 1)
 //
@@ -33,17 +33,17 @@ namespace kr::ui::imgui {
 
 // ImGui's style from the theme: palette colors (converted to linear for an *_SRGB
 // target), square corners, 1 px frame borders, padding and spacing from the cell, the
-// grid font size, no anti-aliased lines and no dimmed backgrounds. `px_per_unit` is
+// grid font size, no anti-aliased lines and no dimmed backgrounds. `pxPerUnit` is
 // physical pixels per ImGui unit (io.DisplayFramebufferScale.x). Call between frames.
-void apply_theme(const Theme& theme, const CellMetrics& metrics, bool linear, float px_per_unit = 1.0f);
+void applyTheme(const Theme& theme, const CellMetrics& metrics, bool linear, float pxPerUnit = 1.0f);
 
 // The embedded JetBrains Mono NL as ImGui's default font (the one font, guide 3.1).
 // Call once after ImGui::CreateContext(), before the first frame.
-void add_font();
+void addFont();
 
 // Sends a key to ImGui as a press and a release (with Ctrl/Shift/Alt/Super held), and
 // a printable key also as a character. False for keys ImGui has no name for.
-bool send_key(const KeyEvent& key);
+bool sendKey(const KeyEvent& key);
 
 class Panel : public Buffer {
   public:
@@ -54,9 +54,9 @@ class Panel : public Buffer {
     Panel(const Panel&) = delete;
     Panel& operator=(const Panel&) = delete;
 
-    std::string title() const override { return title_; }
+    std::string title() const override { return m_title; }
 
-    std::string type() const override { return type_; }
+    std::string type() const override { return m_type; }
 
     std::vector<HelpKey> help() const override;
     void draw(Canvas& canvas, Rect px, bool focused) override;
@@ -64,26 +64,26 @@ class Panel : public Buffer {
 
     bool passthrough() const override { return true; } // the mouse inside goes to ImGui
 
-    InputTarget input_target() const override { return InputTarget::panel; }
+    InputTarget inputTarget() const override { return InputTarget::Panel; }
 
-    Rect rect() const { return rect_; }
+    Rect rect() const { return m_rect; }
 
-    bool focused() const { return focused_; }
+    bool focused() const { return m_focused; }
 
   protected:
-    virtual Token background() const { return Token::editor; }
+    virtual Token background() const { return Token::Editor; }
 
   private:
-    friend void submit_panels(float);
-    std::string title_, type_;
-    std::function<void()> ui_;
-    Rect rect_;
-    bool focused_ = false, was_focused_ = false;
+    friend void submitPanels(float);
+    std::string m_title, m_type;
+    std::function<void()> m_ui;
+    Rect m_rect;
+    bool m_focused = false, m_wasFocused = false;
 };
 
 // Between ImGui::NewFrame() and ImGui::Render(): an ImGui window for every Panel drawn
 // since the last call, over its rect. Takes ImGui's keyboard focus away when no panel
 // has focus, so ImGui never acts on keys meant for the editor.
-void submit_panels(float px_per_unit = 1.0f);
+void submitPanels(float pxPerUnit = 1.0f);
 
 } // namespace kr::ui::imgui

@@ -44,24 +44,24 @@ using WhichKeyGroups = std::map<std::vector<KeyEvent>, std::string, KeyOrder>;
 // both runs a mapping and starts longer ones shows the mapping. Mappings without a
 // description show their right-hand side; callbacks without one are left out.
 std::vector<WhichKeyItem>
-which_key_items(const Keymap& map, const std::vector<KeyEvent>& prefix, const WhichKeyGroups& groups = {});
+whichKeyItems(const Keymap& map, const std::vector<KeyEvent>& prefix, const WhichKeyGroups& groups = {});
 
 struct WhichKey {
     bool open = false;
     std::vector<KeyEvent> prefix;
-    std::string title;       // the focused panel
-    std::string prefix_text; // shown at the right of the title, e.g. "Space"
+    std::string title;      // the focused panel
+    std::string prefixText; // shown at the right of the title, e.g. "Space"
     std::vector<WhichKeyItem> items;
-    std::string foot_extra; // the host's own popup keys, after "Esc close · BS up"
+    std::string footExtra; // the host's own popup keys, after "Esc close · BS up"
 };
 
 struct WhichKeyLayout {
     Rect box; // border included; empty when closed
-    Rect title_bar;
+    Rect titleBar;
     Rect foot; // includes the dashed rule at its top
-    int text_h = 0;
+    int textH = 0;
     std::vector<TextRun> title; // small font
-    std::vector<TextRun> foot_runs;
+    std::vector<TextRun> footRuns;
 
     struct Cell {
         int y = 0;
@@ -73,7 +73,7 @@ struct WhichKeyLayout {
 
 // `anchor` is the focused panel: the popup sits at its bottom right, inside `screen`.
 WhichKeyLayout
-layout_which_key(const WhichKey& wk, Rect anchor, Rect screen, const Theme& theme, const CellMetrics& m);
-void draw_which_key(Canvas& canvas, const WhichKeyLayout& layout);
+layoutWhichKey(const WhichKey& wk, Rect anchor, Rect screen, const Theme& theme, const CellMetrics& m);
+void drawWhichKey(Canvas& canvas, const WhichKeyLayout& layout);
 
 } // namespace kr::ui

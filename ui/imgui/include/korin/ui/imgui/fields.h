@@ -7,7 +7,7 @@
 //   fields.title = [](const Entity& e) { return e.name; };
 //   fields.bind("Transform.position", &Entity::position, {.step = 0.1f});
 //   fields.bind("Render.layer", &Entity::layer, {.range = imgui::Range{0, 31}});
-//   imgui::attach_inspector(editor, fields.describe_fn(), fields.apply_fn());
+//   imgui::attachInspector(editor, fields.describeFn(), fields.applyFn());
 //
 // Every read and write looks the record up again by its stable ID: nothing points into
 // the world between frames. apply() validates the whole change set, stages it on a copy
@@ -26,16 +26,16 @@ namespace kr::ui::imgui {
 
 // The checks the Inspector applies to a value of `field` (range, choices, read-only
 // custom controls...).
-bool valid_field(const Field& field, const FieldValue& value);
+bool validField(const Field& field, const FieldValue& value);
 
 struct FieldOptions {
     std::string unit{};
     float step = 0.1f;
-    bool read_only = false;
-    FieldKind kind = FieldKind::automatic;
+    bool readOnly = false;
+    FieldKind kind = FieldKind::Automatic;
     std::optional<Range> range{};
     std::vector<Choice> choices{};
-    Scalar list_default = 0;
+    Scalar listDefault = 0;
 };
 
 namespace detail {
@@ -62,7 +62,7 @@ class Fields {
         if (dot == 0 || dot == std::string::npos || dot + 1 == path.size()) {
             return {false, "Field path must be Group.name: " + path};
         }
-        for (const auto& b : bindings_) {
+        for (const auto& b : m_bindings) {
             if (b.path == path) {
                 return {false, "Duplicate field: " + path};
             }
@@ -73,11 +73,11 @@ class Fields {
         b.field.name = path.substr(dot + 1);
         b.field.unit = std::move(options.unit);
         b.field.step = options.step;
-        b.field.read_only = options.read_only;
+        b.field.readOnly = options.readOnly;
         b.field.kind = options.kind;
         b.field.range = options.range;
         b.field.choices = std::move(options.choices);
-        b.field.list_default = std::move(options.list_default);
+        b.field.listDefault = std::move(options.listDefault);
         b.read = [member](const T& t) { return FieldValue(t.*member); };
         b.write = [member](T& t, const FieldValue& v) {
             if (!std::holds_alternative<M>(v)) {
@@ -86,7 +86,7 @@ class Fields {
             t.*member = std::get<M>(v);
             return true;
         };
-        bindings_.push_back(std::move(b));
+        m_bindings.push_back(std::move(b));
         return {};
     }
 
@@ -99,7 +99,7 @@ class Fields {
         if (title) {
             out.title = title(*record);
         }
-        for (const auto& b : bindings_) {
+        for (const auto& b : m_bindings) {
             Field f = b.field;
             f.value = b.read(*record);
             out.fields.push_back(std::move(f));
@@ -125,7 +125,7 @@ class Fields {
             if (current.value.index() != value.index()) {
                 return {false, "Wrong type for " + path};
             }
-            if (b->field.read_only || !valid_field(current, value)) {
+            if (b->field.readOnly || !validField(current, value)) {
                 return {false, "Invalid value: " + path};
             }
             if (!b->write(*candidate, value)) {
@@ -135,11 +135,11 @@ class Fields {
         return commit(id, *candidate);
     }
 
-    std::function<Inspection(std::uint64_t)> describe_fn() const {
+    std::function<Inspection(std::uint64_t)> describeFn() const {
         return [this](std::uint64_t id) { return describe(id); };
     }
 
-    std::function<CommandResult(std::uint64_t, const Changes&)> apply_fn() const {
+    std::function<CommandResult(std::uint64_t, const Changes&)> applyFn() const {
         return [this](std::uint64_t id, const Changes& c) { return apply(id, c); };
     }
 
@@ -151,10 +151,10 @@ class Fields {
         std::function<bool(T&, const FieldValue&)> write;
     };
 
-    std::vector<Binding> bindings_;
+    std::vector<Binding> m_bindings;
 
     const Binding* find(std::string_view path) const {
-        for (const auto& b : bindings_) {
+        for (const auto& b : m_bindings) {
             if (b.path == path) {
                 return &b;
             }

@@ -14,8 +14,8 @@ namespace kr::ui {
 
 struct TextCell {
     std::string text = " ";
-    Token foreground = Token::code_text;
-    Token background = Token::code_bg;
+    Token foreground = Token::CodeText;
+    Token background = Token::CodeBg;
     bool bold = false;
     int width = 1;
 };
@@ -33,7 +33,7 @@ struct TextCursor {
 struct TextState {
     TextGrid grid;
     TextCursor cursor;
-    Mode mode = Mode::normal;
+    Mode mode = Mode::Normal;
     std::int64_t document = 0;
     std::string path;
     bool modified = false;
@@ -72,9 +72,9 @@ class TextBuffer {
 class TextBackend {
   public:
     virtual ~TextBackend() = default;
-    virtual std::shared_ptr<TextBuffer> create_view() = 0;
+    virtual std::shared_ptr<TextBuffer> createView() = 0;
     // A new view on the same document as `source` (:split).
-    virtual std::shared_ptr<TextBuffer> split_view(const TextBuffer& source) = 0;
+    virtual std::shared_ptr<TextBuffer> splitView(const TextBuffer& source) = 0;
     virtual CommandResult focus(TextBuffer&) = 0;
     // Fails on unsaved changes the view alone shows, unless `force`.
     virtual CommandResult close(TextBuffer&, bool force = false) = 0;

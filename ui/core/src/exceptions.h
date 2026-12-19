@@ -17,17 +17,17 @@
 
 namespace kr::ui::detail {
 
-// f(); an exception from it becomes on_error(what) (both return the same type).
+// f(); an exception from it becomes onError(what) (both return the same type).
 template <class F, class OnError>
-decltype(auto) guarded(F&& f, OnError&& on_error) {
+decltype(auto) guarded(F&& f, OnError&& onError) {
 #if KR_UI_EXCEPTIONS
     try {
         return f();
     } catch (const std::exception& e) {
-        return on_error(e.what());
+        return onError(e.what());
     }
 #else
-    (void)on_error;
+    (void)onError;
     return f();
 #endif
 }
@@ -35,7 +35,7 @@ decltype(auto) guarded(F&& f, OnError&& on_error) {
 // A whole decimal integer with an optional sign, surrounding spaces allowed;
 // nullopt for anything else or out of range. Never throws (unlike std::stoi).
 template <class Int>
-std::optional<Int> parse_int(std::string_view s) {
+std::optional<Int> parseInt(std::string_view s) {
     while (!s.empty() && s.front() == ' ') {
         s.remove_prefix(1);
     }

@@ -2,8 +2,8 @@
 //
 //   FileTree files("project/");
 //   files.view().focused = true;
-//   if (auto r = files.key(ev); r.handled && r.opened) open_file(*r.opened);
-//   auto L = layout_tree_view(files.view(), rect, theme, metrics);
+//   if (auto r = files.key(ev); r.handled && r.opened) openFile(*r.opened);
+//   auto L = layoutTreeView(files.view(), rect, theme, metrics);
 //   files.view().scroll = L.scroll;
 //
 // Folders come first, then files, each sorted by name ignoring case; folder names end
@@ -25,24 +25,24 @@ namespace kr::ui {
 inline constexpr std::size_t kFileTreeExpandCap = 5000;
 
 struct FileTreeOptions {
-    bool show_hidden = false;
+    bool showHidden = false;
 };
 
 struct FileTreeKeyResult {
     bool handled = false;
     std::optional<std::filesystem::path> opened; // a file <CR> activated
-    bool not_found = false;                      // a search or n/N found nothing
+    bool notFound = false;                       // a search or n/N found nothing
 };
 
 class FileTree {
   public:
     explicit FileTree(std::filesystem::path root, FileTreeOptions options = {});
 
-    const std::filesystem::path& root() const { return root_; }
+    const std::filesystem::path& root() const { return m_root; }
 
-    TreeView& view() { return view_; }
+    TreeView& view() { return m_view; }
 
-    const TreeView& view() const { return view_; }
+    const TreeView& view() const { return m_view; }
 
     // Path of an item of view().items.
     const std::filesystem::path& path(int item) const;
@@ -51,18 +51,18 @@ class FileTree {
 
     FileTreeKeyResult key(const KeyEvent& ev);
     // Marks a file `[+]` (unsaved in some buffer). Ignored if it isn't in the tree.
-    void set_dirty(const std::filesystem::path& p, bool dirty);
+    void setDirty(const std::filesystem::path& p, bool dirty);
     void refresh();
 
   private:
-    void read_into(std::size_t at, const std::filesystem::path& dir, int depth);
-    void load_opened();
+    void readInto(std::size_t at, const std::filesystem::path& dir, int depth);
+    void loadOpened();
 
-    std::filesystem::path root_;
-    FileTreeOptions options_;
-    TreeView view_;
-    std::vector<std::filesystem::path> paths_; // parallel to view_.items
-    std::vector<bool> loaded_;                 // folders whose entries were read
+    std::filesystem::path m_root;
+    FileTreeOptions m_options;
+    TreeView m_view;
+    std::vector<std::filesystem::path> m_paths; // parallel to view_.items
+    std::vector<bool> m_loaded;                 // folders whose entries were read
 };
 
 } // namespace kr::ui

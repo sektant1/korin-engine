@@ -41,7 +41,7 @@ std::vector<std::string> names(const FileTree& t) {
 }
 
 KeyEvent k(char32_t c) {
-    return {c, mod_none};
+    return {c, ModNone};
 }
 } // namespace
 
@@ -54,7 +54,7 @@ TEST_CASE("file tree: folders first, sorted ignoring case, hidden left out, clos
     CHECK(t.path(2) == p.root / "project.lua");
     CHECK(t.find(p.root / "scripts") == 1);
 
-    FileTree all(p.root, {.show_hidden = true});
+    FileTree all(p.root, {.showHidden = true});
     CHECK(all.view().items.front().name == ".git/");
 }
 
@@ -77,7 +77,7 @@ TEST_CASE("file tree: <CR> on a file reports its path") {
     TempProject p;
     FileTree t(p.root);
     t.view().cursor = 2;
-    const auto r = t.key(k(key::enter));
+    const auto r = t.key(k(key::kEnter));
     REQUIRE(r.opened);
     CHECK(*r.opened == p.root / "project.lua");
     CHECK(t.view().active == 2);
@@ -91,7 +91,7 @@ TEST_CASE("file tree: refresh sees new files and keeps open folders, cursor, act
     const int player = t.find(p.root / "scripts" / "Player.lua");
     t.view().cursor = player;
     t.view().active = player;
-    t.set_dirty(p.root / "scripts" / "Player.lua", true);
+    t.setDirty(p.root / "scripts" / "Player.lua", true);
 
     std::ofstream(p.root / "scripts" / "aaa.lua") << "x";
     fs::remove(p.root / "README.md");
@@ -139,7 +139,7 @@ TEST_CASE("file tree: zR reads every folder, zM closes them, / finds read files"
         t.key(k(c));
     }
     CHECK(t.path(t.view().cursor) == p.root / "scripts" / "sub" / "x.lua");
-    t.key(k(key::enter));
+    t.key(k(key::kEnter));
     CHECK(t.view().items[2].open); // revealed
     CHECK(t.view().items[3].open);
 }

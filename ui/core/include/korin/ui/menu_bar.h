@@ -84,7 +84,7 @@ struct Menu {
 
 // Index (in code points) of the menu's key letter in its label: the first letter that
 // matches `key` regardless of case, else 0.
-int menu_key_index(const Menu& menu);
+int menuKeyIndex(const Menu& menu);
 
 struct MenuBar {
     std::string name;        // app name, drawn bold and followed by `_`
@@ -96,23 +96,23 @@ struct MenuBar {
     Menu& menu(std::string_view label);
     // Appends `entry` to the menu titled `menu` (made if needed).
     MenuEntry& add(std::string_view menu, MenuEntry entry);
-    MenuEntry& add_separator(std::string_view menu, const void* owner = nullptr);
+    MenuEntry& addSeparator(std::string_view menu, const void* owner = nullptr);
     // Removes the entry `label` from `menu`; false if there is none.
     bool remove(std::string_view menu, std::string_view label);
     // Removes every entry `owner` added, then menus left empty. Returns entries removed.
-    int remove_owned_by(const void* owner);
+    int removeOwnedBy(const void* owner);
 };
 
 // Enables each entry whose command the registry knows and disables the rest, so a menu
 // never offers a command that would fail with "not an editor command".
-void sync_menu_bar(MenuBar& bar, const CommandRegistry& registry);
+void syncMenuBar(MenuBar& bar, const CommandRegistry& registry);
 
 struct MenuBarState {
     int open = -1;     // index of the open menu, or -1
     int selected = -1; // entry in the open menu, or -1
     int hover = -1;    // title under the pointer, or -1
 
-    bool is_open() const { return open >= 0; }
+    bool isOpen() const { return open >= 0; }
 };
 
 struct MenuAction {
@@ -124,9 +124,9 @@ struct MenuAction {
 
 struct MenuBarItem {
     Rect rect; // background box: the cell row plus 1 px above and below
-    int text_x = 0;
+    int textX = 0;
     std::string before, key, after; // the label split around its key letter
-    int key_x = 0;
+    int keyX = 0;
     bool current = false; // the open menu, else MenuBar::current: `line`, key underlined
     bool hover = false;
     Rect underline; // under the key letter of the current item, else empty
@@ -138,26 +138,26 @@ struct MenuPopupRow {
     bool separator = false;
     bool selected = false;
     bool enabled = true;
-    int text_x = 0;
+    int textX = 0;
     std::string text; // marker, check box and label
-    int keys_x = 0;
+    int keysX = 0;
     std::string keys;
 };
 
 struct MenuBarLayout {
     Rect area;
-    Rect bottom_border;
-    int text_y = 0; // top of the title line box
-    int text_h = 0;
-    int name_x = 0;
+    Rect bottomBorder;
+    int textY = 0; // top of the title line box
+    int textH = 0;
+    int nameX = 0;
     std::string name;
-    int mark_x = 0; // the accent `_` after the name
+    int markX = 0; // the accent `_` after the name
     std::vector<MenuBarItem> items;
-    int tagline_x = 0;
+    int taglineX = 0;
     std::string tagline; // "[label]", empty when it doesn't fit
 
     // The dropdown of the open menu; empty box when closed.
-    int popup_menu = -1;
+    int popupMenu = -1;
     Rect popup; // border included
     std::vector<MenuPopupRow> rows;
 };
@@ -167,40 +167,40 @@ inline constexpr int kMenuPopupMaxCols = 60;
 
 // Height of the bar in physical px: one grid cell, 1 px of row padding and 1 px of bar
 // padding above and below, and the 1 px bottom border.
-int menu_bar_height(const Theme& theme, const CellMetrics& m);
+int menuBarHeight(const Theme& theme, const CellMetrics& m);
 
 // Lays out the bar across `area` and, when a menu is open, its dropdown under the title,
 // kept inside `screen`.
-MenuBarLayout layout_menu_bar(const MenuBar& bar,
-                              const MenuBarState& state,
-                              Rect area,
-                              Rect screen,
-                              const Theme& theme,
-                              const CellMetrics& m);
+MenuBarLayout layoutMenuBar(const MenuBar& bar,
+                            const MenuBarState& state,
+                            Rect area,
+                            Rect screen,
+                            const Theme& theme,
+                            const CellMetrics& m);
 
 // The bar only. Draw it with the rest of the frame.
-void draw_menu_bar(Canvas& canvas, const MenuBarLayout& layout);
+void drawMenuBar(Canvas& canvas, const MenuBarLayout& layout);
 // The open dropdown, if any. Draw it last so it covers the panes.
-void draw_menu_popup(Canvas& canvas, const MenuBarLayout& layout);
+void drawMenuPopup(Canvas& canvas, const MenuBarLayout& layout);
 
 // Title under (x, y) in physical px, or -1.
-int menu_bar_hit(const MenuBarLayout& layout, int x, int y);
+int menuBarHit(const MenuBarLayout& layout, int x, int y);
 // Entry of the open dropdown under (x, y), separators included, or -1.
-int menu_popup_hit(const MenuBarLayout& layout, int x, int y);
+int menuPopupHit(const MenuBarLayout& layout, int x, int y);
 
 // --- Behaviour ---------------------------------------------------------------------------
 
 // Opens `menu` and selects its first selectable entry (or none with select_first false).
-void menu_bar_open(const MenuBar& bar, MenuBarState& state, int menu, bool select_first = true);
-void menu_bar_close(MenuBarState& state);
+void menuBarOpen(const MenuBar& bar, MenuBarState& state, int menu, bool selectFirst = true);
+void menuBarClose(MenuBarState& state);
 // Index of the menu whose title starts with `prefix` (case-insensitive), or -1.
-int menu_bar_find(const MenuBar& bar, std::string_view prefix);
+int menuBarFind(const MenuBar& bar, std::string_view prefix);
 // Index of the menu whose key letter is `key` (case-insensitive), or -1.
-int menu_bar_find_key(const MenuBar& bar, char32_t key);
+int menuBarFindKey(const MenuBar& bar, char32_t key);
 
-MenuAction menu_bar_key(const MenuBar& bar, MenuBarState& state, const KeyEvent& ev);
+MenuAction menuBarKey(const MenuBar& bar, MenuBarState& state, const KeyEvent& ev);
 // `layout` is the last one drawn: hit testing uses what the user sees.
 MenuAction
-menu_bar_mouse(const MenuBar& bar, MenuBarState& state, const MenuBarLayout& layout, const MouseEvent& ev);
+menuBarMouse(const MenuBar& bar, MenuBarState& state, const MenuBarLayout& layout, const MouseEvent& ev);
 
 } // namespace kr::ui

@@ -12,7 +12,7 @@
 // a projection from physical pixels (origin top-left, y down) to clip space.
 //
 // The font atlas is one texture (kFontAtlasTexture): upload it as RGBA with
-// atlas_rgba(), or as R8 swizzled to (1, 1, 1, R). Sample it with NEAREST filtering:
+// atlasRgba(), or as R8 swizzled to (1, 1, 1, R). Sample it with NEAREST filtering:
 // glyph quads sit on whole pixels and map texel for texel, so they stay crisp. Texel
 // (0, 0) is opaque white; flat fills sample it.
 //
@@ -48,8 +48,8 @@ using DrawIndex = std::uint32_t;
 // Indices [index_offset, index_offset + index_count) drawn with `texture`.
 struct DrawBatch {
     TextureId texture = kFontAtlasTexture;
-    std::uint32_t index_offset = 0;
-    std::uint32_t index_count = 0;
+    std::uint32_t indexOffset = 0;
+    std::uint32_t indexCount = 0;
     bool opaque = false; // a host image: draw with alpha 1
 };
 
@@ -68,13 +68,13 @@ struct DrawData {
 // How token colors reach the shader. `srgb` for UNORM targets (values pass through),
 // `linear` for *_SRGB targets (the hardware encodes on write). Either way text on
 // `editor` lands as #E6E1D6 (guide 11.2).
-enum class ColorSpace : std::uint8_t { srgb, linear };
+enum class ColorSpace : std::uint8_t { Srgb, Linear };
 
 struct TessellateOptions {
-    ColorSpace color_space = ColorSpace::srgb;
+    ColorSpace colorSpace = ColorSpace::Srgb;
     // Called once per ImageCmd; false skips it (a stale or unknown id). Empty: all
     // images with a nonzero id are drawn.
-    std::function<bool(TextureId)> accept_image;
+    std::function<bool(TextureId)> acceptImage;
 };
 
 // Appends `list` to `out`, in submission order. Rasterizes new glyphs into `atlas`
@@ -87,10 +87,10 @@ void tessellate(const DrawList& list,
                 DrawData& out);
 
 // A token's color in the given space, RGB in 0..1.
-void token_color(const Theme& theme, Token token, ColorSpace space, float out[3]);
+void tokenColor(const Theme& theme, Token token, ColorSpace space, float out[3]);
 
 // Copies `rect` of the atlas as RGBA8 (255, 255, 255, coverage), tightly packed, row
 // by row, into `out` (resized to rect.w * rect.h * 4). For backends without swizzles.
-void atlas_rgba(const FontAtlas& atlas, Rect rect, std::vector<std::uint8_t>& out);
+void atlasRgba(const FontAtlas& atlas, Rect rect, std::vector<std::uint8_t>& out);
 
 } // namespace kr::ui

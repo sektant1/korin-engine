@@ -7,38 +7,37 @@ namespace kr::ui {
 
 namespace {
 
-bool is_upper(char c) {
+bool isUpper(char c) {
     return c >= 'A' && c <= 'Z';
 }
 
-bool is_lower(char c) {
+bool isLower(char c) {
     return c >= 'a' && c <= 'z';
 }
 
-bool is_digit(char c) {
+bool isDigit(char c) {
     return c >= '0' && c <= '9';
 }
 
-bool is_space(char c) {
+bool isSpace(char c) {
     return c == ' ' || c == '\t';
 }
 
-bool valid_name(std::string_view n) {
+bool validName(std::string_view n) {
     if (n.empty()) {
         return false;
     }
-    if (is_upper(n[0])) {
-        return std::all_of(
-            n.begin(), n.end(), [](char c) { return is_upper(c) || is_lower(c) || is_digit(c); });
+    if (isUpper(n[0])) {
+        return std::all_of(n.begin(), n.end(), [](char c) { return isUpper(c) || isLower(c) || isDigit(c); });
     }
-    return std::all_of(n.begin(), n.end(), is_lower);
+    return std::all_of(n.begin(), n.end(), isLower);
 }
 
 std::string_view trim(std::string_view s) {
-    while (!s.empty() && is_space(s.front())) {
+    while (!s.empty() && isSpace(s.front())) {
         s.remove_prefix(1);
     }
-    while (!s.empty() && is_space(s.back())) {
+    while (!s.empty() && isSpace(s.back())) {
         s.remove_suffix(1);
     }
     return s;
@@ -47,55 +46,55 @@ std::string_view trim(std::string_view s) {
 } // namespace
 
 bool CommandRegistry::add(std::string name, CommandFn fn, CommandOptions opts) {
-    if (!valid_name(name) || !fn) {
+    if (!validName(name) || !fn) {
         return false;
     }
-    if (opts.min_abbrev < 0 || opts.min_abbrev > static_cast<int>(name.size())) {
+    if (opts.minAbbrev < 0 || opts.minAbbrev > static_cast<int>(name.size())) {
         return false;
     }
-    if (is_upper(name[0])) {
-        opts.min_abbrev = 0;
+    if (isUpper(name[0])) {
+        opts.minAbbrev = 0;
     }
-    CommandInfo info{name, opts.min_abbrev, std::move(opts.help), std::move(fn), opts.owner};
-    commands_.insert_or_assign(std::move(name), std::move(info));
+    CommandInfo info{name, opts.minAbbrev, std::move(opts.help), std::move(fn), opts.owner};
+    m_commands.insert_or_assign(std::move(name), std::move(info));
     return true;
 }
 
 bool CommandRegistry::remove(std::string_view name) {
-    const auto it = commands_.find(name);
-    if (it == commands_.end()) {
+    const auto it = m_commands.find(name);
+    if (it == m_commands.end()) {
         return false;
     }
-    commands_.erase(it);
+    m_commands.erase(it);
     return true;
 }
 
-int CommandRegistry::remove_owned_by(const void* owner) {
+int CommandRegistry::removeOwnedBy(const void* owner) {
     if (!owner) {
         return 0;
     }
     return static_cast<int>(
-        std::erase_if(commands_, [owner](const auto& kv) { return kv.second.owner == owner; }));
+        std::erase_if(m_commands, [owner](const auto& kv) { return kv.second.owner == owner; }));
 }
 
 const CommandInfo* CommandRegistry::find(std::string_view typed) const {
     if (typed.empty()) {
         return nullptr;
     }
-    if (const auto it = commands_.find(typed); it != commands_.end()) {
+    if (const auto it = m_commands.find(typed); it != m_commands.end()) {
         return &it->second;
     }
-    if (!is_lower(typed[0])) {
+    if (!isLower(typed[0])) {
         return nullptr;
     }
     // Abbreviation: the first built-in (in name order) that `typed` is a long enough
     // prefix of.
-    for (auto it = commands_.lower_bound(typed); it != commands_.end(); ++it) {
+    for (auto it = m_commands.lower_bound(typed); it != m_commands.end(); ++it) {
         const CommandInfo& c = it->second;
         if (!c.name.starts_with(typed)) {
             break;
         }
-        if (c.min_abbrev > 0 && static_cast<int>(typed.size()) >= c.min_abbrev) {
+        if (c.minAbbrev > 0 && static_cast<int>(typed.size()) >= c.minAbbrev) {
             return &c;
         }
     }
@@ -104,7 +103,7 @@ const CommandInfo* CommandRegistry::find(std::string_view typed) const {
 
 CommandResult CommandRegistry::run(std::string_view line) const {
     std::string_view s = trim(line);
-    while (!s.empty() && (s.front() == ':' || is_space(s.front()))) {
+    while (!s.empty() && (s.front() == ':' || isSpace(s.front()))) {
         s.remove_prefix(1);
     }
     if (s.empty()) {
@@ -112,12 +111,12 @@ CommandResult CommandRegistry::run(std::string_view line) const {
     }
 
     std::size_t n = 0;
-    if (is_upper(s[0])) {
-        while (n < s.size() && (is_upper(s[n]) || is_lower(s[n]) || is_digit(s[n]))) {
+    if (isUpper(s[0])) {
+        while (n < s.size() && (isUpper(s[n]) || isLower(s[n]) || isDigit(s[n]))) {
             ++n;
         }
     } else {
-        while (n < s.size() && is_lower(s[n])) {
+        while (n < s.size() && isLower(s[n])) {
             ++n;
         }
     }
@@ -130,12 +129,12 @@ CommandResult CommandRegistry::run(std::string_view line) const {
     }
     // A name must end at a space, a bang or the end of the line ("vsplitx" is unknown).
     const CommandInfo* cmd = nullptr;
-    if (rest.empty() || is_space(rest.front()) || args.bang) {
+    if (rest.empty() || isSpace(rest.front()) || args.bang) {
         cmd = find(name);
     }
     if (!cmd) {
-        if (fallback_) {
-            return fallback_(s);
+        if (m_fallback) {
+            return m_fallback(s);
         }
         return {false, "E492: Not an editor command: " + std::string(s)};
     }
@@ -147,8 +146,8 @@ CommandResult CommandRegistry::run(std::string_view line) const {
 
 std::vector<const CommandInfo*> CommandRegistry::list() const {
     std::vector<const CommandInfo*> out;
-    out.reserve(commands_.size());
-    for (const auto& [name, info] : commands_) {
+    out.reserve(m_commands.size());
+    for (const auto& [name, info] : m_commands) {
         out.push_back(&info);
     }
     return out;

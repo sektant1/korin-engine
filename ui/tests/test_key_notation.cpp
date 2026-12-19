@@ -5,47 +5,47 @@
 using namespace kr::ui;
 
 TEST_CASE("key_notation: printable, named and modified keys") {
-    CHECK(key_notation({U'a'}) == "a");
-    CHECK(key_notation({U':'}) == ":");
-    CHECK(key_notation({U'~'}) == "~");
-    CHECK(key_notation({U'<'}) == "<lt>");
-    CHECK(key_notation({U' '}) == "<Space>");
-    CHECK(key_notation({U'é'}) == "é");
-    CHECK(key_notation({key::enter}) == "<CR>");
-    CHECK(key_notation({key::escape}) == "<Esc>");
-    CHECK(key_notation({key::backspace}) == "<BS>");
-    CHECK(key_notation({key::tab}) == "<Tab>");
-    CHECK(key_notation({key::up}) == "<Up>");
-    CHECK(key_notation({U'w', mod_ctrl}) == "<C-w>");
-    CHECK(key_notation({U'x', mod_alt}) == "<M-x>");
-    CHECK(key_notation({U'w', mod_ctrl | mod_alt}) == "<C-M-w>");
-    CHECK(key_notation({key::enter, mod_ctrl}) == "<C-CR>");
-    CHECK(key_notation({key::f(1)}) == "<F1>");
-    CHECK(key_notation({key::f(10)}) == "<F10>");
-    CHECK(key_notation({key::f(12)}) == "<F12>");
+    CHECK(keyNotation({U'a'}) == "a");
+    CHECK(keyNotation({U':'}) == ":");
+    CHECK(keyNotation({U'~'}) == "~");
+    CHECK(keyNotation({U'<'}) == "<lt>");
+    CHECK(keyNotation({U' '}) == "<Space>");
+    CHECK(keyNotation({U'é'}) == "é");
+    CHECK(keyNotation({key::kEnter}) == "<CR>");
+    CHECK(keyNotation({key::kEscape}) == "<Esc>");
+    CHECK(keyNotation({key::kBackspace}) == "<BS>");
+    CHECK(keyNotation({key::kTab}) == "<Tab>");
+    CHECK(keyNotation({key::kUp}) == "<Up>");
+    CHECK(keyNotation({U'w', ModCtrl}) == "<C-w>");
+    CHECK(keyNotation({U'x', ModAlt}) == "<M-x>");
+    CHECK(keyNotation({U'w', ModCtrl | ModAlt}) == "<C-M-w>");
+    CHECK(keyNotation({key::kEnter, ModCtrl}) == "<C-CR>");
+    CHECK(keyNotation({key::f(1)}) == "<F1>");
+    CHECK(keyNotation({key::f(10)}) == "<F10>");
+    CHECK(keyNotation({key::f(12)}) == "<F12>");
 }
 
 TEST_CASE("parse_keys: round trip and vim spellings") {
-    const auto k = parse_keys(":BuildGame<CR>");
+    const auto k = parseKeys(":BuildGame<CR>");
     REQUIRE(k.size() == 11);
     CHECK(k.front() == KeyEvent{U':'});
-    CHECK(k.back() == KeyEvent{key::enter});
-    CHECK(keys_notation(k) == ":BuildGame<CR>");
+    CHECK(k.back() == KeyEvent{key::kEnter});
+    CHECK(keysNotation(k) == ":BuildGame<CR>");
 
-    CHECK(parse_keys("<C-w>h") == std::vector<KeyEvent>{{U'w', mod_ctrl}, {U'h'}});
-    CHECK(parse_keys("<c-W>") == std::vector<KeyEvent>{{U'w', mod_ctrl}});
-    CHECK(parse_keys("<cr><esc><bs><space><lt>") ==
-          std::vector<KeyEvent>{{key::enter}, {key::escape}, {key::backspace}, {U' '}, {U'<'}});
-    CHECK(parse_keys("<Enter><Return>") == std::vector<KeyEvent>{{key::enter}, {key::enter}});
-    CHECK(parse_keys("<leader>b", U' ') == std::vector<KeyEvent>{{U' '}, {U'b'}});
-    CHECK(parse_keys("<Leader>b") == std::vector<KeyEvent>{{U'\\'}, {U'b'}});
-    CHECK(parse_keys("é") == std::vector<KeyEvent>{{U'é'}});
-    CHECK(parse_keys("<f1><F10><F12>") == std::vector<KeyEvent>{{key::f(1)}, {key::f(10)}, {key::f(12)}});
+    CHECK(parseKeys("<C-w>h") == std::vector<KeyEvent>{{U'w', ModCtrl}, {U'h'}});
+    CHECK(parseKeys("<c-W>") == std::vector<KeyEvent>{{U'w', ModCtrl}});
+    CHECK(parseKeys("<cr><esc><bs><space><lt>") ==
+          std::vector<KeyEvent>{{key::kEnter}, {key::kEscape}, {key::kBackspace}, {U' '}, {U'<'}});
+    CHECK(parseKeys("<Enter><Return>") == std::vector<KeyEvent>{{key::kEnter}, {key::kEnter}});
+    CHECK(parseKeys("<leader>b", U' ') == std::vector<KeyEvent>{{U' '}, {U'b'}});
+    CHECK(parseKeys("<Leader>b") == std::vector<KeyEvent>{{U'\\'}, {U'b'}});
+    CHECK(parseKeys("é") == std::vector<KeyEvent>{{U'é'}});
+    CHECK(parseKeys("<f1><F10><F12>") == std::vector<KeyEvent>{{key::f(1)}, {key::f(10)}, {key::f(12)}});
 }
 
 TEST_CASE("parse_keys: a '<' that is not a key name is literal") {
-    CHECK(parse_keys("a<b") == std::vector<KeyEvent>{{U'a'}, {U'<'}, {U'b'}});
-    CHECK(parse_keys("<nope>") == parse_keys("<lt>nope>"));
-    CHECK(parse_keys("<") == std::vector<KeyEvent>{{U'<'}});
-    CHECK(parse_keys("").empty());
+    CHECK(parseKeys("a<b") == std::vector<KeyEvent>{{U'a'}, {U'<'}, {U'b'}});
+    CHECK(parseKeys("<nope>") == parseKeys("<lt>nope>"));
+    CHECK(parseKeys("<") == std::vector<KeyEvent>{{U'<'}});
+    CHECK(parseKeys("").empty());
 }

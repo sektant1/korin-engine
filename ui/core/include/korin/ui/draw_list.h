@@ -21,19 +21,19 @@ struct FillCmd {
 };
 
 // A run of text placed on the character grid of its font role: glyph i sits at
-// x + i * advance. `y` is the top of the line box, `box_h` its height.
+// x + i * advance. `y` is the top of the line box, `boxH` its height.
 struct TextCmd {
-    int x = 0, y = 0, box_h = 0;
-    FontRole role = FontRole::grid;
+    int x = 0, y = 0, boxH = 0;
+    FontRole role = FontRole::Grid;
     bool bold = false;
-    Token color = Token::text;
+    Token color = Token::Text;
     std::string utf8;
     std::optional<Rect> clip;
     bool cluster = false;
 };
 
 // A host image, opaque to the core: the backend gives the id out (for Vulkan,
-// kr::ui::vulkan::Renderer::add_texture). 0 is no texture.
+// kr::ui::vulkan::Renderer::addTexture). 0 is no texture.
 using TextureId = std::uint64_t;
 inline constexpr TextureId kNoTexture = 0;
 
@@ -60,11 +60,11 @@ struct DrawList {
 };
 
 // Decodes one UTF-8 code point at `i`, advancing `i`. Invalid bytes yield U+FFFD.
-char32_t next_codepoint(const std::string& s, std::size_t& i);
+char32_t nextCodepoint(const std::string& s, std::size_t& i);
 // Number of code points (= grid columns for the narrow glyphs we use).
-int codepoint_count(const std::string& s);
+int codepointCount(const std::string& s);
 // Appends `cp` to `out` as UTF-8.
-void append_utf8(std::string& out, char32_t cp);
+void appendUtf8(std::string& out, char32_t cp);
 // Keeps the first `n` code points of `s`; if it had to cut, the last one becomes "…".
 std::string ellipsize(const std::string& s, int n);
 

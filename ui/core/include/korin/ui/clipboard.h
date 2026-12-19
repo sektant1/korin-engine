@@ -1,6 +1,6 @@
 // The host's system clipboard, like ImGui's GetClipboardTextFn / SetClipboardTextFn.
 // Platform backends make one (kr::ui::sdl3::clipboard, kr::ui::glfw::clipboard);
-// Workspace::set_clipboard installs it.
+// Workspace::setClipboard installs it.
 #pragma once
 
 #include <functional>

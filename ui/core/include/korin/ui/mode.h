@@ -3,6 +3,6 @@
 
 namespace kr::ui {
 
-enum class Mode : unsigned char { normal, insert, visual, visual_line, command };
+enum class Mode : unsigned char { Normal, Insert, Visual, VisualLine, Command };
 
 } // namespace kr::ui

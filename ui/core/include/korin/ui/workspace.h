@@ -4,7 +4,7 @@
 // keymap popups, and Vim's window commands (<C-w>…, :sp :vsp :close :only :q :resize).
 //
 //   kr::ui::Workspace ws;
-//   ws.attach_text(std::make_unique<kr::ui::neovim::Session>());  // optional
+//   ws.attachText(std::make_unique<kr::ui::neovim::Session>());  // optional
 //   ws.open(std::make_shared<MyGameView>(engine));                  // host buffers
 //   ws.commands().add("BuildGame", ...);
 //
@@ -15,7 +15,7 @@
 //   kr::ui::Canvas canvas(theme, metrics, draw_list);
 //   ws.frame(canvas, width_px, height_px);
 //   renderer.prepare(...); renderer.draw(...);
-//   // sleep until ws.next_deadline(theme, now_ms) or the next event: the UI is still.
+//   // sleep until ws.nextDeadline(theme, now_ms) or the next event: the UI is still.
 //
 // A window shows either a text view (from the TextBackend: the embedded Neovim) or a
 // Buffer (korin/ui/buffer.h: game view, hierarchy, inspector...). Nothing here needs a
@@ -58,7 +58,7 @@ struct WorkspaceOptions {
     std::string name = "korin"; // the menu bar's app name
     std::string tagline;        // muted text right of the menus
     InputOptions input;
-    std::string layout_file = "layout.korin-ui"; // :SaveLayout / :LoadLayout default
+    std::string layoutFile = "layout.korin-ui"; // :SaveLayout / :LoadLayout default
 };
 
 // Makes a Buffer again from the state Buffer::save() wrote; null if it can't.
@@ -66,7 +66,7 @@ using BufferFactory = std::function<std::shared_ptr<Buffer>(std::string_view sta
 
 struct WorkspacePage {
     std::string name, center, right;
-    int right_width = 38;
+    int rightWidth = 38;
     bool operator==(const WorkspacePage&) const = default;
 };
 
@@ -80,7 +80,7 @@ struct AssetCatalog {
     std::function<bool(const std::filesystem::path&)> dirty{};
 };
 
-// One host action (Workspace::register_action): an uppercase command plus, optionally, a
+// One host action (Workspace::registerAction): an uppercase command plus, optionally, a
 // menu item and a Normal-mode shortcut, all dispatching through the command registry.
 struct Action {
     std::string name{};  // command name, uppercase: "BuildGame"
@@ -103,7 +103,7 @@ struct WorkspaceLayout {
     std::string initial = "explorer";
     int width = 30;
     std::vector<WorkspacePage> pages;
-    bool open_sidebar = true;
+    bool openSidebar = true;
     bool operator==(const WorkspaceLayout&) const = default;
 };
 
@@ -116,20 +116,20 @@ class Workspace {
 
     // --- per frame ------------------------------------------------------------
     // true when the UI took the event; false when the host (the game) should get it.
-    bool key(const KeyEvent&, std::int64_t now_ms);
-    bool mouse(const MouseEvent&, std::int64_t now_ms);
+    bool key(const KeyEvent&, std::int64_t nowMs);
+    bool mouse(const MouseEvent&, std::int64_t nowMs);
 
     // Whether the last mouse() changed what the UI shows (pointer motion mostly doesn't).
-    bool mouse_changed() const { return mouse_changed_; }
+    bool mouseChanged() const { return m_mouseChanged; }
 
-    void cancel_drag() { drag_.reset(); }
+    void cancelDrag() { m_drag.reset(); }
 
     // Timeouts, the which-key delay and text backend redraws; true if the screen changed.
-    bool tick(std::int64_t now_ms);
+    bool tick(std::int64_t nowMs);
     // When tick() has work next (-1: only on input). The host may sleep until then.
-    std::int64_t next_deadline(const Theme&, std::int64_t now_ms) const;
-    // Whether the text cursor is drawn at `now_ms` (the Insert block blinks).
-    bool cursor_visible(const Theme&, std::int64_t now_ms) const;
+    std::int64_t nextDeadline(const Theme&, std::int64_t nowMs) const;
+    // Whether the text cursor is drawn at `nowMs` (the Insert block blinks).
+    bool cursorVisible(const Theme&, std::int64_t nowMs) const;
 
     // Lays out and draws everything into a width x height px surface, in order:
     // menu bar, windows, focus outline, status line, command line, then the overlays:
@@ -141,32 +141,32 @@ class Workspace {
     // Render `windows`, then the panels, then `overlays` (Renderer targets 0 and 1).
     void frame(Canvas& windows, Canvas& overlays, int width, int height);
 
-    bool quit() const { return quit_; }
+    bool quit() const { return m_quit; }
 
-    CommandResult request_quit(bool force = false);
+    CommandResult requestQuit(bool force = false);
 
     // --- setup ----------------------------------------------------------------
     // Text windows come from `backend` (the embedded Neovim). The current window gets
     // a view if it has no content. Throws what the backend throws.
-    void attach_text(std::unique_ptr<TextBackend> backend);
+    void attachText(std::unique_ptr<TextBackend> backend);
 
-    TextBackend* text_backend() const { return text_.get(); }
+    TextBackend* textBackend() const { return m_text.get(); }
 
-    // Runs on reload_config() and :ReloadConfig (after the key that asked for it).
-    void set_config_loader(std::function<CommandResult()> loader);
-    CommandResult reload_config();
+    // Runs on reloadConfig() and :ReloadConfig (after the key that asked for it).
+    void setConfigLoader(std::function<CommandResult()> loader);
+    CommandResult reloadConfig();
 
-    ModalInput& input() { return input_; }
+    ModalInput& input() { return m_input; }
 
-    const ModalInput& input() const { return input_; }
+    const ModalInput& input() const { return m_input; }
 
-    CommandRegistry& commands() { return registry_; }
+    CommandRegistry& commands() { return m_registry; }
 
-    MenuBar& menu_bar() { return bar_; }
+    MenuBar& menuBar() { return m_bar; }
 
-    const MenuBar& menu_bar() const { return bar_; }
+    const MenuBar& menuBar() const { return m_bar; }
 
-    const MenuBarState& menu_state() const { return menu_state_; }
+    const MenuBarState& menuState() const { return m_menuState; }
 
     // --- layout files -----------------------------------------------------------
     // Windows, their sizes and what each shows: text views by path, the explorer by
@@ -181,148 +181,148 @@ class Workspace {
     //   empty 5
     //   tree
     //   pinned 2 30 ... (LayoutTree::serialize)
-    std::string save_layout() const;
+    std::string saveLayout() const;
     // Replaces every window. Unsaved text refuses it unless `force`; Buffers whose type
     // has no factory come back as empty windows (reported in the result).
-    CommandResult load_layout(std::string_view text, bool force = false);
-    void register_buffer(std::string type, BufferFactory factory);
-    void register_sidebar_tab(std::string type, BufferFactory factory);
-    CommandResult show_sidebar_tab(std::string_view type);
-    void register_workspace_tab(std::string name, std::string center, std::string right = {});
-    CommandResult configure_layout(const WorkspaceLayout&);
+    CommandResult loadLayout(std::string_view text, bool force = false);
+    void registerBuffer(std::string type, BufferFactory factory);
+    void registerSidebarTab(std::string type, BufferFactory factory);
+    CommandResult showSidebarTab(std::string_view type);
+    void registerWorkspaceTab(std::string name, std::string center, std::string right = {});
+    CommandResult configureLayout(const WorkspaceLayout&);
 
-    bool layout_declared() const { return declaration_.has_value(); }
+    bool layoutDeclared() const { return m_declaration.has_value(); }
 
-    CommandResult show_workspace_tab(std::string_view name);
-    CommandResult focus_buffer(std::string_view type);
-    CommandResult show_view(std::string_view type);
+    CommandResult showWorkspaceTab(std::string_view name);
+    CommandResult focusBuffer(std::string_view type);
+    CommandResult showView(std::string_view type);
     // Registers an action. Rejects duplicate or invalid names, invalid keys and shortcuts
     // already mapped in Normal mode, changing nothing.
-    CommandResult register_action(Action action);
+    CommandResult registerAction(Action action);
     // Replaces every action setting at once (names not given go back to their defaults).
     // The whole set is validated first, so shortcuts can swap; failure changes nothing.
-    CommandResult configure_actions(std::map<std::string, ActionSettings> settings);
+    CommandResult configureActions(std::map<std::string, ActionSettings> settings);
 
-    const std::map<std::string, ActionSettings>& action_settings() const { return action_settings_; }
+    const std::map<std::string, ActionSettings>& actionSettings() const { return m_actionSettings; }
 
     // Owner of the commands, menu items and mappings that actions add (for scripts that
     // must not replace them).
-    const void* action_owner() const { return &actions_; }
+    const void* actionOwner() const { return &m_actions; }
 
-    // Palette overrides by token name (token_name()). Before lock_palette() they replace
+    // Palette overrides by token name (tokenName()). Before lockPalette() they replace
     // the previous set; after it a different set is kept for the next start (ok, with a
     // restart note) and the active one stays.
-    CommandResult configure_palette(std::map<std::string, Rgb8> overrides);
+    CommandResult configurePalette(std::map<std::string, Rgb8> overrides);
     Palette palette(Palette base) const;
 
-    const std::map<std::string, Rgb8>& palette_overrides() const { return palette_; }
+    const std::map<std::string, Rgb8>& paletteOverrides() const { return m_palette; }
 
-    void lock_palette() { palette_locked_ = true; }
+    void lockPalette() { m_paletteLocked = true; }
 
     // The editor's settings (Shortcuts, Editor, Finder, Text) and the host's own:
     // :Settings shows them, :w there writes settings().file.
-    Settings& settings() { return settings_; }
+    Settings& settings() { return m_settings; }
 
-    const Settings& settings() const { return settings_; }
+    const Settings& settings() const { return m_settings; }
 
-    CommandResult register_finder(FinderScope scope);
-    CommandResult open_finder(std::string_view scope = "workspaces");
+    CommandResult registerFinder(FinderScope scope);
+    CommandResult openFinder(std::string_view scope = "workspaces");
 
     // The system clipboard (platform backends make one: sdl3::clipboard,
     // glfw::clipboard). In the `:` line, the console, the finder query and a Buffer's
     // text field, <C-r>+ / <C-r>* (as in Vim) and <C-S-v> paste its first line;
     // <C-y> in the finder copies the selected item. Unset: those keys do nothing.
-    void set_clipboard(Clipboard clipboard) { clipboard_ = std::move(clipboard); }
+    void setClipboard(Clipboard clipboard) { m_clipboard = std::move(clipboard); }
 
-    const Clipboard& clipboard() const { return clipboard_; }
+    const Clipboard& clipboard() const { return m_clipboard; }
 
     // Pastes into whichever line is taking text; false (and nothing changes) if none is.
     bool paste(std::string_view utf8);
 
-    bool finder_open() const { return finder_scope_.has_value(); }
+    bool finderOpen() const { return m_finderScope.has_value(); }
 
-    const Finder& finder() const { return finder_; }
+    const Finder& finder() const { return m_finder; }
 
-    std::string_view workspace_tab() const { return pages_[page_].name; }
+    std::string_view workspaceTab() const { return m_pages[m_page].name; }
 
     // --- windows --------------------------------------------------------------
     // `buffer` in a new window split off the current one, focused.
-    CommandResult open(std::shared_ptr<Buffer> buffer, SplitAxis axis = SplitAxis::vertical);
+    CommandResult open(std::shared_ptr<Buffer> buffer, SplitAxis axis = SplitAxis::Vertical);
     // The file explorer: a full-height window at the left (:Explore, <leader>e).
-    CommandResult explore(std::string dir = {}, bool take_focus = true);
-    CommandResult toggle_explorer();
+    CommandResult explore(std::string dir = {}, bool takeFocus = true);
+    CommandResult toggleExplorer();
     // Opens `path` in the last focused text window (made if there is none).
-    CommandResult open_file(const std::filesystem::path& path);
-    CommandResult configure_navigation(std::filesystem::path root,
-                                       std::vector<ResourceRoute> routes = {},
-                                       AssetCatalog catalog = {});
-    CommandResult open_resource(const std::filesystem::path&);
+    CommandResult openFile(const std::filesystem::path& path);
+    CommandResult configureNavigation(std::filesystem::path root,
+                                      std::vector<ResourceRoute> routes = {},
+                                      AssetCatalog catalog = {});
+    CommandResult openResource(const std::filesystem::path&);
 
-    WindowId focused_window() const { return focused_; }
+    WindowId focusedWindow() const { return m_focused; }
 
-    std::size_t window_count() const { return tree_.window_count(); }
+    std::size_t windowCount() const { return m_tree.windowCount(); }
 
-    const Layout& layout() const { return layout_; }
+    const Layout& layout() const { return m_layout; }
 
     // Each window's cells and pixels, from the last frame().
-    const std::vector<WindowView>& views() const { return views_; }
+    const std::vector<WindowView>& views() const { return m_views; }
 
-    std::shared_ptr<TextBuffer> current_text() const;
+    std::shared_ptr<TextBuffer> currentText() const;
     std::shared_ptr<TextBuffer> text(WindowId) const;
     Buffer* buffer(WindowId) const;
-    bool is_explorer(WindowId id) const;
+    bool isExplorer(WindowId id) const;
 
-    const FileTree* files() const { return files_.get(); }
+    const FileTree* files() const { return m_files.get(); }
 
     // --- popups ---------------------------------------------------------------
     // The keymap popup (<leader>? then ?, or :Keymaps).
-    void open_key_help();
+    void openKeyHelp();
 
-    const KeyHelp& key_help() const { return help_; }
+    const KeyHelp& keyHelp() const { return m_help; }
 
     // The which-key popup: the keys that can follow `prefix` (Normal mode). Opens by
     // itself once a sequence has been pending for kWhichKeyDelayMs, and on <leader>?.
-    void open_which_key(std::vector<KeyEvent> prefix, int count = 0);
+    void openWhichKey(std::vector<KeyEvent> prefix, int count = 0);
 
-    const WhichKey& which_key() const { return wk_; }
+    const WhichKey& whichKey() const { return m_wk; }
 
   protected:
-    void enable_finder();
-    bool accepts_unmapped_keys() const;
-    void replace_panels(std::string_view type, const BufferFactory& factory);
+    void enableFinder();
+    bool acceptsUnmappedKeys() const;
+    void replacePanels(std::string_view type, const BufferFactory& factory);
 
   private:
     class Explorer;
-    Settings settings_;
-    std::optional<int> sidebar_width_;
-    std::vector<std::string> skip_{"build", "build-*", "out", "node_modules"};
-    void add_settings();
-    void add_action_setting(const Action&);
-    void set_text_option(const std::string& name, bool on);
+    Settings m_settings;
+    std::optional<int> m_sidebarWidth;
+    std::vector<std::string> m_skip{"build", "build-*", "out", "node_modules"};
+    void addSettings();
+    void addActionSetting(const Action&);
+    void setTextOption(const std::string& name, bool on);
     bool skipped(const std::string& name) const;
-    bool mouse_changed_ = true;
-    bool mouse_event(const MouseEvent&, std::int64_t now, bool poll);
-    std::vector<Action> actions_;
-    std::map<std::string, ActionSettings> action_settings_;
-    std::map<std::string, Rgb8> palette_;
-    bool palette_locked_ = false;
-    std::vector<Action> effective_actions(const std::vector<Action>&,
-                                          const std::map<std::string, ActionSettings>&) const;
-    CommandResult check_actions(const std::vector<Action>&) const;
-    void bind_actions(const std::vector<Action>&);
-    Finder finder_;
-    std::vector<FinderScope> scopes_;
-    std::optional<std::size_t> finder_scope_;
-    bool finder_mode_ = false;
-    Rect workspace_button_;
-    std::vector<std::string> recent_;
-    void finder_key(KeyEvent);
-    void finder_mouse(MouseEvent);
-    void confirm_finder(int alternate = -1);
-    CommandResult open_in_split(const std::filesystem::path&, SplitAxis);
-    void map_finder();
-    std::vector<FinderItem> file_items() const;
-    std::vector<FinderItem> action_items() const;
+    bool m_mouseChanged = true;
+    bool mouseEvent(const MouseEvent&, std::int64_t now, bool poll);
+    std::vector<Action> m_actions;
+    std::map<std::string, ActionSettings> m_actionSettings;
+    std::map<std::string, Rgb8> m_palette;
+    bool m_paletteLocked = false;
+    std::vector<Action> effectiveActions(const std::vector<Action>&,
+                                         const std::map<std::string, ActionSettings>&) const;
+    CommandResult checkActions(const std::vector<Action>&) const;
+    void bindActions(const std::vector<Action>&);
+    Finder m_finder;
+    std::vector<FinderScope> m_scopes;
+    std::optional<std::size_t> m_finderScope;
+    bool m_finderMode = false;
+    Rect m_workspaceButton;
+    std::vector<std::string> m_recent;
+    void finderKey(KeyEvent);
+    void finderMouse(MouseEvent);
+    void confirmFinder(int alternate = -1);
+    CommandResult openInSplit(const std::filesystem::path&, SplitAxis);
+    void mapFinder();
+    std::vector<FinderItem> fileItems() const;
+    std::vector<FinderItem> actionItems() const;
 
     struct Visit {
         std::string page;
@@ -331,31 +331,31 @@ class Workspace {
         bool operator==(const Visit&) const = default;
     };
 
-    Visit current_visit() const;
-    void record_visit(const Visit&);
+    Visit currentVisit() const;
+    void recordVisit(const Visit&);
     CommandResult travel(bool forward);
-    CommandResult switch_page(std::string_view);
-    CommandResult open_text(const std::filesystem::path&);
-    std::map<WindowId, std::vector<std::shared_ptr<TextBuffer>>> hidden_;
-    bool hidden_dirty(WindowId keep = kNoWindow) const;
-    void discard_hidden();
+    CommandResult switchPage(std::string_view);
+    CommandResult openText(const std::filesystem::path&);
+    std::map<WindowId, std::vector<std::shared_ptr<TextBuffer>>> m_hidden;
+    bool hiddenDirty(WindowId keep = kNoWindow) const;
+    void discardHidden();
     CommandResult document(int delta, bool force = false);
-    CommandResult activate_document(WindowId, std::size_t);
+    CommandResult activateDocument(WindowId, std::size_t);
     CommandResult navigate(const std::filesystem::path&);
-    std::vector<Visit> back_, forward_;
-    std::filesystem::path root_;
-    AssetCatalog catalog_;
-    std::map<std::string, ResourceRoute> routes_;
-    std::map<std::string, std::filesystem::path> assets_;
-    std::deque<std::filesystem::path> dirs_;  // folders still to scan for Files
-    std::filesystem::directory_iterator dir_; // the folder being scanned
-    std::unordered_set<std::string> listed_;
+    std::vector<Visit> m_back, m_forward;
+    std::filesystem::path m_root;
+    AssetCatalog m_catalog;
+    std::map<std::string, ResourceRoute> m_routes;
+    std::map<std::string, std::filesystem::path> m_assets;
+    std::deque<std::filesystem::path> m_dirs;  // folders still to scan for Files
+    std::filesystem::directory_iterator m_dir; // the folder being scanned
+    std::unordered_set<std::string> m_listed;
     // The last complete project listing, shown while a fresh scan runs; and that scan's.
-    std::vector<FinderItem> file_cache_, scanned_;
-    std::size_t cache_at_ = 0; // next cached item to show
+    std::vector<FinderItem> m_fileCache, m_scanned;
+    std::size_t m_cacheAt = 0; // next cached item to show
     bool scanning() const;
-    bool scan_files();
-    FinderItem file_item(const std::filesystem::path&, int rank = 0) const;
+    bool scanFiles();
+    FinderItem fileItem(const std::filesystem::path&, int rank = 0) const;
 
     CommandResult focus(WindowId);
     CommandResult split(SplitAxis, std::string_view path = {});
@@ -364,105 +364,105 @@ class Workspace {
     CommandResult wincmd(std::string_view, int count);
     // The window a split, :only or a new text window works from: the focused one,
     // or the last text window when the explorer has focus (it never splits).
-    WindowId work_window() const;
+    WindowId workWindow() const;
     // Windows other than the explorer: one of them always stays open.
-    std::size_t main_window_count() const;
+    std::size_t mainWindowCount() const;
     // Where focus goes when `closing` goes away: the previous window, else a neighbour.
-    WindowId focus_after_close(WindowId closing) const;
+    WindowId focusAfterClose(WindowId closing) const;
     CommandResult resize(SplitAxis, std::string_view arg);
 
-    void relayout() { layout_ = tree_.layout(grid_); }
+    void relayout() { m_layout = m_tree.layout(m_grid); }
 
     void forget(WindowId);
-    void add_commands();
-    void add_mappings();
-    void update_cursor(std::int64_t);
-    void show_result(const CommandResult&);
-    void map_key_help();
-    void after_input();
-    bool which_key_key(const KeyEvent&, std::int64_t now);
-    std::int64_t which_key_deadline() const; // -1 when no sequence is waiting for it
-    bool buffer_key(const KeyEvent&);
-    bool clipboard_key(const KeyEvent&);
-    bool text_input_open();
-    bool passes_through(const KeyEvent&) const;
-    void sync_explorer();
-    void init_menu();
-    void update_menu();
-    void run_command(std::string_view line);
-    void draw_text_popup(Canvas&, const CellMetrics&) const;
+    void addCommands();
+    void addMappings();
+    void updateCursor(std::int64_t);
+    void showResult(const CommandResult&);
+    void mapKeyHelp();
+    void afterInput();
+    bool whichKeyKey(const KeyEvent&, std::int64_t now);
+    std::int64_t whichKeyDeadline() const; // -1 when no sequence is waiting for it
+    bool bufferKey(const KeyEvent&);
+    bool clipboardKey(const KeyEvent&);
+    bool textInputOpen();
+    bool passesThrough(const KeyEvent&) const;
+    void syncExplorer();
+    void initMenu();
+    void updateMenu();
+    void runCommand(std::string_view line);
+    void drawTextPopup(Canvas&, const CellMetrics&) const;
 
-    LayoutTree tree_;
-    WindowId focused_ = 1;
-    WindowId previous_ = kNoWindow; // <C-w>p
-    Rect area_;                     // the windows' pixel area, from the last frame
-    int cell_w_ = 1, cell_h_ = 1;
+    LayoutTree m_tree;
+    WindowId m_focused = 1;
+    WindowId m_previous = kNoWindow; // <C-w>p
+    Rect m_area;                     // the windows' pixel area, from the last frame
+    int m_cellW = 1, m_cellH = 1;
 
     struct Drag {
         std::size_t separator = 0;
-        SplitAxis axis = SplitAxis::vertical;
+        SplitAxis axis = SplitAxis::Vertical;
         int last = 0; // cell (column or row) the pointer was last applied at
     };
 
-    std::optional<Drag> drag_; // a separator being dragged with the mouse
-    CellRect grid_{0, 0, 80, 24};
-    Layout layout_;
-    std::vector<WindowView> views_;
-    WorkspaceOptions options_;
-    CommandRegistry registry_;
-    ModalInput input_;
-    std::unique_ptr<TextBackend> text_;
-    std::map<WindowId, std::shared_ptr<TextBuffer>> texts_;
-    std::map<WindowId, std::shared_ptr<Buffer>> buffers_;
-    std::vector<std::shared_ptr<Buffer>> sidebar_;
-    std::size_t sidebar_index_ = 0;
+    std::optional<Drag> m_drag; // a separator being dragged with the mouse
+    CellRect m_grid{0, 0, 80, 24};
+    Layout m_layout;
+    std::vector<WindowView> m_views;
+    WorkspaceOptions m_options;
+    CommandRegistry m_registry;
+    ModalInput m_input;
+    std::unique_ptr<TextBackend> m_text;
+    std::map<WindowId, std::shared_ptr<TextBuffer>> m_texts;
+    std::map<WindowId, std::shared_ptr<Buffer>> m_buffers;
+    std::vector<std::shared_ptr<Buffer>> m_sidebar;
+    std::size_t m_sidebarIndex = 0;
 
     struct Page {
         std::string name, center, right;
-        int right_width = 38;
-        bool size_pending = false;
+        int rightWidth = 38;
+        bool sizePending = false;
         LayoutTree tree;
-        WindowId focus = 1, previous = kNoWindow, explorer = kNoWindow, last_text = kNoWindow;
+        WindowId focus = 1, previous = kNoWindow, explorer = kNoWindow, lastText = kNoWindow;
         std::map<WindowId, std::shared_ptr<Buffer>> buffers;
         std::map<WindowId, std::shared_ptr<TextBuffer>> texts;
     };
 
-    std::vector<Page> pages_;
-    std::optional<WorkspaceLayout> declaration_;
-    std::size_t explorer_slot_ = 0;
-    std::size_t sidebar_slot(std::size_t index) const;
-    std::size_t sidebar_at(std::size_t slot) const;
-    std::size_t page_ = 0;
-    std::vector<Rect> page_rects_;
-    void swap_page(Page&);
-    void draw_workspace_tabs(Canvas&);
-    std::vector<std::string> sidebar_types_;
-    void setup_sidebar();
-    CommandResult select_sidebar(std::size_t index);
-    void draw_tabs(Canvas& canvas, WindowView& view) const;
-    MenuBar bar_;
-    MenuBarState menu_state_;
-    MenuBarLayout menu_layout_;
-    std::function<CommandResult()> config_loader_;
-    CursorBlink blink_;
-    TextCursor last_cursor_;
-    Mode last_mode_ = Mode::normal;
-    WindowId last_focus_ = kNoWindow;
-    std::int64_t now_ = 0;
-    std::string backend_message_;
-    bool reload_pending_ = false, quit_ = false;
-    Clipboard clipboard_;
-    bool register_pending_ = false; // <C-r> typed in a line: the register comes next
-    KeyHelp help_;
-    KeyHelpLayout help_layout_;
-    WhichKey wk_;
-    WhichKeyLayout wk_layout_;
-    int wk_count_ = 0;     // the count typed before the prefix
-    std::string help_lhs_; // the leader the popup and explorer keys were mapped with
-    std::map<std::string, BufferFactory, std::less<>> factories_;
-    std::unique_ptr<FileTree> files_; // the one explorer's tree, kept while it is closed
-    WindowId explorer_ = kNoWindow;
-    WindowId last_text_ = kNoWindow; // where the explorer opens files
+    std::vector<Page> m_pages;
+    std::optional<WorkspaceLayout> m_declaration;
+    std::size_t m_explorerSlot = 0;
+    std::size_t sidebarSlot(std::size_t index) const;
+    std::size_t sidebarAt(std::size_t slot) const;
+    std::size_t m_page = 0;
+    std::vector<Rect> m_pageRects;
+    void swapPage(Page&);
+    void drawWorkspaceTabs(Canvas&);
+    std::vector<std::string> m_sidebarTypes;
+    void setupSidebar();
+    CommandResult selectSidebar(std::size_t index);
+    void drawTabs(Canvas& canvas, WindowView& view) const;
+    MenuBar m_bar;
+    MenuBarState m_menuState;
+    MenuBarLayout m_menuLayout;
+    std::function<CommandResult()> m_configLoader;
+    CursorBlink m_blink;
+    TextCursor m_lastCursor;
+    Mode m_lastMode = Mode::Normal;
+    WindowId m_lastFocus = kNoWindow;
+    std::int64_t m_now = 0;
+    std::string m_backendMessage;
+    bool m_reloadPending = false, m_quit = false;
+    Clipboard m_clipboard;
+    bool m_registerPending = false; // <C-r> typed in a line: the register comes next
+    KeyHelp m_help;
+    KeyHelpLayout m_helpLayout;
+    WhichKey m_wk;
+    WhichKeyLayout m_wkLayout;
+    int m_wkCount = 0;     // the count typed before the prefix
+    std::string m_helpLhs; // the leader the popup and explorer keys were mapped with
+    std::map<std::string, BufferFactory, std::less<>> m_factories;
+    std::unique_ptr<FileTree> m_files; // the one explorer's tree, kept while it is closed
+    WindowId m_explorer = kNoWindow;
+    WindowId m_lastText = kNoWindow; // where the explorer opens files
 };
 
 } // namespace kr::ui

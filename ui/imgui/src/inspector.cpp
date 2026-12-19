@@ -14,9 +14,9 @@
 
 namespace kr::ui::imgui {
 
-void attach_inspector(Editor& editor,
-                      std::function<Inspection(std::uint64_t)> describe,
-                      std::function<CommandResult(std::uint64_t, const Changes&)> apply) {
+void attachInspector(Editor& editor,
+                     std::function<Inspection(std::uint64_t)> describe,
+                     std::function<CommandResult(std::uint64_t, const Changes&)> apply) {
     auto model = std::make_shared<InspectorModel>();
     model->selection = [&editor] { return editor.selection(); };
     model->describe = std::move(describe);
@@ -24,29 +24,29 @@ void attach_inspector(Editor& editor,
         model->apply = [&editor, apply = std::move(apply)](std::uint64_t id, const Changes& changes) {
             auto result = apply(id, changes);
             if (result.ok) {
-                editor.scene_changed();
+                editor.sceneChanged();
             }
             return result;
         };
     }
-    editor.set_inspector([model](std::string_view) { return std::make_shared<Inspector>(model); },
-                         {[model] { return model->undo(); }, [model] { return model->redo(); }},
-                         [model](bool local, bool reset) { model->reset_history(local, reset); });
+    editor.setInspector([model](std::string_view) { return std::make_shared<Inspector>(model); },
+                        {[model] { return model->undo(); }, [model] { return model->redo(); }},
+                        [model](bool local, bool reset) { model->resetHistory(local, reset); });
 }
 
 namespace {
 
-void send_edit_key(const KeyEvent& ev) {
-    if (ev.key >= 0x20 && ev.key < key::named) {
+void sendEditKey(const KeyEvent& ev) {
+    if (ev.key >= 0x20 && ev.key < key::kNamed) {
         ImGui::GetIO().AddInputCharacter(static_cast<unsigned>(ev.key));
     } else {
-        send_key(ev);
+        sendKey(ev);
     }
 }
 
 } // namespace
 
-bool input_string(const char* label, std::string& text) {
+bool inputString(const char* label, std::string& text) {
     return ImGui::InputText(
         label,
         text.data(),
@@ -73,36 +73,36 @@ bool matches(const std::string& path, const std::string& filter) {
 // Columns of a field row (ContextPanel, guide 6.14): marker 2ch | name | control |
 // number 7ch | unit 5ch. x offsets from the row's left edge.
 struct RowLayout {
-    float name = 0, name_w = 0;
-    float control = 0, control_w = 0;
-    float number = 0, number_w = 0;
-    float unit = 0, unit_w = 0;
+    float name = 0, nameW = 0;
+    float control = 0, controlW = 0;
+    float number = 0, numberW = 0;
+    float unit = 0, unitW = 0;
 };
 
-RowLayout row_layout(float width, float cell, bool compact) {
+RowLayout rowLayout(float width, float cell, bool compact) {
     RowLayout l;
     const float gap = cell;
-    l.unit_w = 5 * cell;
-    l.number_w = 7 * cell;
-    l.unit = width - l.unit_w;
-    l.number = l.unit - gap - l.number_w;
-    l.control_w =
+    l.unitW = 5 * cell;
+    l.numberW = 7 * cell;
+    l.unit = width - l.unitW;
+    l.number = l.unit - gap - l.numberW;
+    l.controlW =
         compact ? 2 * cell : std::clamp(std::floor(width * 0.25f / cell) * cell, 6 * cell, 14 * cell);
-    l.control = l.number - gap - l.control_w;
+    l.control = l.number - gap - l.controlW;
     l.name = 2 * cell;
-    l.name_w = std::max(cell, l.control - gap - l.name);
+    l.nameW = std::max(cell, l.control - gap - l.name);
     return l;
 }
 
 // Two decimals so numbers line up on the decimal point (three when the step is finer);
 // integers keep the decimals' width as spaces so their last digit lines up too.
-std::string number_text(float n, float step) {
+std::string numberText(float n, float step) {
     char buf[64];
     std::snprintf(buf, sizeof buf, "%.*f", step < 0.01f ? 3 : 2, static_cast<double>(n));
     return buf;
 }
 
-std::string number_text(int n) {
+std::string numberText(int n) {
     return std::to_string(n) + "   ";
 }
 
@@ -113,14 +113,14 @@ ImU32 u32(const ImVec4& c) {
 } // namespace
 
 std::size_t InspectorModel::pending(std::uint64_t id) const {
-    const auto it = drafts_.find(id);
-    return it == drafts_.end() ? 0 : it->second.size();
+    const auto it = m_drafts.find(id);
+    return it == m_drafts.end() ? 0 : it->second.size();
 }
 
 FieldValue InspectorModel::value(std::uint64_t id, const Field& field) const {
-    if (const auto it = drafts_.find(id); it != drafts_.end()) {
+    if (const auto it = m_drafts.find(id); it != m_drafts.end()) {
         const auto change = it->second.find(field.path());
-        if (change != it->second.end() && change->second.index() == field.value.index() && !field.read_only) {
+        if (change != it->second.end() && change->second.index() == field.value.index() && !field.readOnly) {
             return change->second;
         }
     }
@@ -128,17 +128,17 @@ FieldValue InspectorModel::value(std::uint64_t id, const Field& field) const {
 }
 
 void InspectorModel::edit(std::uint64_t id, const Field& field, FieldValue next) {
-    if (field.read_only) {
+    if (field.readOnly) {
         return;
     }
-    auto& changes = drafts_[id];
+    auto& changes = m_drafts[id];
     if (next == field.value) {
         changes.erase(field.path());
     } else {
         changes[field.path()] = std::move(next);
     }
     if (changes.empty()) {
-        drafts_.erase(id);
+        m_drafts.erase(id);
     }
 }
 
@@ -146,10 +146,10 @@ static CommandResult snapshot(const Inspection& object, const Changes& changes, 
     for (const auto& [path, next] : changes) {
         auto field = std::find_if(
             object.fields.begin(), object.fields.end(), [&](const Field& f) { return f.path() == path; });
-        if (field == object.fields.end() || field->read_only || field->value.index() != next.index()) {
+        if (field == object.fields.end() || field->readOnly || field->value.index() != next.index()) {
             return {false, "Field unavailable: " + path};
         }
-        if (!valid_field(*field, next)) {
+        if (!validField(*field, next)) {
             return {false, "Invalid value: " + path};
         }
         values.emplace(path, field->value);
@@ -157,14 +157,14 @@ static CommandResult snapshot(const Inspection& object, const Changes& changes, 
     return {};
 }
 
-void InspectorModel::reset_history(bool local, bool scene_changed) {
-    ++history_version_;
-    local_ = local;
-    undo_.clear();
-    redo_.clear();
-    if (scene_changed) {
-        drafts_.clear();
-        ++generation_;
+void InspectorModel::resetHistory(bool local, bool sceneChanged) {
+    ++m_historyVersion;
+    m_local = local;
+    m_undo.clear();
+    m_redo.clear();
+    if (sceneChanged) {
+        m_drafts.clear();
+        ++m_generation;
     }
 }
 
@@ -177,12 +177,12 @@ CommandResult InspectorModel::redo() {
 }
 
 CommandResult InspectorModel::replay(bool redo) {
-    auto& source = redo ? redo_ : undo_;
-    auto& destination = redo ? undo_ : redo_;
+    auto& source = redo ? m_redo : m_undo;
+    auto& destination = redo ? m_undo : m_redo;
     if (source.empty() || !apply || !describe) {
         return {false, redo ? "Nothing to redo" : "Nothing to undo"};
     }
-    const auto version = history_version_;
+    const auto version = m_historyVersion;
     const auto step = source.back();
     if (pending(step.id)) {
         return {false, "Apply or revert pending edits first"};
@@ -192,19 +192,19 @@ CommandResult InspectorModel::replay(bool redo) {
     if (auto r = snapshot(describe(step.id), next, current); !r.ok) {
         return r;
     }
-    if (version != history_version_) {
+    if (version != m_historyVersion) {
         return {false, "History changed during inspection"};
     }
     if (current != (redo ? step.before : step.after)) {
         return {false, "Entity changed outside the Inspector"};
     }
     auto result = apply(step.id, next);
-    if (!result.ok || version != history_version_) {
+    if (!result.ok || version != m_historyVersion) {
         return result;
     }
     destination.push_back(std::move(source.back()));
     source.pop_back();
-    ++history_version_;
+    ++m_historyVersion;
     return {true, redo ? "Redone" : "Undone"};
 }
 
@@ -215,67 +215,67 @@ CommandResult InspectorModel::commit(std::uint64_t id) {
     if (!apply || !describe) {
         return {false, "Inspector is read-only"};
     }
-    const auto changes = drafts_.at(id);
-    const auto version = history_version_;
-    const auto scene = generation_;
+    const auto changes = m_drafts.at(id);
+    const auto version = m_historyVersion;
+    const auto scene = m_generation;
     Step step{id, {}, {}};
     if (auto r = snapshot(describe(id), changes, step.before); !r.ok) {
         return r;
     }
-    if (version != history_version_) {
+    if (version != m_historyVersion) {
         return {false, "History changed during inspection"};
     }
     auto result = apply(id, changes);
-    if (!result.ok || scene != generation_) {
+    if (!result.ok || scene != m_generation) {
         return result;
     }
     revert(id);
-    if (local_ && version == history_version_) {
-        redo_.clear();
+    if (m_local && version == m_historyVersion) {
+        m_redo.clear();
         const auto accepted = describe(id);
-        if (version != history_version_) {
+        if (version != m_historyVersion) {
             return result;
         }
-        ++history_version_;
+        ++m_historyVersion;
         if (!snapshot(accepted, changes, step.after).ok) {
-            undo_.clear();
+            m_undo.clear();
             return {true, "Applied; history reset because fields disappeared"};
         }
-        undo_.push_back(std::move(step));
-        if (undo_.size() > 100) {
-            undo_.pop_front();
+        m_undo.push_back(std::move(step));
+        if (m_undo.size() > 100) {
+            m_undo.pop_front();
         }
     }
     return result;
 }
 
 Inspector::Inspector(std::shared_ptr<InspectorModel> model)
-    : Panel("inspector", [this] { ui(); }, "inspector"), model_(std::move(model)) {
-    if (!model_ || !model_->selection || !model_->describe) {
+    : Panel("inspector", [this] { ui(); }, "inspector"), m_model(std::move(model)) {
+    if (!m_model || !m_model->selection || !m_model->describe) {
         throw std::invalid_argument("Inspector requires selection and describe callbacks");
     }
 }
 
-Inspector::Row Inspector::cursor_row() {
-    for (const auto& r : rows_) {
-        if (r.path == cursor_ && r.axis >= 0) {
-            return {cursor_, static_cast<int>(components_[cursor_])};
+Inspector::Row Inspector::cursorRow() {
+    for (const auto& r : m_rows) {
+        if (r.path == m_cursor && r.axis >= 0) {
+            return {m_cursor, static_cast<int>(m_components[m_cursor])};
         }
     }
-    return {cursor_, -1};
+    return {m_cursor, -1};
 }
 
 std::uint64_t Inspector::target() const {
-    return pinned_ && generation_ == model_->generation_ ? pinned_ : model_->selection();
+    return m_pinned && m_generation == m_model->m_generation ? m_pinned : m_model->selection();
 }
 
 CommandResult Inspector::write() {
-    return model_->commit(target());
+    return m_model->commit(target());
 }
 
 StatusLine Inspector::status() const {
     auto s = Panel::status();
-    s.dirty = model_->pending(target()) != 0;
+    s.dirty = m_model->pending(target()) != 0;
     return s;
 }
 
@@ -292,97 +292,97 @@ std::vector<HelpKey> Inspector::help() const {
 }
 
 bool Inspector::key(const KeyEvent& ev) {
-    if (ev.mods != mod_none) {
+    if (ev.mods != ModNone) {
         return Panel::key(ev);
     }
-    if (awaiting_focus_) {
-        queued_.push_back(ev);
+    if (m_awaitingFocus) {
+        m_queued.push_back(ev);
         return true;
     }
-    if (typing_) {
-        send_edit_key(ev);
+    if (m_typing) {
+        sendEditKey(ev);
         return true;
     }
     if (ev.key == U':' || ev.key == U'~' || ev.key == U'`') {
         return false;
     }
     const auto id = target();
-    feedback_.clear();
+    m_feedback.clear();
     if (ev.key == U'/') {
-        focus_filter_ = id != 0;
+        m_focusFilter = id != 0;
     } else if (ev.key == U'p') {
-        pinned_ = pinned_ ? 0 : id;
+        m_pinned = m_pinned ? 0 : id;
     } else if (ev.key == U'u') {
-        model_->revert(id);
+        m_model->revert(id);
     } else if (ev.key == U'j' || ev.key == U'k') {
-        auto it = std::find(rows_.begin(), rows_.end(), cursor_row());
-        if (it != rows_.end()) {
-            if (ev.key == U'j' && it + 1 != rows_.end()) {
+        auto it = std::find(m_rows.begin(), m_rows.end(), cursorRow());
+        if (it != m_rows.end()) {
+            if (ev.key == U'j' && it + 1 != m_rows.end()) {
                 ++it;
             }
-            if (ev.key == U'k' && it != rows_.begin()) {
+            if (ev.key == U'k' && it != m_rows.begin()) {
                 --it;
             }
-            cursor_ = it->path;
+            m_cursor = it->path;
             if (it->axis >= 0) {
-                components_[cursor_] = static_cast<std::size_t>(it->axis);
+                m_components[m_cursor] = static_cast<std::size_t>(it->axis);
             }
-            editing_ = false;
-            scroll_to_cursor_ = true;
+            m_editing = false;
+            m_scrollToCursor = true;
         }
-    } else if (id && id == shown_ &&
-               (ev.key == U'h' || ev.key == U'l' || ev.key == key::enter || ev.key == U'[' ||
+    } else if (id && id == m_shown &&
+               (ev.key == U'h' || ev.key == U'l' || ev.key == key::kEnter || ev.key == U'[' ||
                 ev.key == U']' || ev.key == U'+' || ev.key == U'-')) {
-        for (const auto& f : model_->describe(id).fields) {
-            if (f.path() != cursor_ || f.read_only || !model_->apply) {
+        for (const auto& f : m_model->describe(id).fields) {
+            if (f.path() != m_cursor || f.readOnly || !m_model->apply) {
                 continue;
             }
-            auto v = model_->value(id, f);
+            auto v = m_model->value(id, f);
             if (f.custom) {
                 return Panel::key(ev);
             }
             const bool toggle = std::holds_alternative<bool>(v) || std::holds_alternative<std::uint64_t>(v);
-            if (ev.key == key::enter && !toggle) {
+            if (ev.key == key::kEnter && !toggle) {
                 auto* list = std::get_if<ScalarList>(&v);
                 if (!list || !list->empty()) {
-                    focus_field_ = true;
+                    m_focusField = true;
                 }
-            } else if (step_field(f, v, components_[cursor_], ev.key == key::enter ? U'l' : ev.key)) {
-                model_->edit(id, f, std::move(v));
+            } else if (stepField(f, v, m_components[m_cursor], ev.key == key::kEnter ? U'l' : ev.key)) {
+                m_model->edit(id, f, std::move(v));
             }
             break;
         }
     } else {
         return Panel::key(ev);
     }
-    awaiting_focus_ = focus_field_ || focus_filter_;
+    m_awaitingFocus = m_focusField || m_focusFilter;
     return true;
 }
 
 void Inspector::ui() {
-    if (generation_ != model_->generation_) {
-        generation_ = model_->generation_;
-        pinned_ = shown_ = 0;
-        queued_.clear();
-        filter_.clear();
-        cursor_.clear();
-        feedback_.clear();
-        focus_filter_ = false;
-        awaiting_focus_ = typing_ = focus_field_ = false;
+    if (m_generation != m_model->m_generation) {
+        m_generation = m_model->m_generation;
+        m_pinned = m_shown = 0;
+        m_queued.clear();
+        m_filter.clear();
+        m_cursor.clear();
+        m_feedback.clear();
+        m_focusFilter = false;
+        m_awaitingFocus = m_typing = m_focusField = false;
     }
     const auto id = target();
-    if (shown_ != id) {
-        shown_ = id;
-        components_.clear();
-        cursor_.clear();
-        feedback_.clear();
-        focus_field_ = false;
-        awaiting_focus_ = focus_filter_;
-        queued_.clear();
+    if (m_shown != id) {
+        m_shown = id;
+        m_components.clear();
+        m_cursor.clear();
+        m_feedback.clear();
+        m_focusField = false;
+        m_awaitingFocus = m_focusFilter;
+        m_queued.clear();
     }
-    typing_ = false;
-    rows_.clear();
-    const auto object = id ? model_->describe(id) : Inspection{};
+    m_typing = false;
+    m_rows.clear();
+    const auto object = id ? m_model->describe(id) : Inspection{};
     const auto chrome = ImGui::GetStyleColorVec4(ImGuiCol_PopupBg);
     const auto muted = ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
     const auto accent = ImGui::GetStyleColorVec4(ImGuiCol_InputTextCursor);
@@ -405,43 +405,43 @@ void Inspector::ui() {
         ImGui::TextColored(text, "· %s", title.c_str());
     }
     if (!id || object.fields.empty()) {
-        awaiting_focus_ = focus_filter_ = focus_field_ = false;
-        queued_.clear();
+        m_awaitingFocus = m_focusFilter = m_focusField = false;
+        m_queued.clear();
         ImGui::TextWrapped("Select a node in Hierarchy with Enter or a click.");
         return;
     }
-    ImGui::PushID(std::to_string(generation_).c_str());
+    ImGui::PushID(std::to_string(m_generation).c_str());
     ImGui::TextColored(
         ImGui::GetStyleColorVec4(ImGuiCol_TextLink), "#%llu", static_cast<unsigned long long>(id));
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Text, muted);
     ImGui::PushStyleColor(ImGuiCol_Button, chrome);
-    if (ImGui::SmallButton(pinned_ ? "[pinned]" : compact ? "[follow]" : "[follows selection]")) {
-        pinned_ = pinned_ ? 0 : id;
+    if (ImGui::SmallButton(m_pinned ? "[pinned]" : compact ? "[follow]" : "[follows selection]")) {
+        m_pinned = m_pinned ? 0 : id;
     }
     ImGui::PopStyleColor(2);
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("%s", compact ? "/" : "/ filter");
     ImGui::SameLine();
-    if (focus_filter_) {
+    if (m_focusFilter) {
         ImGui::SetKeyboardFocusHere();
     }
-    focus_filter_ = false;
+    m_focusFilter = false;
     ImGui::SetNextItemWidth(-1);
-    input_string("##filter", filter_);
-    typing_ = ImGui::IsItemActive();
+    inputString("##filter", m_filter);
+    m_typing = ImGui::IsItemActive();
     ImGui::PushID(std::to_string(id).c_str());
-    const float footer = ImGui::GetFrameHeightWithSpacing() * (feedback_.empty() ? 2 : 3);
+    const float footer = ImGui::GetFrameHeightWithSpacing() * (m_feedback.empty() ? 2 : 3);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, chrome);
     ImGui::PushStyleColor(ImGuiCol_Header, chrome);
-    const auto desk = theme_color(Token::desk);
-    const auto code_str = theme_color(Token::code_str);
-    bool number_input = false; // the cursor row drew its number as an input this frame
+    const auto desk = themeColor(Token::Desk);
+    const auto codeStr = themeColor(Token::CodeStr);
+    bool numberInput = false; // the cursor row drew its number as an input this frame
 
     // One field row (guide 6.14): marker, name, control, number, unit. Text is drawn
     // straight into the draw list at cell positions; only the parts that take input are
     // ImGui items. Returns true when `v` changed.
-    auto field_row = [&](const Field& f, FieldValue& v, int axis, bool current, bool read_only) {
+    auto fieldRow = [&](const Field& f, FieldValue& v, int axis, bool current, bool readOnly) {
         ImGui::PushID(axis);
         auto* dl = ImGui::GetWindowDrawList();
         const auto& style = ImGui::GetStyle();
@@ -450,7 +450,7 @@ void Inspector::ui() {
         const ImVec2 at = ImGui::GetCursorScreenPos();
         const ImVec2 end{at.x + width, at.y + height};
         const float ty = at.y + style.FramePadding.y;
-        const auto l = row_layout(width, cell, compact);
+        const auto l = rowLayout(width, cell, compact);
         const auto path = f.path();
         auto put = [&](float x, const ImVec4& color, const std::string& str) {
             dl->AddText({at.x + x, ty}, u32(color), str.c_str());
@@ -473,30 +473,29 @@ void Inspector::ui() {
         }
         // 2. name; a vector's later rows keep the name's place blank so the axis letters
         // line up, and only the name is shortened, never the axis
-        const int name_cols = std::max(1, static_cast<int>(l.name_w / cell));
+        const int nameCols = std::max(1, static_cast<int>(l.nameW / cell));
         if (axis < 0) {
-            put(l.name, text, ellipsize(f.name, name_cols));
+            put(l.name, text, ellipsize(f.name, nameCols));
         } else {
-            const char* letters = f.kind == FieldKind::color ? "rgba" : "xyzw";
-            const auto base = ellipsize(f.name, std::max(1, name_cols - 2));
-            const auto base_cols = std::count_if(base.begin(), base.end(), [](char c) {
+            const char* letters = f.kind == FieldKind::Color ? "rgba" : "xyzw";
+            const auto base = ellipsize(f.name, std::max(1, nameCols - 2));
+            const auto baseCols = std::count_if(base.begin(), base.end(), [](char c) {
                 return (static_cast<unsigned char>(c) & 0xC0) != 0x80;
             });
             if (axis == 0) {
                 put(l.name, text, base);
             }
-            put(l.name + cell * static_cast<float>(base_cols + 1), text, std::string(1, letters[axis]));
+            put(l.name + cell * static_cast<float>(baseCols + 1), text, std::string(1, letters[axis]));
         }
 
         // 3-4. control and number
-        float* fp =
-            axis >= 0 ? &vector_components(v)[static_cast<std::size_t>(axis)] : std::get_if<float>(&v);
+        float* fp = axis >= 0 ? &vectorComponents(v)[static_cast<std::size_t>(axis)] : std::get_if<float>(&v);
         int* ip = axis >= 0 ? nullptr : std::get_if<int>(&v);
         const float span = l.unit - l.control - cell; // control + number columns
         if (f.custom) {
             ImGui::SetCursorScreenPos({at.x + l.control, at.y});
             ImGui::PushItemWidth(span);
-            ImGui::BeginDisabled(read_only);
+            ImGui::BeginDisabled(readOnly);
             changed = f.custom(v);
             ImGui::EndDisabled();
             ImGui::PopItemWidth();
@@ -504,7 +503,7 @@ void Inspector::ui() {
             const double value = fp ? static_cast<double>(*fp) : static_cast<double>(*ip);
             if (f.range && f.range->max > f.range->min) {
                 // [=====|---] slider; click or drag to set
-                const int inner = std::max(3, static_cast<int>(l.control_w / cell) - 2);
+                const int inner = std::max(3, static_cast<int>(l.controlW / cell) - 2);
                 const double frac =
                     std::clamp((value - f.range->min) / (f.range->max - f.range->min), 0., 1.);
                 const int handle = static_cast<int>(std::lround(frac * (inner - 1)));
@@ -515,8 +514,8 @@ void Inspector::ui() {
                 put(l.control + cell * static_cast<float>(2 + handle),
                     current ? muted : line,
                     std::string(static_cast<std::size_t>(inner - 1 - handle), '-') + "]");
-                if (!read_only) {
-                    hit("##bar", l.control, l.control_w);
+                if (!readOnly) {
+                    hit("##bar", l.control, l.controlW);
                     if (ImGui::IsItemActive()) {
                         const float x0 = at.x + l.control + cell,
                                     x1 = x0 + cell * static_cast<float>(inner - 1);
@@ -536,61 +535,61 @@ void Inspector::ui() {
                         }
                     }
                 }
-            } else if (current && !read_only) {
+            } else if (current && !readOnly) {
                 // ◂ ▸ steppers, only on the cursor row, at the right of the control column
-                const float right = l.control + l.control_w;
+                const float right = l.control + l.controlW;
                 put(right - 2 * cell, text, "\u25C2");
                 put(right - cell, text, "\u25B8");
-                auto& index = components_[path];
+                auto& index = m_components[path];
                 if (hit("##dec", right - 2 * cell, cell)) {
-                    changed |= step_field(f, v, index, U'h');
+                    changed |= stepField(f, v, index, U'h');
                 }
                 if (hit("##inc", right - cell, cell)) {
-                    changed |= step_field(f, v, index, U'l');
+                    changed |= stepField(f, v, index, U'l');
                 }
-                fp = axis >= 0 ? &vector_components(v)[static_cast<std::size_t>(axis)]
-                               : std::get_if<float>(&v);
+                fp =
+                    axis >= 0 ? &vectorComponents(v)[static_cast<std::size_t>(axis)] : std::get_if<float>(&v);
                 ip = axis >= 0 ? nullptr : std::get_if<int>(&v);
             }
-            if (current && !read_only && (editing_ || focus_field_)) {
+            if (current && !readOnly && (m_editing || m_focusField)) {
                 ImGui::SetCursorScreenPos({at.x + l.number, at.y});
-                ImGui::SetNextItemWidth(l.number_w);
-                if (focus_field_) {
+                ImGui::SetNextItemWidth(l.numberW);
+                if (m_focusField) {
                     ImGui::SetKeyboardFocusHere();
                 }
                 changed |= fp ? ImGui::InputFloat("##number", fp, 0, 0, "%.3f")
                               : ImGui::InputInt("##number", ip, 0, 0);
-                typing_ |= ImGui::IsItemActive();
-                editing_ = focus_field_ || ImGui::IsItemActive();
-                number_input = true;
+                m_typing |= ImGui::IsItemActive();
+                m_editing = m_focusField || ImGui::IsItemActive();
+                numberInput = true;
             } else {
-                const auto str = fp ? number_text(*fp, f.step) : number_text(*ip);
+                const auto str = fp ? numberText(*fp, f.step) : numberText(*ip);
                 const float tw = ImGui::CalcTextSize(str.c_str()).x;
-                const float x = l.number + l.number_w - tw;
+                const float x = l.number + l.numberW - tw;
                 if (current) { // the value under the cursor in reverse
                     dl->AddRectFilled(
                         {at.x + x - cell * 0.5f, at.y}, {at.x + x + tw + cell * 0.5f, end.y}, u32(accent));
                 }
                 put(x, current ? desk : text, str);
-                if (!read_only && hit("##value", l.number, l.number_w) && ImGui::IsMouseDoubleClicked(0)) {
-                    focus_field_ = true;
+                if (!readOnly && hit("##value", l.number, l.numberW) && ImGui::IsMouseDoubleClicked(0)) {
+                    m_focusField = true;
                 }
             }
         } else if (auto* b = std::get_if<bool>(&v)) {
             put(l.control, current ? text : muted, "[");
             put(l.control + cell, current ? text : accent, *b ? "x" : " ");
             put(l.control + 2 * cell, current ? text : muted, "]");
-            if (!read_only && hit("##toggle", l.control, 3 * cell)) {
+            if (!readOnly && hit("##toggle", l.control, 3 * cell)) {
                 *b = !*b;
                 changed = true;
             }
-        } else if (read_only && !vector_components(v).empty()) {
+        } else if (readOnly && !vectorComponents(v).empty()) {
             // a live struct: { x = 1.20, y = 0.00 }
-            const char* letters = f.kind == FieldKind::color ? "rgba" : "xyzw";
+            const char* letters = f.kind == FieldKind::Color ? "rgba" : "xyzw";
             std::string str = "{ ";
             std::size_t i = 0;
-            for (float n : vector_components(v)) {
-                str += std::string(i ? ", " : "") + letters[i] + " = " + number_text(n, f.step);
+            for (float n : vectorComponents(v)) {
+                str += std::string(i ? ", " : "") + letters[i] + " = " + numberText(n, f.step);
                 ++i;
             }
             str += " }";
@@ -599,18 +598,18 @@ void Inspector::ui() {
             // text, choices and lists: the stock widgets across the control and number columns
             ImGui::SetCursorScreenPos({at.x + l.control, at.y});
             ImGui::PushItemWidth(span);
-            if (read_only) {
+            if (readOnly) {
                 ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
                 ImGui::PushStyleColor(ImGuiCol_FrameBg, current ? line : chrome);
                 ImGui::PushStyleColor(ImGuiCol_Button, current ? line : chrome);
             }
-            ImGui::BeginDisabled(read_only);
-            changed = draw_field(f, v, components_[path], focus_field_ && current);
+            ImGui::BeginDisabled(readOnly);
+            changed = drawField(f, v, m_components[path], m_focusField && current);
             if (ImGui::IsItemActive()) {
-                typing_ |= !std::holds_alternative<std::uint64_t>(v);
+                m_typing |= !std::holds_alternative<std::uint64_t>(v);
             }
             ImGui::EndDisabled();
-            if (read_only) {
+            if (readOnly) {
                 ImGui::PopStyleColor(2);
                 ImGui::PopStyleVar();
             }
@@ -620,22 +619,22 @@ void Inspector::ui() {
         // 5. unit or type; live (read-only) values read in code_str
         if (!f.unit.empty()) {
             const float tw = ImGui::CalcTextSize(f.unit.c_str()).x;
-            put(width - tw, current ? text : (f.read_only ? code_str : fg), f.unit);
+            put(width - tw, current ? text : (f.readOnly ? codeStr : fg), f.unit);
         }
 
         // the row: one line of the layout; a click anywhere on it moves the cursor here
         ImGui::SetCursorScreenPos(at);
         ImGui::Dummy({width, height});
-        if (current && scroll_to_cursor_) {
+        if (current && m_scrollToCursor) {
             ImGui::SetScrollHereY();
         }
         if (ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(at, end) && ImGui::IsMouseClicked(0)) {
-            if (cursor_ != path) {
-                editing_ = false;
+            if (m_cursor != path) {
+                m_editing = false;
             }
-            cursor_ = path;
+            m_cursor = path;
             if (axis >= 0) {
-                components_[path] = static_cast<std::size_t>(axis);
+                m_components[path] = static_cast<std::size_t>(axis);
             }
         }
         ImGui::PopID();
@@ -647,7 +646,7 @@ void Inspector::ui() {
         bool open = true;
         for (const auto& f : object.fields) {
             const auto path = f.path();
-            if (!matches(path, filter_)) {
+            if (!matches(path, m_filter)) {
                 continue;
             }
             if (group != f.group) {
@@ -658,7 +657,7 @@ void Inspector::ui() {
                 ImGui::AlignTextToFramePadding();
                 ImGui::TextColored(accent, "##");
                 ImGui::SameLine();
-                if (!filter_.empty()) {
+                if (!m_filter.empty()) {
                     ImGui::SetNextItemOpen(true);
                 }
                 open = ImGui::TreeNodeEx(
@@ -669,69 +668,69 @@ void Inspector::ui() {
             if (!open) {
                 continue;
             }
-            if (cursor_.empty()) {
-                cursor_ = path;
+            if (m_cursor.empty()) {
+                m_cursor = path;
             }
-            auto v = model_->value(id, f);
-            const bool read_only = f.read_only || !model_->apply;
+            auto v = m_model->value(id, f);
+            const bool readOnly = f.readOnly || !m_model->apply;
             // Writable vectors take one row per axis; read-only ones are one live struct row.
-            const int axes = read_only || f.custom ? 0 : static_cast<int>(vector_components(v).size());
+            const int axes = readOnly || f.custom ? 0 : static_cast<int>(vectorComponents(v).size());
             ImGui::PushID(path.c_str());
             bool changed = false;
             for (int axis = axes ? 0 : -1; axis < axes; ++axis) {
-                rows_.push_back({path, axis});
+                m_rows.push_back({path, axis});
                 const bool current =
-                    cursor_ == path && (axis < 0 || components_[path] == static_cast<std::size_t>(axis));
-                changed |= field_row(f, v, axis, current, read_only);
+                    m_cursor == path && (axis < 0 || m_components[path] == static_cast<std::size_t>(axis));
+                changed |= fieldRow(f, v, axis, current, readOnly);
             }
-            if (changed && !read_only) {
-                model_->edit(id, f, std::move(v));
+            if (changed && !readOnly) {
+                m_model->edit(id, f, std::move(v));
             }
             ImGui::PopID();
         }
-        if (rows_.empty()) {
+        if (m_rows.empty()) {
             ImGui::TextDisabled("No visible fields");
         }
     }
     ImGui::EndChild();
     ImGui::PopStyleColor(2);
-    if (!number_input) {
-        editing_ = false;
+    if (!numberInput) {
+        m_editing = false;
     }
-    scroll_to_cursor_ = false;
-    if (awaiting_focus_ && typing_) {
-        for (auto ev : queued_) {
-            send_edit_key(ev);
+    m_scrollToCursor = false;
+    if (m_awaitingFocus && m_typing) {
+        for (auto ev : m_queued) {
+            sendEditKey(ev);
         }
-        queued_.clear();
-        awaiting_focus_ = false;
+        m_queued.clear();
+        m_awaitingFocus = false;
     }
-    if (!focused() || (rows_.empty() && !typing_ && filter_.empty())) {
-        awaiting_focus_ = false;
-        queued_.clear();
+    if (!focused() || (m_rows.empty() && !m_typing && m_filter.empty())) {
+        m_awaitingFocus = false;
+        m_queued.clear();
     }
-    focus_field_ = false;
-    if (std::none_of(rows_.begin(), rows_.end(), [&](const Row& r) { return r.path == cursor_; })) {
-        cursor_ = rows_.empty() ? "" : rows_.front().path;
+    m_focusField = false;
+    if (std::none_of(m_rows.begin(), m_rows.end(), [&](const Row& r) { return r.path == m_cursor; })) {
+        m_cursor = m_rows.empty() ? "" : m_rows.front().path;
     }
-    const auto count = model_->pending(id);
+    const auto count = m_model->pending(id);
     ImGui::Separator();
     ImGui::BeginDisabled(!count);
     ImGui::PushStyleColor(ImGuiCol_Border, accent);
     if (ImGui::Button(compact ? ":w" : "Apply :w")) {
-        feedback_ = model_->commit(id).message;
+        m_feedback = m_model->commit(id).message;
     }
     ImGui::PopStyleColor();
     ImGui::SameLine();
     if (ImGui::Button(compact ? "u" : "Revert u")) {
-        model_->revert(id);
-        feedback_.clear();
+        m_model->revert(id);
+        m_feedback.clear();
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::TextColored(count ? accent : muted, "%zu%s", count, compact ? " *" : " pending");
-    if (!feedback_.empty()) {
-        ImGui::TextUnformatted(feedback_.c_str());
+    if (!m_feedback.empty()) {
+        ImGui::TextUnformatted(m_feedback.c_str());
     }
     ImGui::TextDisabled("%s", compact ? "j/k h/l / p" : "j/k move  h/l step  p pin");
     ImGui::PopID();

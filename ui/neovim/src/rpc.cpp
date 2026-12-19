@@ -17,7 +17,7 @@ extern char** environ;
 
 namespace kr::ui::neovim {
 namespace {
-std::int64_t now_ms() {
+std::int64_t nowMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now().time_since_epoch())
         .count();
@@ -56,7 +56,7 @@ const msgpack::object* field(const msgpack::object& object, std::string_view nam
     return nullptr;
 }
 
-Rpc::Rpc(const std::vector<std::string>& args, int timeout_ms) : timeout_ms_(std::max(1, timeout_ms)) {
+Rpc::Rpc(const std::vector<std::string>& args, int timeoutMs) : m_timeoutMs(std::max(1, timeoutMs)) {
     if (args.empty()) {
         throw std::runtime_error("empty Neovim executable");
     }
@@ -89,10 +89,10 @@ Rpc::Rpc(const std::vector<std::string>& args, int timeout_ms) : timeout_ms_(std
         close(errors[0]);
         throw std::runtime_error("cannot start Neovim: " + std::string(std::strerror(result)));
     }
-    pid_ = child;
-    fd_ = sockets[0];
-    err_ = errors[0];
-    fcntl(fd_, F_SETFL, fcntl(fd_, F_GETFL) | O_NONBLOCK);
+    m_pid = child;
+    m_fd = sockets[0];
+    m_err = errors[0];
+    fcntl(m_fd, F_SETFL, fcntl(m_fd, F_GETFL) | O_NONBLOCK);
 }
 
 Rpc::~Rpc() {
@@ -100,44 +100,44 @@ Rpc::~Rpc() {
 }
 
 void Rpc::stop() noexcept {
-    if (fd_ >= 0) {
-        close(fd_);
-        fd_ = -1;
+    if (m_fd >= 0) {
+        close(m_fd);
+        m_fd = -1;
     }
-    if (err_ >= 0) {
-        close(err_);
-        err_ = -1;
+    if (m_err >= 0) {
+        close(m_err);
+        m_err = -1;
     }
-    if (pid_ > 0) {
+    if (m_pid > 0) {
         int status;
-        if (waitpid(pid_, &status, WNOHANG) == 0) {
-            kill(pid_, SIGKILL);
-            while (waitpid(pid_, &status, 0) < 0 && errno == EINTR) {
+        if (waitpid(m_pid, &status, WNOHANG) == 0) {
+            kill(m_pid, SIGKILL);
+            while (waitpid(m_pid, &status, 0) < 0 && errno == EINTR) {
             }
         }
-        pid_ = -1;
+        m_pid = -1;
     }
 }
 
 void Rpc::fail(const std::string& message) {
     stop();
-    throw std::runtime_error(message + (diagnostics_.empty() ? "" : ": " + diagnostics_));
+    throw std::runtime_error(message + (m_diagnostics.empty() ? "" : ": " + m_diagnostics));
 }
 
 void Rpc::send(const char* data, std::size_t size) {
-    const auto deadline = now_ms() + timeout_ms_;
+    const auto deadline = nowMs() + m_timeoutMs;
     while (size) {
-        if (fd_ < 0) {
+        if (m_fd < 0) {
             fail("Neovim disconnected");
         }
-        const auto written = ::send(fd_, data, size, MSG_NOSIGNAL);
+        const auto written = ::send(m_fd, data, size, MSG_NOSIGNAL);
         if (written > 0) {
             data += written;
             size -= static_cast<std::size_t>(written);
         } else if (written < 0 && errno == EINTR) {
             continue;
         } else if (written < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            if (now_ms() >= deadline) {
+            if (nowMs() >= deadline) {
                 fail("Neovim write timed out");
             }
             pump(1);
@@ -151,7 +151,7 @@ void Rpc::receive(const msgpack::object& message) {
     const int kind = integer(at(message, 0));
     if (kind == 1) {
         const auto id = at(message, 1).as<unsigned>();
-        responses_.insert_or_assign(id, msgpack::clone(message));
+        m_responses.insert_or_assign(id, msgpack::clone(message));
     } else if (kind == 2) {
         if (notification) {
             notification(string(at(message, 1)), at(message, 2));
@@ -169,33 +169,33 @@ void Rpc::receive(const msgpack::object& message) {
     }
 }
 
-bool Rpc::pump(int wait_ms) {
-    if (fd_ < 0) {
+bool Rpc::pump(int waitMs) {
+    if (m_fd < 0) {
         fail("Neovim disconnected");
     }
-    pollfd fds[]{{fd_, POLLIN, 0}, {err_, POLLIN, 0}};
+    pollfd fds[]{{m_fd, POLLIN, 0}, {m_err, POLLIN, 0}};
     int ready;
     do {
-        ready = ::poll(fds, 2, std::max(0, wait_ms));
+        ready = ::poll(fds, 2, std::max(0, waitMs));
     } while (ready < 0 && errno == EINTR);
     if (ready < 0) {
         fail("Neovim poll failed");
     }
     bool changed = false;
     char errors[4096];
-    for (int n = 0; n < 16 && err_ >= 0; ++n) {
-        const auto got = read(err_, errors, sizeof errors);
+    for (int n = 0; n < 16 && m_err >= 0; ++n) {
+        const auto got = read(m_err, errors, sizeof errors);
         if (got <= 0) {
             break;
         }
-        diagnostics_.append(errors, static_cast<std::size_t>(got));
-        if (diagnostics_.size() > 4096) {
-            diagnostics_.erase(0, diagnostics_.size() - 4096);
+        m_diagnostics.append(errors, static_cast<std::size_t>(got));
+        if (m_diagnostics.size() > 4096) {
+            m_diagnostics.erase(0, m_diagnostics.size() - 4096);
         }
     }
     for (int n = 0; n < 64; ++n) {
-        unpacker_.reserve_buffer(65536);
-        const auto got = read(fd_, unpacker_.buffer(), 65536);
+        m_unpacker.reserve_buffer(65536);
+        const auto got = read(m_fd, m_unpacker.buffer(), 65536);
         if (got < 0) {
             if (errno == EINTR) {
                 continue;
@@ -206,19 +206,19 @@ bool Rpc::pump(int wait_ms) {
             fail("Neovim read failed");
         }
         if (got == 0) {
-            if (!responses_.empty()) {
+            if (!m_responses.empty()) {
                 break;
             }
             fail("Neovim exited");
         }
-        unpacker_.buffer_consumed(static_cast<std::size_t>(got));
+        m_unpacker.buffer_consumed(static_cast<std::size_t>(got));
         try {
             msgpack::object_handle message;
-            while (unpacker_.next(message)) {
+            while (m_unpacker.next(message)) {
                 receive(message.get());
                 changed = true;
             }
-            if (unpacker_.message_size() > 64 * 1024 * 1024) {
+            if (m_unpacker.message_size() > 64 * 1024 * 1024) {
                 fail("Neovim message too large");
             }
         } catch (const std::exception& e) {
@@ -229,16 +229,16 @@ bool Rpc::pump(int wait_ms) {
 }
 
 msgpack::object_handle Rpc::wait(unsigned id) {
-    const auto deadline = now_ms() + timeout_ms_;
-    while (!responses_.contains(id)) {
-        const auto remaining = deadline - now_ms();
+    const auto deadline = nowMs() + m_timeoutMs;
+    while (!m_responses.contains(id)) {
+        const auto remaining = deadline - nowMs();
         if (remaining <= 0) {
             fail("Neovim request timed out");
         }
         pump(static_cast<int>(remaining));
     }
-    auto response = std::move(responses_.at(id));
-    responses_.erase(id);
+    auto response = std::move(m_responses.at(id));
+    m_responses.erase(id);
     const auto& error = at(response.get(), 2);
     if (!error.is_nil()) {
         const auto text = error.type == msgpack::type::ARRAY ? string(at(error, 1)) : string(error);

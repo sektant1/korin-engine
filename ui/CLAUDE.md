@@ -86,14 +86,15 @@ left-aligned monospace text >= 14 px.
   Every module but the core is optional (`KORIN_UI_*`, ON when its dependency is found).
 - Namespaces: `kr::ui` for core and editor, `kr::ui::<module>` for the others. Public headers
   in `<module>/include/korin/ui/...`, included as `"korin/ui/..."`; files are `.h`/`.cpp`.
-- Identifiers are still `snake_case` (library heritage). Keep new code consistent with the
-  file it is in; converting to the engine's `camelCase` (doc 14) is a separate, whole-module job.
+- Identifiers follow the engine (doc 14, checked by the root `.clang-tidy`): `camelBack`
+  functions/members/parameters, `m_` private members, `CamelCase` types and enum values, `k`
+  constants. The Lua API (`vk.*`) keeps Neovim's snake_case names; `opengl3/src/gl.h` keeps GL's.
 - Format with the root `.clang-format`; warnings are errors (`korin_target_warnings`) plus
   `-Wconversion`.
 - No RTTI anywhere in `ui/` (no `dynamic_cast`/`typeid`). Core, editor, opengl3, sdl3 and glfw
   also build without exceptions: no `throw`/`try` there. Use `kr::ui::fatal` (`error.h`) or a
   `CommandResult`; `core/src/exceptions.h` has `detail::guarded` for host callbacks and
-  `detail::parse_int` instead of `std::stoi`. Modules marked `EXCEPTIONS` (vulkan, app, lua,
+  `detail::parseInt` instead of `std::stoi`. Modules marked `EXCEPTIONS` (vulkan, app, lua,
   neovim, imgui) may throw.
 - The core never includes SDL or Vulkan headers. Backends never own the host's
   device or swapchain; they take handles in an init struct.
@@ -132,7 +133,7 @@ left-aligned monospace text >= 14 px.
 - Renderers consume `kr::ui::DrawData` (`tessellate()`, core `draw_data.h`): vertices,
   indices, one batch per texture, one `color * texture` shader. `backends/vulkan/` —
   `korin::ui_vulkan` (dynamic rendering); `backends/opengl3/` — `korin::ui_opengl3`
-  (GL 3.3 / GLES 3, loads GL through the host's `get_proc_address`, links no GL).
+  (GL 3.3 / GLES 3, loads GL through the host's `getProcAddress`, links no GL).
   `tools/render_check` and `tools/gl_check` draw the same card (`card.h`) and must read
   back identical pixels. `backends/sdl3/` and `backends/glfw/`: input, DPI, clipboard.
 - `app/` — `korin::ui_app`: SDL3 window + Vulkan swapchain helper, PNG screenshots.
@@ -142,7 +143,7 @@ left-aligned monospace text >= 14 px.
   `editor-demo/` (snapshots of the Claude Design artifacts). To sync them with the
   remote design, follow `docs/design-guide/SYNC.md`.
 - `showcase/`: every design system component as the library draws it, like the ImGui
-  demo (`korin_ui_showcase`). The page is `kr::ui::layout_showcase` in core; when you
+  demo (`korin_ui_showcase`). The page is `kr::ui::layoutShowcase` in core; when you
   add a widget, give its catalog entry in `core/src/showcase.cpp` a sample.
 - `sandbox/` (with an example `init.lua`), `examples/`, `tools/render_check/`, `tests/`
   (`korin_ui_tests` links only the core).

@@ -30,36 +30,36 @@ inline constexpr const char* kPromptGlyph = "λ";
 struct TextRun {
     int x = 0;
     std::string text;
-    Token color = Token::code_text;
+    Token color = Token::CodeText;
     bool bold = false;
 };
 
 struct CommandLineView {
-    Mode mode = Mode::normal;
+    Mode mode = Mode::Normal;
     std::string text;      // Command mode: the line being typed
     int cursor = 0;        // in code points
     CommandResult message; // shown outside Command / Insert mode
     std::string pending;   // keys typed so far, vim notation
 };
 
-CommandLineView command_line_view(const ModalInput& input);
+CommandLineView commandLineView(const ModalInput& input);
 
-int command_line_height(const CellMetrics& m); // one grid cell
+int commandLineHeight(const CellMetrics& m); // one grid cell
 
 struct CommandLineLayout {
     Rect area;
-    int text_y = 0;
-    int text_h = 0;
+    int textY = 0;
+    int textH = 0;
     std::vector<TextRun> runs;
 };
 
 CommandLineLayout
-layout_command_line(const CommandLineView& v, Rect area, const Theme& theme, const CellMetrics& m);
-void draw_command_line(Canvas& canvas, const CommandLineLayout& layout);
+layoutCommandLine(const CommandLineView& v, Rect area, const Theme& theme, const CellMetrics& m);
+void drawCommandLine(Canvas& canvas, const CommandLineLayout& layout);
 
 // Shared by the console: the prompt + a line being typed with its `_` cursor, scrolled so the
 // cursor stays inside `cols` cells. Runs start at `x`.
-void append_prompt(
+void appendPrompt(
     std::vector<TextRun>& runs, int x, int cols, const std::string& text, int cursor, const CellMetrics& m);
 
 } // namespace kr::ui

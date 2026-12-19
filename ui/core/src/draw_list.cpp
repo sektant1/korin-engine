@@ -2,7 +2,7 @@
 
 namespace kr::ui {
 
-char32_t next_codepoint(const std::string& s, std::size_t& i) {
+char32_t nextCodepoint(const std::string& s, std::size_t& i) {
     const auto b0 = static_cast<unsigned char>(s[i++]);
     if (b0 < 0x80) {
         return b0;
@@ -35,16 +35,16 @@ char32_t next_codepoint(const std::string& s, std::size_t& i) {
     return cp;
 }
 
-int codepoint_count(const std::string& s) {
+int codepointCount(const std::string& s) {
     int n = 0;
     for (std::size_t i = 0; i < s.size();) {
-        next_codepoint(s, i);
+        nextCodepoint(s, i);
         ++n;
     }
     return n;
 }
 
-void append_utf8(std::string& out, char32_t cp) {
+void appendUtf8(std::string& out, char32_t cp) {
     if (cp < 0x80) {
         out += static_cast<char>(cp);
     } else if (cp < 0x800) {
@@ -66,14 +66,14 @@ std::string ellipsize(const std::string& s, int n) {
     if (n <= 0) {
         return {};
     }
-    if (codepoint_count(s) <= n) {
+    if (codepointCount(s) <= n) {
         return s;
     }
     std::string out;
     std::size_t i = 0;
     for (int k = 0; k < n - 1; ++k) {
         const std::size_t start = i;
-        next_codepoint(s, i);
+        nextCodepoint(s, i);
         out.append(s, start, i - start);
     }
     return out + "…";

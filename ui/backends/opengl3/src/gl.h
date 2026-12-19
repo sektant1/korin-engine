@@ -12,6 +12,10 @@
 
 namespace kr::ui::opengl3::gl {
 
+// Mirrors the OpenGL API: its type, constant and function names, as the GL headers spell them
+// (the loader builds "gl" #name from the function list).
+// NOLINTBEGIN(readability-identifier-naming)
+
 using GLenum = unsigned int;
 using GLuint = unsigned int;
 using GLint = int;
@@ -117,5 +121,7 @@ struct Api {
         return nullptr;
     }
 };
+
+// NOLINTEND(readability-identifier-naming)
 
 } // namespace kr::ui::opengl3::gl

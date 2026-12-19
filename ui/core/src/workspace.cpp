@@ -28,14 +28,14 @@ std::string_view trim(std::string_view s) {
     return s;
 }
 
-bool same_ci(std::string_view a, std::string_view b) {
+bool sameCi(std::string_view a, std::string_view b) {
     return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
                return std::tolower(static_cast<unsigned char>(x)) ==
                       std::tolower(static_cast<unsigned char>(y));
            });
 }
 
-std::vector<HelpKey> explorer_help() {
+std::vector<HelpKey> explorerHelp() {
     return {{"j k", "down / up"},
             {"gg G", "first / last item"},
             {"l h", "open / close the folder"},
@@ -49,9 +49,9 @@ std::vector<HelpKey> explorer_help() {
 }
 
 // Names for the key groups the which-key popup shows.
-WhichKeyGroups which_key_groups(char32_t leader) {
+WhichKeyGroups whichKeyGroups(char32_t leader) {
     WhichKeyGroups g;
-    g[{KeyEvent{U'w', mod_ctrl}}] = "windows";
+    g[{KeyEvent{U'w', ModCtrl}}] = "windows";
     g[{KeyEvent{leader}}] = "leader";
     g[{KeyEvent{U'g'}}] = "go";
     g[{KeyEvent{U'z'}}] = "folds";
@@ -63,179 +63,179 @@ WhichKeyGroups which_key_groups(char32_t leader) {
 // The file explorer: the Workspace's FileTree in the window pinned at the left.
 class Workspace::Explorer final : public Buffer {
   public:
-    explicit Explorer(Workspace& ws) : ws_(ws) {}
+    explicit Explorer(Workspace& ws) : m_ws(ws) {}
 
     std::string title() const override { return "explorer"; }
 
     std::string menu() const override { return "Files"; }
 
-    std::vector<HelpKey> help() const override { return explorer_help(); }
+    std::vector<HelpKey> help() const override { return explorerHelp(); }
 
     StatusLine status() const override {
         StatusLine s;
-        s.name = "[explorer] " + ws_.files_->root().filename().string() + "/";
-        s.fields = {std::to_string(ws_.files_->view().items.size()) + " items"};
+        s.name = "[explorer] " + m_ws.m_files->root().filename().string() + "/";
+        s.fields = {std::to_string(m_ws.m_files->view().items.size()) + " items"};
         return s;
     }
 
     bool key(const KeyEvent& key) override {
-        FileTree& files = *ws_.files_;
+        FileTree& files = *m_ws.m_files;
         const TreeView& tree = files.view();
-        if (key.mods == mod_none && key.key == U'R' && !tree.pending_z && !tree.searching) {
+        if (key.mods == ModNone && key.key == U'R' && !tree.pendingZ && !tree.searching) {
             files.refresh();
             return true;
         }
-        const bool was_searching = tree.searching;
+        const bool wasSearching = tree.searching;
         const auto r = files.key(key);
         if (tree.searching) {
-            ws_.input_.echo("/" + tree.search); // the pattern as it is typed
-        } else if (r.not_found) {
-            ws_.input_.echo("E486: Pattern not found: " + tree.search, false);
-        } else if (was_searching) {
-            ws_.input_.echo("");
+            m_ws.m_input.echo("/" + tree.search); // the pattern as it is typed
+        } else if (r.notFound) {
+            m_ws.m_input.echo("E486: Pattern not found: " + tree.search, false);
+        } else if (wasSearching) {
+            m_ws.m_input.echo("");
         }
         if (r.opened) {
-            ws_.show_result(ws_.open_resource(*r.opened));
+            m_ws.showResult(m_ws.openResource(*r.opened));
         }
         return r.handled;
     }
 
     void draw(Canvas& canvas, Rect px, bool focused) override {
-        ws_.sync_explorer();
-        canvas.fill(px, Token::chrome); // a side panel
-        FileTree& files = *ws_.files_;
+        m_ws.syncExplorer();
+        canvas.fill(px, Token::Chrome); // a side panel
+        FileTree& files = *m_ws.m_files;
         files.view().focused = focused;
-        const auto L = layout_tree_view(files.view(), px, canvas.theme(), canvas.metrics());
-        files.view().scroll = L.scroll;
-        draw_tree_view(canvas, L);
+        const auto l = layoutTreeView(files.view(), px, canvas.theme(), canvas.metrics());
+        files.view().scroll = l.scroll;
+        drawTreeView(canvas, l);
         if (files.view().items.empty()) { // say so instead of an empty panel
             const auto& m = canvas.metrics();
-            const int x = px.x + m.cell_w() * 2;
-            canvas.text(x, px.y, m.cell_h(), FontRole::grid, Token::muted, "(empty folder)");
+            const int x = px.x + m.cellW() * 2;
+            canvas.text(x, px.y, m.cellH(), FontRole::Grid, Token::Muted, "(empty folder)");
             canvas.text(
-                x, px.y + m.cell_h(), m.cell_h(), FontRole::small, Token::muted, "- parent · R refresh");
+                x, px.y + m.cellH(), m.cellH(), FontRole::Small, Token::Muted, "- parent · R refresh");
         }
     }
 
   private:
-    Workspace& ws_;
+    Workspace& m_ws;
 };
 
 Workspace::Workspace(WorkspaceOptions options)
-    : options_(std::move(options)), input_(registry_, options_.input) {
-    layout_ = tree_.layout(grid_);
-    pages_.push_back(Page{"Editor"});
-    add_commands();
-    add_mappings();
-    init_menu();
-    map_key_help();
-    add_settings();
+    : m_options(std::move(options)), m_input(m_registry, m_options.input) {
+    m_layout = m_tree.layout(m_grid);
+    m_pages.push_back(Page{"Editor"});
+    addCommands();
+    addMappings();
+    initMenu();
+    mapKeyHelp();
+    addSettings();
 }
 
 Workspace::~Workspace() = default;
 
-void Workspace::attach_text(std::unique_ptr<TextBackend> backend) {
-    discard_hidden();
-    for (auto& [id, view] : texts_) {
-        if (text_) {
-            text_->close(*view, true);
+void Workspace::attachText(std::unique_ptr<TextBackend> backend) {
+    discardHidden();
+    for (auto& [id, view] : m_texts) {
+        if (m_text) {
+            m_text->close(*view, true);
         }
     }
-    texts_.clear();
-    input_.set_text_buffer(nullptr);
-    text_ = std::move(backend);
-    if (!text_) {
+    m_texts.clear();
+    m_input.setTextBuffer(nullptr);
+    m_text = std::move(backend);
+    if (!m_text) {
         return;
     }
-    if (tree_.contains(focused_) && !buffers_.contains(focused_)) {
-        texts_[focused_] = text_->create_view();
-        last_text_ = focused_;
-        input_.set_text_buffer(current_text().get());
+    if (m_tree.contains(m_focused) && !m_buffers.contains(m_focused)) {
+        m_texts[m_focused] = m_text->createView();
+        m_lastText = m_focused;
+        m_input.setTextBuffer(currentText().get());
     }
     for (const auto* option : {"number", "relativenumber"}) { // settings made before the backend
-        if (const auto* e = settings_.find(std::string("Text.") + option); e && settings_.changed(*e)) {
-            set_text_option(option, std::get<bool>(settings_.value(*e)));
+        if (const auto* e = m_settings.find(std::string("Text.") + option); e && m_settings.changed(*e)) {
+            setTextOption(option, std::get<bool>(m_settings.value(*e)));
         }
     }
 }
 
-void Workspace::set_config_loader(std::function<CommandResult()> loader) {
-    config_loader_ = std::move(loader);
+void Workspace::setConfigLoader(std::function<CommandResult()> loader) {
+    m_configLoader = std::move(loader);
 }
 
-CommandResult Workspace::reload_config() {
+CommandResult Workspace::reloadConfig() {
     CommandResult result;
-    if (config_loader_) {
-        result = config_loader_();
+    if (m_configLoader) {
+        result = m_configLoader();
     }
-    show_result(result);
-    sync_menu_bar(bar_, registry_);
-    map_key_help();
-    if (finder_mode_) {
-        map_finder();
+    showResult(result);
+    syncMenuBar(m_bar, m_registry);
+    mapKeyHelp();
+    if (m_finderMode) {
+        mapFinder();
     }
     return result;
 }
 
-std::shared_ptr<TextBuffer> Workspace::current_text() const {
-    return buffer(focused_) ? nullptr : text(focused_);
+std::shared_ptr<TextBuffer> Workspace::currentText() const {
+    return buffer(m_focused) ? nullptr : text(m_focused);
 }
 
 std::shared_ptr<TextBuffer> Workspace::text(WindowId id) const {
-    const auto it = texts_.find(id);
-    return it == texts_.end() ? nullptr : it->second;
+    const auto it = m_texts.find(id);
+    return it == m_texts.end() ? nullptr : it->second;
 }
 
 Buffer* Workspace::buffer(WindowId id) const {
-    if (is_explorer(id) && sidebar_index_) {
-        return sidebar_[sidebar_index_ - 1].get();
+    if (isExplorer(id) && m_sidebarIndex) {
+        return m_sidebar[m_sidebarIndex - 1].get();
     }
-    const auto it = buffers_.find(id);
-    return it == buffers_.end() ? nullptr : it->second.get();
+    const auto it = m_buffers.find(id);
+    return it == m_buffers.end() ? nullptr : it->second.get();
 }
 
-void Workspace::show_result(const CommandResult& result) {
+void Workspace::showResult(const CommandResult& result) {
     if (!result.ok || !result.message.empty()) {
-        input_.echo(result.message, result.ok);
+        m_input.echo(result.message, result.ok);
     }
 }
 
 // A key or command may have asked for a config reload: it runs once the key is done,
 // never from inside the config's own callback.
-void Workspace::after_input() {
-    if (!reload_pending_) {
+void Workspace::afterInput() {
+    if (!m_reloadPending) {
         return;
     }
-    reload_pending_ = false;
-    reload_config();
+    m_reloadPending = false;
+    reloadConfig();
 }
 
 // <leader>? with the leader the config chose; mapped again after every config load.
-void Workspace::map_key_help() {
-    if (!help_lhs_.empty()) {
-        input_.unmap(Mode::normal, help_lhs_ + "?");
-        input_.unmap(Mode::normal, help_lhs_ + "e");
+void Workspace::mapKeyHelp() {
+    if (!m_helpLhs.empty()) {
+        m_input.unmap(Mode::Normal, m_helpLhs + "?");
+        m_input.unmap(Mode::Normal, m_helpLhs + "e");
     }
-    help_lhs_ = key_notation({input_.options().leader});
-    input_.map(
-        Mode::normal,
-        help_lhs_ + "?",
+    m_helpLhs = keyNotation({m_input.options().leader});
+    m_input.map(
+        Mode::Normal,
+        m_helpLhs + "?",
         [this](int) {
-            open_which_key({KeyEvent{input_.options().leader}});
+            openWhichKey({KeyEvent{m_input.options().leader}});
             return CommandResult{};
         },
         "show the keys after the leader");
-    input_.map(
-        Mode::normal, help_lhs_ + "e", [this](int) { return toggle_explorer(); }, "toggle the file explorer");
+    m_input.map(
+        Mode::Normal, m_helpLhs + "e", [this](int) { return toggleExplorer(); }, "toggle the file explorer");
 }
 
-void Workspace::open_key_help() {
-    auto extra = modal_input_builtin_keys();
-    std::vector<std::pair<std::string, std::vector<HelpKey>>> groups{{"explorer", explorer_help()}};
-    for (const auto& tab : sidebar_) {
+void Workspace::openKeyHelp() {
+    auto extra = modalInputBuiltinKeys();
+    std::vector<std::pair<std::string, std::vector<HelpKey>>> groups{{"explorer", explorerHelp()}};
+    for (const auto& tab : m_sidebar) {
         groups.emplace_back(tab->title(), tab->help());
     }
-    for (const auto& [id, buffer] : buffers_) {
+    for (const auto& [id, buffer] : m_buffers) {
         const auto title = buffer->title();
         if (std::none_of(groups.begin(), groups.end(), [&](const auto& g) { return g.first == title; })) {
             groups.emplace_back(title, buffer->help());
@@ -246,186 +246,184 @@ void Workspace::open_key_help() {
             extra.push_back({"n", k.keys, title + ": " + k.desc});
         }
     }
-    help_.entries = key_help_entries(input_, std::move(extra));
+    m_help.entries = keyHelpEntries(m_input, std::move(extra));
     // The catch-all <C-w> keys (unknown ones, <C-w><C-x> twins) have no description.
-    std::erase_if(help_.entries, [](const KeyHelpEntry& e) {
+    std::erase_if(m_help.entries, [](const KeyHelpEntry& e) {
         return e.keys.starts_with("<C-w>") && e.desc == "<function>";
     });
-    help_.scroll = 0;
-    help_.pending_g = false;
-    help_.open = true;
+    m_help.scroll = 0;
+    m_help.pendingG = false;
+    m_help.open = true;
 }
 
-void Workspace::open_which_key(std::vector<KeyEvent> prefix, int count) {
-    input_.cancel_pending();
-    const auto* map = input_.keymap(Mode::normal);
-    wk_.items = map ? which_key_items(*map, prefix, which_key_groups(input_.options().leader))
-                    : std::vector<WhichKeyItem>{};
+void Workspace::openWhichKey(std::vector<KeyEvent> prefix, int count) {
+    m_input.cancelPending();
+    const auto* map = m_input.keymap(Mode::Normal);
+    m_wk.items = map ? whichKeyItems(*map, prefix, whichKeyGroups(m_input.options().leader))
+                     : std::vector<WhichKeyItem>{};
     // ? in the popup lists every keymap (:Keymaps), so it is not offered as a key.
-    std::erase_if(wk_.items, [](const WhichKeyItem& i) { return i.key == "?"; });
-    if (wk_.items.empty()) {
-        wk_.open = false;
+    std::erase_if(m_wk.items, [](const WhichKeyItem& i) { return i.key == "?"; });
+    if (m_wk.items.empty()) {
+        m_wk.open = false;
         return;
     }
-    wk_.foot_extra = "? all keymaps";
-    wk_.open = true;
-    wk_count_ = count;
-    wk_.prefix_text =
+    m_wk.footExtra = "? all keymaps";
+    m_wk.open = true;
+    m_wkCount = count;
+    m_wk.prefixText =
         (count > 0 ? std::to_string(count) : std::string()) +
-        (prefix.size() == 1 && prefix[0].key == U' ' && prefix[0].mods == mod_none ? std::string("Space")
-                                                                                   : keys_notation(prefix));
-    if (const Buffer* b = buffer(focused_)) {
-        wk_.title = b->title();
-    } else if (const auto t = current_text(); t && !t->state().path.empty()) {
-        wk_.title = std::filesystem::path(t->state().path).filename().string();
+        (prefix.size() == 1 && prefix[0].key == U' ' && prefix[0].mods == ModNone ? std::string("Space")
+                                                                                  : keysNotation(prefix));
+    if (const Buffer* b = buffer(m_focused)) {
+        m_wk.title = b->title();
+    } else if (const auto t = currentText(); t && !t->state().path.empty()) {
+        m_wk.title = std::filesystem::path(t->state().path).filename().string();
     } else {
-        wk_.title = "[No Name]";
+        m_wk.title = "[No Name]";
     }
-    wk_.prefix = std::move(prefix);
+    m_wk.prefix = std::move(prefix);
 }
 
 // While open the popup is modal: <Esc> closes it, <BS> goes up a level, a group key
 // goes down one and any other key runs its mapping (or closes the popup).
-bool Workspace::which_key_key(const KeyEvent& key, std::int64_t now) {
-    if (!wk_.open) {
+bool Workspace::whichKeyKey(const KeyEvent& key, std::int64_t now) {
+    if (!m_wk.open) {
         return false;
     }
-    if (key.mods == mod_none && key.key == key::escape) {
-        wk_.open = false;
+    if (key.mods == ModNone && key.key == key::kEscape) {
+        m_wk.open = false;
         return true;
     }
-    if (key.mods == mod_none && key.key == key::backspace) {
-        auto up = wk_.prefix;
+    if (key.mods == ModNone && key.key == key::kBackspace) {
+        auto up = m_wk.prefix;
         up.pop_back();
         if (up.empty()) {
-            wk_.open = false;
+            m_wk.open = false;
         } else {
-            open_which_key(std::move(up), wk_count_);
+            openWhichKey(std::move(up), m_wkCount);
         }
         return true;
     }
-    if (key.mods == mod_none && key.key == U'?') {
-        wk_.open = false;
-        open_key_help();
+    if (key.mods == ModNone && key.key == U'?') {
+        m_wk.open = false;
+        openKeyHelp();
         return true;
     }
-    auto seq = wk_.prefix;
+    auto seq = m_wk.prefix;
     seq.push_back(key);
-    const auto* map = input_.keymap(Mode::normal);
-    if (map && map->has_longer(seq) && !map->find(seq)) {
-        open_which_key(std::move(seq), wk_count_);
+    const auto* map = m_input.keymap(Mode::Normal);
+    if (map && map->hasLonger(seq) && !map->find(seq)) {
+        openWhichKey(std::move(seq), m_wkCount);
         return true;
     }
-    wk_.open = false;
-    if (!map || (!map->find(seq) && !map->has_longer(seq))) {
+    m_wk.open = false;
+    if (!map || (!map->find(seq) && !map->hasLonger(seq))) {
         return true; // nothing there
     }
     // Typed again, count first; a sequence that is also a prefix resolves at once.
-    for (char c : wk_count_ > 0 ? std::to_string(wk_count_) : std::string()) {
-        input_.handle(KeyEvent{static_cast<char32_t>(c)}, now);
+    for (char c : m_wkCount > 0 ? std::to_string(m_wkCount) : std::string()) {
+        m_input.handle(KeyEvent{static_cast<char32_t>(c)}, now);
     }
     for (const auto& k : seq) {
-        input_.handle(k, now);
+        m_input.handle(k, now);
     }
-    if (!input_.pending_sequence().empty()) {
-        input_.tick(input_.next_deadline());
+    if (!m_input.pendingSequence().empty()) {
+        m_input.tick(m_input.nextDeadline());
     }
-    after_input();
+    afterInput();
     return true;
 }
 
-std::int64_t Workspace::which_key_deadline() const {
-    if (wk_.open || help_.open || input_.mode() != Mode::normal || input_.console_open() ||
-        input_.pending_sequence().empty() || menu_state_.is_open()) {
+std::int64_t Workspace::whichKeyDeadline() const {
+    if (m_wk.open || m_help.open || m_input.mode() != Mode::Normal || m_input.consoleOpen() ||
+        m_input.pendingSequence().empty() || m_menuState.isOpen()) {
         return -1;
     }
-    return input_.pending_since() + kWhichKeyDelayMs;
+    return m_input.pendingSince() + kWhichKeyDelayMs;
 }
 
 // Keys for the focused Buffer, in Normal mode with no host sequence pending; anything
 // it doesn't take goes on to ModalInput (`:`, <C-w>, <leader>...).
-bool Workspace::buffer_key(const KeyEvent& key) {
-    Buffer* b = buffer(focused_);
-    if (!b || input_.mode() != Mode::normal || input_.console_open() || !input_.pending_keys().empty()) {
+bool Workspace::bufferKey(const KeyEvent& key) {
+    Buffer* b = buffer(m_focused);
+    if (!b || m_input.mode() != Mode::Normal || m_input.consoleOpen() || !m_input.pendingKeys().empty()) {
         return false;
     }
     return b->key(key);
 }
 
 // A key a passthrough buffer left alone that no mapping or built-in Normal key wants.
-bool Workspace::accepts_unmapped_keys() const {
-    const Buffer* b = buffer(focused_);
-    return b && b->passthrough() && input_.mode() == Mode::normal && !input_.console_open() &&
-           !input_.host_command_active() && input_.pending_keys().empty() && !help_.open && !wk_.open &&
-           !menu_state_.is_open() && !finder_open();
+bool Workspace::acceptsUnmappedKeys() const {
+    const Buffer* b = buffer(m_focused);
+    return b && b->passthrough() && m_input.mode() == Mode::Normal && !m_input.consoleOpen() &&
+           !m_input.hostCommandActive() && m_input.pendingKeys().empty() && !m_help.open && !m_wk.open &&
+           !m_menuState.isOpen() && !finderOpen();
 }
 
-bool Workspace::passes_through(const KeyEvent& key) const {
-    if (!accepts_unmapped_keys()) {
+bool Workspace::passesThrough(const KeyEvent& key) const {
+    if (!acceptsUnmappedKeys()) {
         return false;
     }
-    if (key.mods == mod_none && (key.key == U':' || key.key == U'`' || key.key == U'~')) {
+    if (key.mods == ModNone && (key.key == U':' || key.key == U'`' || key.key == U'~')) {
         return false;
     }
-    const auto* map = input_.keymap(Mode::normal);
+    const auto* map = m_input.keymap(Mode::Normal);
     const std::vector<KeyEvent> seq{key};
-    return !map || (!map->find(seq) && !map->has_longer(seq));
+    return !map || (!map->find(seq) && !map->hasLonger(seq));
 }
 
 bool Workspace::key(const KeyEvent& key, std::int64_t now) {
     tick(now);
-    if (clipboard_key(key)) {
-        after_input();
+    if (clipboardKey(key)) {
+        afterInput();
         return true;
     }
-    if (finder_open()) {
-        finder_key(key);
-        after_input();
+    if (finderOpen()) {
+        finderKey(key);
+        afterInput();
         return true;
     }
-    const bool sidebar_focus = !finder_mode_ && is_explorer(focused_) && !sidebar_.empty();
-    const bool reverse = finder_mode_ && key.mods == (mod_ctrl | mod_shift);
-    if (key.key == key::tab && (key.mods == mod_ctrl || reverse) && (pages_.size() > 1 || sidebar_focus) &&
-        input_.mode() == Mode::normal && !input_.console_open() && !input_.host_command_active() &&
-        !menu_state_.is_open() && !help_.open && input_.pending_keys().empty()) {
-        if (sidebar_focus) {
-            show_result(
-                select_sidebar(sidebar_at((sidebar_slot(sidebar_index_) + 1) % (sidebar_.size() + 1))));
+    const bool sidebarFocus = !m_finderMode && isExplorer(m_focused) && !m_sidebar.empty();
+    const bool reverse = m_finderMode && key.mods == (ModCtrl | ModShift);
+    if (key.key == key::kTab && (key.mods == ModCtrl || reverse) && (m_pages.size() > 1 || sidebarFocus) &&
+        m_input.mode() == Mode::Normal && !m_input.consoleOpen() && !m_input.hostCommandActive() &&
+        !m_menuState.isOpen() && !m_help.open && m_input.pendingKeys().empty()) {
+        if (sidebarFocus) {
+            showResult(selectSidebar(sidebarAt((sidebarSlot(m_sidebarIndex) + 1) % (m_sidebar.size() + 1))));
         } else {
-            show_result(
-                show_workspace_tab(pages_[(page_ + (reverse ? pages_.size() - 1 : 1)) % pages_.size()].name));
+            showResult(showWorkspaceTab(
+                m_pages[(m_page + (reverse ? m_pages.size() - 1 : 1)) % m_pages.size()].name));
         }
         return true;
     }
-    if (which_key_key(key, now)) {
+    if (whichKeyKey(key, now)) {
         tick(now);
         return true;
     }
-    const bool menu_keys =
-        menu_state_.is_open() || (input_.mode() == Mode::normal && !input_.console_open() &&
-                                  !input_.host_command_active() && !help_.open);
-    if (menu_keys) {
-        const auto action = menu_bar_key(bar_, menu_state_, key);
+    const bool menuKeys = m_menuState.isOpen() || (m_input.mode() == Mode::Normal && !m_input.consoleOpen() &&
+                                                   !m_input.hostCommandActive() && !m_help.open);
+    if (menuKeys) {
+        const auto action = menuBarKey(m_bar, m_menuState, key);
         if (action.consumed) {
             if (!action.command.empty()) {
-                run_command(action.command);
+                runCommand(action.command);
             }
             tick(now);
             return true;
         }
     }
-    if (key_help_key(help_, key, help_layout_)) {
+    if (keyHelpKey(m_help, key, m_helpLayout)) {
         return true; // the popup is modal
     }
-    if (buffer_key(key)) {
+    if (bufferKey(key)) {
         tick(now);
         return true;
     }
-    if (passes_through(key)) {
+    if (passesThrough(key)) {
         return false;
     }
-    input_.handle(key, now);
-    after_input();
+    m_input.handle(key, now);
+    afterInput();
     tick(now);
     return true;
 }
@@ -433,41 +431,41 @@ bool Workspace::key(const KeyEvent& key, std::int64_t now) {
 bool Workspace::mouse(const MouseEvent& ev, std::int64_t now) {
     // Motion without a drag only changes the menu bar's hover: it neither polls the text
     // backend nor asks the host for a frame unless that changes.
-    if (ev.kind == MouseEvent::Kind::move && !drag_) {
-        const auto before = menu_state_;
-        const bool took = mouse_event(ev, now, false);
-        mouse_changed_ = before.open != menu_state_.open || before.selected != menu_state_.selected ||
-                         before.hover != menu_state_.hover;
+    if (ev.kind == MouseEvent::Kind::Move && !m_drag) {
+        const auto before = m_menuState;
+        const bool took = mouseEvent(ev, now, false);
+        m_mouseChanged = before.open != m_menuState.open || before.selected != m_menuState.selected ||
+                         before.hover != m_menuState.hover;
         return took;
     }
-    mouse_changed_ = true;
-    return mouse_event(ev, now, true);
+    m_mouseChanged = true;
+    return mouseEvent(ev, now, true);
 }
 
-bool Workspace::mouse_event(const MouseEvent& ev, std::int64_t now, bool poll) {
+bool Workspace::mouseEvent(const MouseEvent& ev, std::int64_t now, bool poll) {
     if (poll) {
         tick(now);
     }
-    if (finder_open()) {
-        finder_mouse(ev);
-        after_input();
+    if (finderOpen()) {
+        finderMouse(ev);
+        afterInput();
         return true;
     }
-    if (finder_mode_ && ev.kind == MouseEvent::Kind::down && ev.button == MouseButton::left &&
-        ev.x >= workspace_button_.x && ev.x < workspace_button_.right() && ev.y >= workspace_button_.y &&
-        ev.y < workspace_button_.bottom()) {
-        show_result(open_finder());
+    if (m_finderMode && ev.kind == MouseEvent::Kind::Down && ev.button == MouseButton::Left &&
+        ev.x >= m_workspaceButton.x && ev.x < m_workspaceButton.right() && ev.y >= m_workspaceButton.y &&
+        ev.y < m_workspaceButton.bottom()) {
+        showResult(openFinder());
         return true;
     }
-    if (!menu_state_.is_open() && (input_.mode() != Mode::normal || input_.console_open() ||
-                                   input_.host_command_active() || help_.open)) {
+    if (!m_menuState.isOpen() && (m_input.mode() != Mode::Normal || m_input.consoleOpen() ||
+                                  m_input.hostCommandActive() || m_help.open)) {
         return true;
     }
-    if (!drag_) {
-        const auto action = menu_bar_mouse(bar_, menu_state_, menu_layout_, ev);
+    if (!m_drag) {
+        const auto action = menuBarMouse(m_bar, m_menuState, m_menuLayout, ev);
         if (action.consumed) {
             if (!action.command.empty()) {
-                run_command(action.command);
+                runCommand(action.command);
             }
             if (poll) {
                 tick(now);
@@ -477,92 +475,92 @@ bool Workspace::mouse_event(const MouseEvent& ev, std::int64_t now, bool poll) {
     }
     // Windows: a press on a separator starts a drag that resizes, a press in a window
     // focuses it.
-    const auto cell_at = [&](SplitAxis axis) {
-        return axis == SplitAxis::vertical ? grid_.col + (ev.x - area_.x) / std::max(1, cell_w_)
-                                           : grid_.row + (ev.y - area_.y) / std::max(1, cell_h_);
+    const auto cellAt = [&](SplitAxis axis) {
+        return axis == SplitAxis::Vertical ? m_grid.col + (ev.x - m_area.x) / std::max(1, m_cellW)
+                                           : m_grid.row + (ev.y - m_area.y) / std::max(1, m_cellH);
     };
-    const auto in_cells = [&](CellRect r) {
-        const int col = grid_.col + (ev.x - area_.x) / std::max(1, cell_w_);
-        const int row = grid_.row + (ev.y - area_.y) / std::max(1, cell_h_);
-        return ev.x >= area_.x && ev.y >= area_.y && col >= r.col && col < r.right() && row >= r.row &&
+    const auto inCells = [&](CellRect r) {
+        const int col = m_grid.col + (ev.x - m_area.x) / std::max(1, m_cellW);
+        const int row = m_grid.row + (ev.y - m_area.y) / std::max(1, m_cellH);
+        return ev.x >= m_area.x && ev.y >= m_area.y && col >= r.col && col < r.right() && row >= r.row &&
                row < r.bottom();
     };
     // The pointer over the focused passthrough buffer belongs to the host.
-    const auto host_owns = [&] {
-        const Buffer* b = buffer(focused_);
-        const WindowRect* w = layout_.find(focused_);
-        return !drag_ && b && b->passthrough() && w && in_cells(w->rect);
+    const auto hostOwns = [&] {
+        const Buffer* b = buffer(m_focused);
+        const WindowRect* w = m_layout.find(m_focused);
+        return !m_drag && b && b->passthrough() && w && inCells(w->rect);
     };
     switch (ev.kind) {
-    case MouseEvent::Kind::down:
-        if (ev.button != MouseButton::left) {
-            return !host_owns();
+    case MouseEvent::Kind::Down:
+        if (ev.button != MouseButton::Left) {
+            return !hostOwns();
         }
-        for (std::size_t i = 0; i < page_rects_.size(); ++i) {
-            const auto r = page_rects_[i];
+        for (std::size_t i = 0; i < m_pageRects.size(); ++i) {
+            const auto r = m_pageRects[i];
             if (ev.x >= r.x && ev.x < r.right() && ev.y >= r.y && ev.y < r.bottom()) {
-                show_result(show_workspace_tab(pages_[i].name));
+                showResult(showWorkspaceTab(m_pages[i].name));
                 return true;
             }
         }
-        for (const auto& v : views_) {
-            if (!is_explorer(v.id) || sidebar_.empty() || v.cells.rows < 2 || ev.x < v.px.x ||
-                ev.x >= v.px.right() || ev.y < v.px.y || ev.y >= v.px.y + cell_h_) {
+        for (const auto& v : m_views) {
+            if (!isExplorer(v.id) || m_sidebar.empty() || v.cells.rows < 2 || ev.x < v.px.x ||
+                ev.x >= v.px.right() || ev.y < v.px.y || ev.y >= v.px.y + m_cellH) {
                 continue;
             }
-            const auto n = sidebar_.size() + 1;
+            const auto n = m_sidebar.size() + 1;
             const auto index = (static_cast<std::size_t>(ev.x - v.px.x + 1) * n - 1) / v.px.w;
-            show_result(select_sidebar(sidebar_at(index)));
+            showResult(selectSidebar(sidebarAt(index)));
             return true;
         }
-        for (std::size_t i = 0; i < layout_.separators.size(); ++i) {
-            const auto& sep = layout_.separators[i];
-            if (!in_cells(sep.rect)) {
+        for (std::size_t i = 0; i < m_layout.separators.size(); ++i) {
+            const auto& sep = m_layout.separators[i];
+            if (!inCells(sep.rect)) {
                 continue;
             }
-            drag_ = Drag{i, sep.axis, cell_at(sep.axis)};
+            m_drag = Drag{i, sep.axis, cellAt(sep.axis)};
             return true;
         }
-        if (host_owns()) {
+        if (hostOwns()) {
             return false;
         }
-        for (const auto& w : layout_.windows) {
-            if (in_cells(w.rect) && w.id != focused_) {
-                show_result(focus(w.id));
+        for (const auto& w : m_layout.windows) {
+            if (inCells(w.rect) && w.id != m_focused) {
+                showResult(focus(w.id));
                 break;
             }
         }
-        if (host_owns()) {
+        if (hostOwns()) {
             return false;
         }
-        if (auto* b = buffer(focused_)) {
+        if (auto* b = buffer(m_focused)) {
             b->mouse(ev);
         }
         break;
-    case MouseEvent::Kind::move:
-        if (drag_) {
-            const int at = cell_at(drag_->axis);
-            if (at != drag_->last && tree_.drag_separator(drag_->separator, at - drag_->last, grid_)) {
+    case MouseEvent::Kind::Move:
+        if (m_drag) {
+            const int at = cellAt(m_drag->axis);
+            if (at != m_drag->last && m_tree.dragSeparator(m_drag->separator, at - m_drag->last, m_grid)) {
                 relayout();
                 // Clamped moves leave the separator short of the pointer: follow it.
-                const auto& sep = layout_.separators[drag_->separator].rect;
-                drag_->last = drag_->axis == SplitAxis::vertical ? sep.col : sep.row;
+                const auto& sep = m_layout.separators[m_drag->separator].rect;
+                m_drag->last = m_drag->axis == SplitAxis::Vertical ? sep.col : sep.row;
             }
-        } else if (host_owns()) {
+        } else if (hostOwns()) {
             return false;
         }
         break;
-    case MouseEvent::Kind::up:
-        if (!drag_ && host_owns()) {
+    case MouseEvent::Kind::Up:
+        if (!m_drag && hostOwns()) {
             return false;
         }
-        drag_.reset();
+        m_drag.reset();
         break;
-    case MouseEvent::Kind::wheel:
-        if (host_owns()) {
+    case MouseEvent::Kind::Wheel:
+        if (hostOwns()) {
             return false;
         }
-        if (auto* b = buffer(focused_)) {
+        if (auto* b = buffer(m_focused)) {
             b->mouse(ev);
         }
         break;
@@ -573,142 +571,142 @@ bool Workspace::mouse_event(const MouseEvent& ev, std::int64_t now, bool poll) {
     return true;
 }
 
-void Workspace::run_command(std::string_view line) {
-    input_.execute(line);
-    after_input();
+void Workspace::runCommand(std::string_view line) {
+    m_input.execute(line);
+    afterInput();
 }
 
-void Workspace::update_cursor(std::int64_t now) {
-    const auto text = current_text();
+void Workspace::updateCursor(std::int64_t now) {
+    const auto text = currentText();
     if (!text) {
         return;
     }
-    if (last_cursor_ != text->state().cursor || last_mode_ != input_.mode() || last_focus_ != focused_) {
-        blink_.reset(now);
-        last_cursor_ = text->state().cursor;
-        last_mode_ = input_.mode();
-        last_focus_ = focused_;
+    if (m_lastCursor != text->state().cursor || m_lastMode != m_input.mode() || m_lastFocus != m_focused) {
+        m_blink.reset(now);
+        m_lastCursor = text->state().cursor;
+        m_lastMode = m_input.mode();
+        m_lastFocus = m_focused;
     }
 }
 
 bool Workspace::tick(std::int64_t now) {
-    now_ = now;
+    m_now = now;
     // A sequence still waiting after kWhichKeyDelayMs opens the which-key popup, which
     // stops its timeout: quick typists never see it.
-    const auto wk_at = which_key_deadline();
-    if (wk_at >= 0 && now >= wk_at && wk_at < input_.next_deadline()) {
-        open_which_key(input_.pending_sequence(), input_.pending_count());
-        update_cursor(now);
+    const auto wkAt = whichKeyDeadline();
+    if (wkAt >= 0 && now >= wkAt && wkAt < m_input.nextDeadline()) {
+        openWhichKey(m_input.pendingSequence(), m_input.pendingCount());
+        updateCursor(now);
         return true;
     }
-    const auto deadline = input_.next_deadline();
-    input_.tick(now);
+    const auto deadline = m_input.nextDeadline();
+    m_input.tick(now);
     bool changed = deadline >= 0 && deadline <= now;
-    if (finder_open() && scanning()) {
-        changed |= scan_files();
+    if (finderOpen() && scanning()) {
+        changed |= scanFiles();
     }
-    if (text_ && text_->alive()) {
+    if (m_text && m_text->alive()) {
         detail::guarded(
             [&] {
-                changed |= text_->poll();
-                if (auto text = current_text()) {
-                    input_.sync_text_mode(text->state().mode);
+                changed |= m_text->poll();
+                if (auto text = currentText()) {
+                    m_input.syncTextMode(text->state().mode);
                 }
-                const auto& message = text_->message();
-                if (!message.message.empty() && message.message != backend_message_) {
-                    backend_message_ = message.message;
-                    show_result(message);
+                const auto& message = m_text->message();
+                if (!message.message.empty() && message.message != m_backendMessage) {
+                    m_backendMessage = message.message;
+                    showResult(message);
                 }
             },
             [&](const char* what) {
-                input_.echo(what, false);
-                input_.set_text_buffer(nullptr);
+                m_input.echo(what, false);
+                m_input.setTextBuffer(nullptr);
                 changed = true;
             });
     }
-    update_cursor(now);
+    updateCursor(now);
     return changed;
 }
 
-std::int64_t Workspace::next_deadline(const Theme& theme, std::int64_t now) const {
-    auto deadline = input_.next_deadline();
+std::int64_t Workspace::nextDeadline(const Theme& theme, std::int64_t now) const {
+    auto deadline = m_input.nextDeadline();
     auto include = [&](std::int64_t other) {
         if (other >= 0 && (deadline < 0 || other < deadline)) {
             deadline = other;
         }
     };
-    include(blink_.next_deadline(theme, input_.mode(), !input_.console_open(), now));
-    include(which_key_deadline());
-    if (finder_open() && scanning()) {
+    include(m_blink.nextDeadline(theme, m_input.mode(), !m_input.consoleOpen(), now));
+    include(whichKeyDeadline());
+    if (finderOpen() && scanning()) {
         include(now + 1);
     }
-    if (text_ && text_->alive()) {
+    if (m_text && m_text->alive()) {
         include(now + 16);
     }
     return deadline;
 }
 
-bool Workspace::cursor_visible(const Theme& theme, std::int64_t now) const {
-    return blink_.visible(theme, input_.mode(), !input_.console_open(), now);
+bool Workspace::cursorVisible(const Theme& theme, std::int64_t now) const {
+    return m_blink.visible(theme, m_input.mode(), !m_input.consoleOpen(), now);
 }
 
 CommandResult Workspace::focus(WindowId id) {
     if (id == kNoWindow) {
         return {};
     }
-    if (auto view = text(id); view && text_ && !buffer(id)) {
-        auto result = text_->focus(*view);
+    if (auto view = text(id); view && m_text && !buffer(id)) {
+        auto result = m_text->focus(*view);
         if (!result.ok) {
             return result;
         }
     }
-    if (id != focused_ && tree_.contains(focused_)) {
-        previous_ = focused_;
+    if (id != m_focused && m_tree.contains(m_focused)) {
+        m_previous = m_focused;
     }
-    focused_ = id;
-    if (texts_.contains(id)) {
-        last_text_ = id;
+    m_focused = id;
+    if (m_texts.contains(id)) {
+        m_lastText = id;
     }
-    input_.set_text_buffer(current_text().get());
-    update_cursor(now_);
+    m_input.setTextBuffer(currentText().get());
+    updateCursor(m_now);
     return {};
 }
 
-WindowId Workspace::work_window() const {
-    if (!is_explorer(focused_)) {
-        return focused_;
+WindowId Workspace::workWindow() const {
+    if (!isExplorer(m_focused)) {
+        return m_focused;
     }
-    if (tree_.contains(last_text_)) {
-        return last_text_;
+    if (m_tree.contains(m_lastText)) {
+        return m_lastText;
     }
-    for (const WindowId id : tree_.windows()) {
-        if (!is_explorer(id)) {
+    for (const WindowId id : m_tree.windows()) {
+        if (!isExplorer(id)) {
             return id;
         }
     }
     return kNoWindow;
 }
 
-std::size_t Workspace::main_window_count() const {
+std::size_t Workspace::mainWindowCount() const {
     std::size_t n = 0;
-    for (const WindowId id : tree_.windows()) {
-        n += is_explorer(id) ? 0 : 1;
+    for (const WindowId id : m_tree.windows()) {
+        n += isExplorer(id) ? 0 : 1;
     }
     return n;
 }
 
-WindowId Workspace::focus_after_close(WindowId closing) const {
-    if (previous_ != closing && tree_.contains(previous_) && !is_explorer(previous_)) {
-        return previous_;
+WindowId Workspace::focusAfterClose(WindowId closing) const {
+    if (m_previous != closing && m_tree.contains(m_previous) && !isExplorer(m_previous)) {
+        return m_previous;
     }
     // The nearest window in tree order that isn't the explorer, else whatever is left.
-    const auto order = tree_.windows();
+    const auto order = m_tree.windows();
     const auto it = std::find(order.begin(), order.end(), closing);
     const auto at = static_cast<std::ptrdiff_t>(it - order.begin());
     for (std::ptrdiff_t d = 1; d < static_cast<std::ptrdiff_t>(order.size()); ++d) {
         for (const std::ptrdiff_t i : {at + d, at - d}) {
             if (i >= 0 && i < static_cast<std::ptrdiff_t>(order.size()) &&
-                !is_explorer(order[static_cast<std::size_t>(i)])) {
+                !isExplorer(order[static_cast<std::size_t>(i)])) {
                 return order[static_cast<std::size_t>(i)];
             }
         }
@@ -723,36 +721,36 @@ WindowId Workspace::focus_after_close(WindowId closing) const {
 
 // Drops what window `id` showed, after the tree closed it or before it does.
 void Workspace::forget(WindowId id) {
-    if (auto it = hidden_.find(id); it != hidden_.end()) {
+    if (auto it = m_hidden.find(id); it != m_hidden.end()) {
         for (auto& t : it->second) {
-            text_->close(*t, true);
+            m_text->close(*t, true);
         }
-        hidden_.erase(it);
+        m_hidden.erase(it);
     }
     auto closed = [&](const Visit& v) { return v.page == "Editor" && v.window == id; };
-    std::erase_if(back_, closed);
-    std::erase_if(forward_, closed);
-    texts_.erase(id);
-    buffers_.erase(id);
-    if (explorer_ == id) {
-        explorer_ = kNoWindow;
+    std::erase_if(m_back, closed);
+    std::erase_if(m_forward, closed);
+    m_texts.erase(id);
+    m_buffers.erase(id);
+    if (m_explorer == id) {
+        m_explorer = kNoWindow;
     }
 }
 
 CommandResult Workspace::split(SplitAxis axis, std::string_view path) {
-    if (page_) {
-        if (auto result = show_workspace_tab("Editor"); !result.ok) {
+    if (m_page) {
+        if (auto result = showWorkspaceTab("Editor"); !result.ok) {
             return result;
         }
     }
-    const auto previous = focused_;
-    const WindowId from = work_window();
+    const auto previous = m_focused;
+    const WindowId from = workWindow();
     std::shared_ptr<TextBuffer> view;
     if (auto r = detail::guarded(
             [&] {
-                if (text_) {
+                if (m_text) {
                     const auto source = text(from);
-                    view = source ? text_->split_view(*source) : text_->create_view();
+                    view = source ? m_text->splitView(*source) : m_text->createView();
                 }
                 return CommandResult{};
             },
@@ -761,15 +759,15 @@ CommandResult Workspace::split(SplitAxis axis, std::string_view path) {
         return r;
     }
     // With no window but the explorer, the new one goes to its right.
-    const auto id = from == kNoWindow ? tree_.split_root(SplitAxis::vertical) : tree_.split(from, axis);
+    const auto id = from == kNoWindow ? m_tree.splitRoot(SplitAxis::Vertical) : m_tree.split(from, axis);
     if (id == kNoWindow) {
         if (view) {
-            text_->close(*view, true);
+            m_text->close(*view, true);
         }
         return {false, "E36: Not enough room"};
     }
     if (view) {
-        texts_[id] = view;
+        m_texts[id] = view;
     }
     relayout();
     auto result = focus(id);
@@ -778,10 +776,10 @@ CommandResult Workspace::split(SplitAxis axis, std::string_view path) {
     }
     if (!result.ok) {
         if (view) {
-            text_->close(*view, true);
+            m_text->close(*view, true);
         }
         forget(id);
-        tree_.close(id);
+        m_tree.close(id);
         relayout();
         focus(previous);
     }
@@ -792,123 +790,123 @@ CommandResult Workspace::open(std::shared_ptr<Buffer> buffer, SplitAxis axis) {
     if (!buffer) {
         return {false, "E499: No buffer"};
     }
-    const WindowId from = work_window();
-    const WindowId id = from == kNoWindow ? tree_.split_root(SplitAxis::vertical) : tree_.split(from, axis);
+    const WindowId from = workWindow();
+    const WindowId id = from == kNoWindow ? m_tree.splitRoot(SplitAxis::Vertical) : m_tree.split(from, axis);
     if (id == kNoWindow) {
         return {false, "E36: Not enough room"};
     }
-    buffers_[id] = std::move(buffer);
+    m_buffers[id] = std::move(buffer);
     relayout();
     return focus(id);
 }
 
 CommandResult Workspace::close(bool force) {
-    if (page_ && !is_explorer(focused_)) {
-        return show_workspace_tab("Editor");
+    if (m_page && !isExplorer(m_focused)) {
+        return showWorkspaceTab("Editor");
     }
-    if (tree_.window_count() == 1 || (!is_explorer(focused_) && main_window_count() == 1)) {
+    if (m_tree.windowCount() == 1 || (!isExplorer(m_focused) && mainWindowCount() == 1)) {
         return {false, "E444: Cannot close last window"};
     }
-    if (auto view = current_text(); view && text_) {
-        if (!force && hidden_.contains(focused_)) {
-            for (auto& t : hidden_.at(focused_)) {
+    if (auto view = currentText(); view && m_text) {
+        if (!force && m_hidden.contains(m_focused)) {
+            for (auto& t : m_hidden.at(m_focused)) {
                 if (t->state().modified) {
                     return {false, "E37: Hidden document has unsaved changes"};
                 }
             }
         }
-        const auto result = text_->close(*view, force);
+        const auto result = m_text->close(*view, force);
         if (!result.ok) {
             return result;
         }
     }
-    const WindowId closing = focused_;
-    const WindowId next = focus_after_close(closing);
-    input_.set_text_buffer(nullptr);
+    const WindowId closing = m_focused;
+    const WindowId next = focusAfterClose(closing);
+    m_input.setTextBuffer(nullptr);
     forget(closing);
-    tree_.close(closing);
-    if (previous_ == closing) {
-        previous_ = kNoWindow;
+    m_tree.close(closing);
+    if (m_previous == closing) {
+        m_previous = kNoWindow;
     }
     relayout();
-    focused_ = kNoWindow; // `closing` is gone: don't remember it as the previous window
+    m_focused = kNoWindow; // `closing` is gone: don't remember it as the previous window
     return focus(next);
 }
 
 CommandResult Workspace::only(bool force) {
-    if (page_) {
-        return show_workspace_tab("Editor");
+    if (m_page) {
+        return showWorkspaceTab("Editor");
     }
     // The explorer stays: from it, :only keeps the last text window too.
-    const WindowId keep = work_window();
-    const auto kept = [&](WindowId id) { return id == keep || is_explorer(id); };
-    const auto kept_text = text(keep);
-    if (!force && hidden_dirty(keep)) {
+    const WindowId keep = workWindow();
+    const auto kept = [&](WindowId id) { return id == keep || isExplorer(id); };
+    const auto keptText = text(keep);
+    if (!force && hiddenDirty(keep)) {
         return {false, "E37: Hidden document has unsaved changes"};
     }
     if (!force) {
-        for (const auto& [id, view] : texts_) {
+        for (const auto& [id, view] : m_texts) {
             if (!kept(id) && view->state().modified &&
-                (!kept_text || view->state().document != kept_text->state().document)) {
+                (!keptText || view->state().document != keptText->state().document)) {
                 return {false, "E37: No write since last change"};
             }
         }
     }
-    for (const auto id : tree_.windows()) {
+    for (const auto id : m_tree.windows()) {
         if (kept(id)) {
             continue;
         }
-        if (auto view = text(id); view && text_) {
-            auto result = text_->close(*view, true);
+        if (auto view = text(id); view && m_text) {
+            auto result = m_text->close(*view, true);
             if (!result.ok) {
                 return result;
             }
         }
         forget(id);
-        tree_.close(id);
+        m_tree.close(id);
     }
-    if (!tree_.contains(previous_)) {
-        previous_ = kNoWindow;
+    if (!m_tree.contains(m_previous)) {
+        m_previous = kNoWindow;
     }
     relayout();
-    return focus(tree_.contains(focused_) ? focused_ : keep);
+    return focus(m_tree.contains(m_focused) ? m_focused : keep);
 }
 
-CommandResult Workspace::request_quit(bool force) {
-    if (!force && hidden_dirty()) {
+CommandResult Workspace::requestQuit(bool force) {
+    if (!force && hiddenDirty()) {
         return {false, "E37: Hidden document has unsaved changes"};
     }
     if (!force) {
-        for (const auto& [id, view] : page_ ? pages_.front().texts : texts_) {
+        for (const auto& [id, view] : m_page ? m_pages.front().texts : m_texts) {
             if (view->state().modified) {
                 CommandResult result{false, "E37: No write since last change"};
-                show_result(result);
+                showResult(result);
                 return result;
             }
         }
     }
-    quit_ = true;
+    m_quit = true;
     return {};
 }
 
 CommandResult Workspace::resize(SplitAxis axis, std::string_view arg) {
     arg = trim(arg);
     const auto have = [&] {
-        const WindowRect* w = layout_.find(focused_);
-        return w ? (axis == SplitAxis::vertical ? w->rect.cols : w->rect.rows) : 0;
+        const WindowRect* w = m_layout.find(m_focused);
+        return w ? (axis == SplitAxis::Vertical ? w->rect.cols : w->rect.rows) : 0;
     }();
     if (arg.empty()) { // :resize alone maximizes, as in Vim
-        tree_.set_size(focused_, axis, 1 << 20, grid_);
+        m_tree.setSize(m_focused, axis, 1 << 20, m_grid);
         relayout();
         return {};
     }
     const bool relative = arg.front() == '+' || arg.front() == '-';
-    const auto parsed = detail::parse_int<int>(arg);
+    const auto parsed = detail::parseInt<int>(arg);
     if (!parsed) {
         return {false, "E475: Invalid argument: " + std::string(arg)};
     }
     const int n = *parsed;
-    tree_.resize(focused_, axis, relative ? n : n - have, grid_);
+    m_tree.resize(m_focused, axis, relative ? n : n - have, m_grid);
     relayout();
     return {};
 }
@@ -920,37 +918,37 @@ CommandResult Workspace::wincmd(std::string_view arg, int count) {
     const int n = std::max(1, count);
     auto go = [&](WindowId id) { return id == kNoWindow ? CommandResult{} : focus(id); };
     auto move = [&](Direction direction) {
-        auto target = focused_;
+        auto target = m_focused;
         for (int i = 0; i < n; ++i) {
-            target = focus_neighbor(layout_, target, direction);
+            target = focusNeighbor(m_layout, target, direction);
         }
         return go(target);
     };
     auto sized = [&](SplitAxis axis, int delta) {
-        tree_.resize(focused_, axis, delta, grid_);
+        m_tree.resize(m_focused, axis, delta, m_grid);
         relayout();
         return CommandResult{};
     };
-    auto to_edge = [&](SplitAxis axis, bool first) -> CommandResult {
-        if (is_explorer(focused_)) {
+    auto toEdge = [&](SplitAxis axis, bool first) -> CommandResult {
+        if (isExplorer(m_focused)) {
             return {false, "E443: The explorer stays at the left"};
         }
-        tree_.move_to_edge(focused_, axis, first);
+        m_tree.moveToEdge(m_focused, axis, first);
         relayout();
         return {};
     };
-    const auto order = tree_.windows();
-    const auto at = std::find(order.begin(), order.end(), focused_) - order.begin();
+    const auto order = m_tree.windows();
+    const auto at = std::find(order.begin(), order.end(), m_focused) - order.begin();
     const auto size = static_cast<std::ptrdiff_t>(order.size());
     switch (arg[0]) {
     case 'h':
-        return move(Direction::left);
+        return move(Direction::Left);
     case 'j':
-        return move(Direction::down);
+        return move(Direction::Down);
     case 'k':
-        return move(Direction::up);
+        return move(Direction::Up);
     case 'l':
-        return move(Direction::right);
+        return move(Direction::Right);
     case 'w': // next window, or window N
         if (count > 0) {
             return go(order[static_cast<std::size_t>(std::min<std::ptrdiff_t>(count, size) - 1)]);
@@ -966,63 +964,63 @@ CommandResult Workspace::wincmd(std::string_view arg, int count) {
     case 'b':
         return go(order.back());
     case 'p':
-        if (!tree_.contains(previous_)) {
+        if (!m_tree.contains(m_previous)) {
             return {false, "E441: There is no previous window"};
         }
-        return go(previous_);
+        return go(m_previous);
     case 's':
-        return split(SplitAxis::horizontal);
+        return split(SplitAxis::Horizontal);
     case 'v':
-        return split(SplitAxis::vertical);
+        return split(SplitAxis::Vertical);
     case 'n': {
-        auto r = split(SplitAxis::horizontal);
-        if (r.ok && current_text()) {
-            r = current_text()->command("enew");
+        auto r = split(SplitAxis::Horizontal);
+        if (r.ok && currentText()) {
+            r = currentText()->command("enew");
         }
         return r;
     }
     case 'c':
         return close();
     case 'q': // like :quit: the last window quits the editor
-        return !page_ && !is_explorer(focused_) && main_window_count() == 1 ? request_quit() : close();
+        return !m_page && !isExplorer(m_focused) && mainWindowCount() == 1 ? requestQuit() : close();
     case 'o':
         return only();
     case 'x': {
-        if (is_explorer(focused_)) {
+        if (isExplorer(m_focused)) {
             return {false, "E443: The explorer stays at the left"};
         }
-        if (tree_.exchange(focused_) == kNoWindow) {
+        if (m_tree.exchange(m_focused) == kNoWindow) {
             return {false, "E443: No window to exchange with"};
         }
         relayout();
         return {};
     }
     case 'H':
-        return to_edge(SplitAxis::vertical, true);
+        return toEdge(SplitAxis::Vertical, true);
     case 'L':
-        return to_edge(SplitAxis::vertical, false);
+        return toEdge(SplitAxis::Vertical, false);
     case 'K':
-        return to_edge(SplitAxis::horizontal, true);
+        return toEdge(SplitAxis::Horizontal, true);
     case 'J':
-        return to_edge(SplitAxis::horizontal, false);
+        return toEdge(SplitAxis::Horizontal, false);
     case '=':
-        tree_.equalize();
+        m_tree.equalize();
         relayout();
         return {};
     case '>':
-        return sized(SplitAxis::vertical, n);
+        return sized(SplitAxis::Vertical, n);
     case '<':
-        return sized(SplitAxis::vertical, -n);
+        return sized(SplitAxis::Vertical, -n);
     case '+':
-        return sized(SplitAxis::horizontal, n);
+        return sized(SplitAxis::Horizontal, n);
     case '-':
-        return sized(SplitAxis::horizontal, -n);
+        return sized(SplitAxis::Horizontal, -n);
     case '|':
-        tree_.set_size(focused_, SplitAxis::vertical, count > 0 ? count : 1 << 20, grid_);
+        m_tree.setSize(m_focused, SplitAxis::Vertical, count > 0 ? count : 1 << 20, m_grid);
         relayout();
         return {};
     case '_':
-        tree_.set_size(focused_, SplitAxis::horizontal, count > 0 ? count : 1 << 20, grid_);
+        m_tree.setSize(m_focused, SplitAxis::Horizontal, count > 0 ? count : 1 << 20, m_grid);
         relayout();
         return {};
     default:
@@ -1030,272 +1028,272 @@ CommandResult Workspace::wincmd(std::string_view arg, int count) {
     }
 }
 
-void Workspace::add_commands() {
-    auto with_text = [this](auto fn) -> CommandResult {
-        auto text = current_text();
+void Workspace::addCommands() {
+    auto withText = [this](auto fn) -> CommandResult {
+        auto text = currentText();
         return text ? fn(*text) : CommandResult{false, "No text backend"};
     };
-    registry_.set_fallback([with_text](std::string_view line) {
-        return with_text([&](TextBuffer& text) { return text.command(line); });
+    m_registry.setFallback([withText](std::string_view line) {
+        return withText([&](TextBuffer& text) { return text.command(line); });
     });
-    registry_.add("edit",
-                  [with_text](const CommandArgs& a) {
-                      return with_text([&](TextBuffer& text) { return text.edit(a.args, a.bang); });
-                  },
-                  {.min_abbrev = 1, .help = "open a file; ! discards unsaved changes"});
-    registry_.add("enew",
-                  [with_text](const CommandArgs& a) {
-                      return with_text(
-                          [&](TextBuffer& text) { return text.command(a.bang ? "enew!" : "enew"); });
-                  },
-                  {.min_abbrev = 3, .help = "new scratch document"});
-    auto write = [this, with_text](const CommandArgs& a) {
-        if (auto* b = buffer(focused_); b && a.args.empty()) {
+    m_registry.add("edit",
+                   [withText](const CommandArgs& a) {
+                       return withText([&](TextBuffer& text) { return text.edit(a.args, a.bang); });
+                   },
+                   {.minAbbrev = 1, .help = "open a file; ! discards unsaved changes"});
+    m_registry.add("enew",
+                   [withText](const CommandArgs& a) {
+                       return withText(
+                           [&](TextBuffer& text) { return text.command(a.bang ? "enew!" : "enew"); });
+                   },
+                   {.minAbbrev = 3, .help = "new scratch document"});
+    auto write = [this, withText](const CommandArgs& a) {
+        if (auto* b = buffer(m_focused); b && a.args.empty()) {
             return b->write();
         }
-        return with_text([&](TextBuffer& text) { return text.write(a.args, a.bang); });
+        return withText([&](TextBuffer& text) { return text.write(a.args, a.bang); });
     };
-    registry_.add("write", write, {.min_abbrev = 1, .help = "save file, or save as a new path"});
-    registry_.add("saveas", write, {.min_abbrev = 3, .help = "save under a new name"});
-    registry_.add("wq",
-                  [this, write](const CommandArgs& a) {
-                      auto result = write(a);
-                      if (!result.ok) {
-                          return result;
-                      }
-                      return tree_.window_count() == 1 ? request_quit() : close();
-                  },
-                  {.help = "write and close"});
-    registry_.add("split",
-                  [this](const CommandArgs& a) { return split(SplitAxis::horizontal, a.args); },
-                  {.min_abbrev = 2, .help = "split window"});
-    registry_.add("vsplit",
-                  [this](const CommandArgs& a) { return split(SplitAxis::vertical, a.args); },
-                  {.min_abbrev = 2, .help = "vertical split"});
-    registry_.add("close",
-                  [this](const CommandArgs& a) { return close(a.bang); },
-                  {.min_abbrev = 3, .help = "close window"});
-    registry_.add("only",
-                  [this](const CommandArgs& a) { return only(a.bang); },
-                  {.min_abbrev = 2, .help = "close other windows"});
-    registry_.add("quit",
-                  [this](const CommandArgs& a) {
-                      // The last window that isn't the explorer quits, like Vim's last window.
-                      const bool last =
-                          tree_.window_count() == 1 || (!is_explorer(focused_) && main_window_count() == 1);
-                      if (page_) {
-                          return close(a.bang);
-                      }
-                      return last ? request_quit(a.bang) : close(a.bang);
-                  },
-                  {.min_abbrev = 1, .help = "close window or quit"});
-    registry_.add("resize",
-                  [this](const CommandArgs& a) { return resize(SplitAxis::horizontal, a.args); },
-                  {.min_abbrev = 3, .help = "window height: N, +N, -N; empty maximizes"});
-    registry_.add("vertical",
-                  [this](const CommandArgs& a) -> CommandResult {
-                      const std::string_view rest = trim(a.args);
-                      const auto space = rest.find(' ');
-                      const std::string_view cmd = rest.substr(0, space);
-                      const std::string_view args =
-                          space == std::string_view::npos ? "" : rest.substr(space + 1);
-                      if (!cmd.empty() && std::string_view("resize").starts_with(cmd) && cmd.size() >= 3) {
-                          return resize(SplitAxis::vertical, args);
-                      }
-                      if (!cmd.empty() && std::string_view("split").starts_with(cmd) && cmd.size() >= 2) {
-                          return split(SplitAxis::vertical, trim(args));
-                      }
-                      if (!cmd.empty() && std::string_view("new").starts_with(cmd) && cmd.size() >= 3) {
-                          return wincmd("v", 0).ok
-                                     ? current_text() ? current_text()->command("enew") : CommandResult{}
-                                     : CommandResult{false, "E36: Not enough room"};
-                      }
-                      return {false, "E492: Not an editor command: vertical " + std::string(rest)};
-                  },
-                  {.min_abbrev = 4, .help = "vertical resize N, vertical split, vertical new"});
-    registry_.add("qall",
-                  [this](const CommandArgs& a) { return request_quit(a.bang); },
-                  {.min_abbrev = 2, .help = "quit all windows"});
-    registry_.add("wincmd",
-                  [this](const CommandArgs& a) { return wincmd(a.args, 1); },
-                  {.min_abbrev = 4, .help = "window command h j k l s v c o"});
-    registry_.add("echo",
-                  [](const CommandArgs& a) { return CommandResult{true, std::string(a.args)}; },
-                  {.min_abbrev = 2, .help = "show text"});
-    registry_.add("help",
-                  [this](const CommandArgs&) {
-                      input_.set_console_open(true);
-                      const auto commands = registry_.list();
-                      std::size_t width = 0;
-                      for (const auto* c : commands) {
-                          width = std::max(width, c->name.size());
-                      }
-                      for (const auto* c : commands) { // :name  help, the help in one column
-                          input_.print(":" + c->name + std::string(width - c->name.size() + 2, ' ') +
-                                       c->help);
-                      }
-                      input_.print(std::to_string(commands.size()) + " commands · <Space>? keymaps · "
-                                                                     "<Space><Space> find");
-                      return CommandResult{};
-                  },
-                  {.min_abbrev = 1, .help = "list commands"});
-    registry_.add("clear",
-                  [this](const CommandArgs&) {
-                      input_.clear_console();
-                      return CommandResult{};
-                  },
-                  {.help = "clear console"});
-    registry_.add(
+    m_registry.add("write", write, {.minAbbrev = 1, .help = "save file, or save as a new path"});
+    m_registry.add("saveas", write, {.minAbbrev = 3, .help = "save under a new name"});
+    m_registry.add("wq",
+                   [this, write](const CommandArgs& a) {
+                       auto result = write(a);
+                       if (!result.ok) {
+                           return result;
+                       }
+                       return m_tree.windowCount() == 1 ? requestQuit() : close();
+                   },
+                   {.help = "write and close"});
+    m_registry.add("split",
+                   [this](const CommandArgs& a) { return split(SplitAxis::Horizontal, a.args); },
+                   {.minAbbrev = 2, .help = "split window"});
+    m_registry.add("vsplit",
+                   [this](const CommandArgs& a) { return split(SplitAxis::Vertical, a.args); },
+                   {.minAbbrev = 2, .help = "vertical split"});
+    m_registry.add("close",
+                   [this](const CommandArgs& a) { return close(a.bang); },
+                   {.minAbbrev = 3, .help = "close window"});
+    m_registry.add("only",
+                   [this](const CommandArgs& a) { return only(a.bang); },
+                   {.minAbbrev = 2, .help = "close other windows"});
+    m_registry.add("quit",
+                   [this](const CommandArgs& a) {
+                       // The last window that isn't the explorer quits, like Vim's last window.
+                       const bool last =
+                           m_tree.windowCount() == 1 || (!isExplorer(m_focused) && mainWindowCount() == 1);
+                       if (m_page) {
+                           return close(a.bang);
+                       }
+                       return last ? requestQuit(a.bang) : close(a.bang);
+                   },
+                   {.minAbbrev = 1, .help = "close window or quit"});
+    m_registry.add("resize",
+                   [this](const CommandArgs& a) { return resize(SplitAxis::Horizontal, a.args); },
+                   {.minAbbrev = 3, .help = "window height: N, +N, -N; empty maximizes"});
+    m_registry.add("vertical",
+                   [this](const CommandArgs& a) -> CommandResult {
+                       const std::string_view rest = trim(a.args);
+                       const auto space = rest.find(' ');
+                       const std::string_view cmd = rest.substr(0, space);
+                       const std::string_view args =
+                           space == std::string_view::npos ? "" : rest.substr(space + 1);
+                       if (!cmd.empty() && std::string_view("resize").starts_with(cmd) && cmd.size() >= 3) {
+                           return resize(SplitAxis::Vertical, args);
+                       }
+                       if (!cmd.empty() && std::string_view("split").starts_with(cmd) && cmd.size() >= 2) {
+                           return split(SplitAxis::Vertical, trim(args));
+                       }
+                       if (!cmd.empty() && std::string_view("new").starts_with(cmd) && cmd.size() >= 3) {
+                           return wincmd("v", 0).ok
+                                      ? currentText() ? currentText()->command("enew") : CommandResult{}
+                                      : CommandResult{false, "E36: Not enough room"};
+                       }
+                       return {false, "E492: Not an editor command: vertical " + std::string(rest)};
+                   },
+                   {.minAbbrev = 4, .help = "vertical resize N, vertical split, vertical new"});
+    m_registry.add("qall",
+                   [this](const CommandArgs& a) { return requestQuit(a.bang); },
+                   {.minAbbrev = 2, .help = "quit all windows"});
+    m_registry.add("wincmd",
+                   [this](const CommandArgs& a) { return wincmd(a.args, 1); },
+                   {.minAbbrev = 4, .help = "window command h j k l s v c o"});
+    m_registry.add("echo",
+                   [](const CommandArgs& a) { return CommandResult{true, std::string(a.args)}; },
+                   {.minAbbrev = 2, .help = "show text"});
+    m_registry.add("help",
+                   [this](const CommandArgs&) {
+                       m_input.setConsoleOpen(true);
+                       const auto commands = m_registry.list();
+                       std::size_t width = 0;
+                       for (const auto* c : commands) {
+                           width = std::max(width, c->name.size());
+                       }
+                       for (const auto* c : commands) { // :name  help, the help in one column
+                           m_input.print(":" + c->name + std::string(width - c->name.size() + 2, ' ') +
+                                         c->help);
+                       }
+                       m_input.print(std::to_string(commands.size()) + " commands · <Space>? keymaps · "
+                                                                       "<Space><Space> find");
+                       return CommandResult{};
+                   },
+                   {.minAbbrev = 1, .help = "list commands"});
+    m_registry.add("clear",
+                   [this](const CommandArgs&) {
+                       m_input.clearConsole();
+                       return CommandResult{};
+                   },
+                   {.help = "clear console"});
+    m_registry.add(
         "map",
         [this](const CommandArgs&) {
-            input_.set_console_open(true);
+            m_input.setConsoleOpen(true);
             struct Line {
                 std::string mode, lhs, rhs;
             };
             std::vector<Line> lines;
-            std::size_t lhs_w = 0;
-            for (auto mode : {Mode::normal, Mode::insert, Mode::command}) {
-                const char* m = mode == Mode::normal ? "n" : mode == Mode::insert ? "i" : "c";
-                for (const auto& [lhs, action] : input_.keymap(mode)->all()) {
+            std::size_t lhsW = 0;
+            for (auto mode : {Mode::Normal, Mode::Insert, Mode::Command}) {
+                const char* m = mode == Mode::Normal ? "n" : mode == Mode::Insert ? "i" : "c";
+                for (const auto& [lhs, action] : m_input.keymap(mode)->all()) {
                     auto rhs = action.desc.empty()
-                                   ? (action.fn ? std::string("<callback>") : keys_notation(action.keys))
+                                   ? (action.fn ? std::string("<callback>") : keysNotation(action.keys))
                                    : action.desc;
-                    lines.push_back({m, keys_notation(lhs), std::move(rhs)});
-                    lhs_w = std::max(lhs_w, lines.back().lhs.size());
+                    lines.push_back({m, keysNotation(lhs), std::move(rhs)});
+                    lhsW = std::max(lhsW, lines.back().lhs.size());
                 }
             }
             for (const auto& l : lines) { // n  <leader>e   toggle explorer
-                input_.print(l.mode + "  " + l.lhs + std::string(lhs_w - l.lhs.size() + 2, ' ') + l.rhs);
+                m_input.print(l.mode + "  " + l.lhs + std::string(lhsW - l.lhs.size() + 2, ' ') + l.rhs);
             }
             return CommandResult{};
         },
-        {.min_abbrev = 3, .help = "list host mappings"});
-    registry_.add("set",
-                  [this, with_text](const CommandArgs& a) -> CommandResult {
-                      const std::string arg(a.args);
-                      if (arg.empty() || arg == "timeoutlen?" || arg == "timeoutlen") {
-                          return {true, "timeoutlen=" + std::to_string(input_.options().timeout_ms)};
-                      }
-                      if (arg.starts_with("timeoutlen=")) {
-                          const auto ms = detail::parse_int<int>(std::string_view(arg).substr(11));
-                          if (!ms) {
-                              return {false, "E521: Number required"};
-                          }
-                          input_.options().timeout_ms = std::max(0, *ms);
-                          return {};
-                      }
-                      return with_text([&](TextBuffer& text) { return text.command("set " + arg); });
-                  },
-                  {.min_abbrev = 2, .help = "set host timeout or editor options"});
-    registry_.add("Explore",
-                  [this](const CommandArgs& a) { return explore(std::string(a.args)); },
-                  {.min_abbrev = 2, .help = "file explorer at the left; optional folder"});
-    registry_.add("Keymaps",
-                  [this](const CommandArgs&) {
-                      open_key_help();
-                      return CommandResult{};
-                  },
-                  {.help = "show all keymaps in a popup"});
-    registry_.add("WhichKey",
-                  [this](const CommandArgs& a) {
-                      const auto keys = trim(a.args).empty()
-                                            ? std::vector<KeyEvent>{KeyEvent{input_.options().leader}}
-                                            : parse_keys(trim(a.args));
-                      open_which_key(keys);
-                      return wk_.open ? CommandResult{}
-                                      : CommandResult{false, "no mappings after " + keys_notation(keys)};
-                  },
-                  {.help = "the keys after a prefix (default: the leader)"});
-    registry_.add("ReloadConfig",
-                  [this](const CommandArgs&) {
-                      if (!config_loader_) {
-                          return CommandResult{false, "E484: No config to reload"};
-                      }
-                      reload_pending_ = true;
-                      return CommandResult{};
-                  },
-                  {.help = "reload host Lua config"});
-    registry_.add("SaveLayout",
-                  [this](const CommandArgs& a) -> CommandResult {
-                      const std::string file =
-                          trim(a.args).empty() ? options_.layout_file : std::string(trim(a.args));
-                      const std::string text = save_layout();
-                      if (text.empty()) {
-                          return {false, "E9010: A path holds a line break; layout not saved"};
-                      }
-                      std::ofstream out(file, std::ios::binary | std::ios::trunc);
-                      if (!(out << text)) {
-                          return {false, "E212: Can't open file for writing: " + file};
-                      }
-                      return {true, "layout saved: " + file};
-                  },
-                  {.help = "save windows and what they show (default: options.layout_file)"});
-    registry_.add("LoadLayout",
-                  [this](const CommandArgs& a) -> CommandResult {
-                      const std::string file =
-                          trim(a.args).empty() ? options_.layout_file : std::string(trim(a.args));
-                      std::ifstream in(file, std::ios::binary);
-                      if (!in) {
-                          return {false, "E484: Can't open file " + file};
-                      }
-                      std::ostringstream text;
-                      text << in.rdbuf();
-                      return load_layout(text.str(), a.bang);
-                  },
-                  {.help = "load a saved layout; ! drops unsaved changes"});
-    registry_.add("Menu",
-                  [this](const CommandArgs& a) -> CommandResult {
-                      const std::string_view arg = trim(a.args);
-                      if (arg.empty()) {
-                          if (bar_.menus.empty()) {
-                              return {false, "E154: No menus"};
-                          }
-                          if (menu_state_.is_open()) {
-                              menu_bar_close(menu_state_);
-                          } else {
-                              menu_bar_open(bar_, menu_state_, 0);
-                          }
-                          return {};
-                      }
-                      const auto sep = arg.find_first_of(">/");
-                      if (sep != std::string_view::npos) {
-                          const auto menu_name = trim(arg.substr(0, sep));
-                          const auto entry_name = trim(arg.substr(sep + 1));
-                          const int mi = menu_bar_find(bar_, menu_name);
-                          if (mi < 0) {
-                              return {false, "E154: Menu not found: " + std::string(menu_name)};
-                          }
-                          for (const auto& e : bar_.menus[static_cast<std::size_t>(mi)].entries) {
-                              if (e.separator || !same_ci(e.label, entry_name)) {
-                                  continue;
-                              }
-                              if (!e.enabled) {
-                                  return {false, "E154: Menu entry disabled: " + std::string(entry_name)};
-                              }
-                              return registry_.run(e.command);
-                          }
-                          return {false, "E154: Menu entry not found: " + std::string(entry_name)};
-                      }
-                      const int mi = menu_bar_find(bar_, arg);
-                      if (mi < 0) {
-                          return {false, "E154: Menu not found: " + std::string(arg)};
-                      }
-                      menu_bar_open(bar_, menu_state_, mi);
-                      return {};
-                  },
-                  {.help = "open a menu, or run an entry: :Menu Build>Build game"});
+        {.minAbbrev = 3, .help = "list host mappings"});
+    m_registry.add("set",
+                   [this, withText](const CommandArgs& a) -> CommandResult {
+                       const std::string arg(a.args);
+                       if (arg.empty() || arg == "timeoutlen?" || arg == "timeoutlen") {
+                           return {true, "timeoutlen=" + std::to_string(m_input.options().timeoutMs)};
+                       }
+                       if (arg.starts_with("timeoutlen=")) {
+                           const auto ms = detail::parseInt<int>(std::string_view(arg).substr(11));
+                           if (!ms) {
+                               return {false, "E521: Number required"};
+                           }
+                           m_input.options().timeoutMs = std::max(0, *ms);
+                           return {};
+                       }
+                       return withText([&](TextBuffer& text) { return text.command("set " + arg); });
+                   },
+                   {.minAbbrev = 2, .help = "set host timeout or editor options"});
+    m_registry.add("Explore",
+                   [this](const CommandArgs& a) { return explore(std::string(a.args)); },
+                   {.minAbbrev = 2, .help = "file explorer at the left; optional folder"});
+    m_registry.add("Keymaps",
+                   [this](const CommandArgs&) {
+                       openKeyHelp();
+                       return CommandResult{};
+                   },
+                   {.help = "show all keymaps in a popup"});
+    m_registry.add("WhichKey",
+                   [this](const CommandArgs& a) {
+                       const auto keys = trim(a.args).empty()
+                                             ? std::vector<KeyEvent>{KeyEvent{m_input.options().leader}}
+                                             : parseKeys(trim(a.args));
+                       openWhichKey(keys);
+                       return m_wk.open ? CommandResult{}
+                                        : CommandResult{false, "no mappings after " + keysNotation(keys)};
+                   },
+                   {.help = "the keys after a prefix (default: the leader)"});
+    m_registry.add("ReloadConfig",
+                   [this](const CommandArgs&) {
+                       if (!m_configLoader) {
+                           return CommandResult{false, "E484: No config to reload"};
+                       }
+                       m_reloadPending = true;
+                       return CommandResult{};
+                   },
+                   {.help = "reload host Lua config"});
+    m_registry.add("SaveLayout",
+                   [this](const CommandArgs& a) -> CommandResult {
+                       const std::string file =
+                           trim(a.args).empty() ? m_options.layoutFile : std::string(trim(a.args));
+                       const std::string text = saveLayout();
+                       if (text.empty()) {
+                           return {false, "E9010: A path holds a line break; layout not saved"};
+                       }
+                       std::ofstream out(file, std::ios::binary | std::ios::trunc);
+                       if (!(out << text)) {
+                           return {false, "E212: Can't open file for writing: " + file};
+                       }
+                       return {true, "layout saved: " + file};
+                   },
+                   {.help = "save windows and what they show (default: options.layout_file)"});
+    m_registry.add("LoadLayout",
+                   [this](const CommandArgs& a) -> CommandResult {
+                       const std::string file =
+                           trim(a.args).empty() ? m_options.layoutFile : std::string(trim(a.args));
+                       std::ifstream in(file, std::ios::binary);
+                       if (!in) {
+                           return {false, "E484: Can't open file " + file};
+                       }
+                       std::ostringstream text;
+                       text << in.rdbuf();
+                       return loadLayout(text.str(), a.bang);
+                   },
+                   {.help = "load a saved layout; ! drops unsaved changes"});
+    m_registry.add("Menu",
+                   [this](const CommandArgs& a) -> CommandResult {
+                       const std::string_view arg = trim(a.args);
+                       if (arg.empty()) {
+                           if (m_bar.menus.empty()) {
+                               return {false, "E154: No menus"};
+                           }
+                           if (m_menuState.isOpen()) {
+                               menuBarClose(m_menuState);
+                           } else {
+                               menuBarOpen(m_bar, m_menuState, 0);
+                           }
+                           return {};
+                       }
+                       const auto sep = arg.find_first_of(">/");
+                       if (sep != std::string_view::npos) {
+                           const auto menuName = trim(arg.substr(0, sep));
+                           const auto entryName = trim(arg.substr(sep + 1));
+                           const int mi = menuBarFind(m_bar, menuName);
+                           if (mi < 0) {
+                               return {false, "E154: Menu not found: " + std::string(menuName)};
+                           }
+                           for (const auto& e : m_bar.menus[static_cast<std::size_t>(mi)].entries) {
+                               if (e.separator || !sameCi(e.label, entryName)) {
+                                   continue;
+                               }
+                               if (!e.enabled) {
+                                   return {false, "E154: Menu entry disabled: " + std::string(entryName)};
+                               }
+                               return m_registry.run(e.command);
+                           }
+                           return {false, "E154: Menu entry not found: " + std::string(entryName)};
+                       }
+                       const int mi = menuBarFind(m_bar, arg);
+                       if (mi < 0) {
+                           return {false, "E154: Menu not found: " + std::string(arg)};
+                       }
+                       menuBarOpen(m_bar, m_menuState, mi);
+                       return {};
+                   },
+                   {.help = "open a menu, or run an entry: :Menu Build>Build game"});
 }
 
-void Workspace::add_mappings() {
+void Workspace::addMappings() {
     for (char c : std::string("hjkl")) {
         auto fn = [this, c](int count) { return wincmd(std::string(1, c), count); };
-        input_.map(Mode::normal,
-                   std::string("<C-") + c + ">",
-                   fn,
-                   std::string(c == 'h'   ? "focus the window to the left"
-                               : c == 'j' ? "focus the window below"
-                               : c == 'k' ? "focus the window above"
-                                          : "focus the window to the right"));
+        m_input.map(Mode::Normal,
+                    std::string("<C-") + c + ">",
+                    fn,
+                    std::string(c == 'h'   ? "focus the window to the left"
+                                : c == 'j' ? "focus the window below"
+                                : c == 'k' ? "focus the window above"
+                                           : "focus the window to the right"));
     }
     // Every <C-w> key is ours, known or not, so none falls through to Neovim and moves
     // its hidden windows. <C-w><C-x> does what <C-w>x does, as in Vim.
@@ -1362,40 +1360,40 @@ void Workspace::add_mappings() {
     };
     for (char32_t c = 0x21; c < 0x7F; ++c) {
         const char ch = static_cast<char>(c);
-        const std::string lhs = "<C-w>" + key_notation({c});
+        const std::string lhs = "<C-w>" + keyNotation({c});
         auto fn = [this, ch](int count) { return wincmd(std::string(1, ch), count); };
         if (known.find(ch) != std::string::npos) {
-            input_.map(Mode::normal, lhs, fn, describe(ch));
+            m_input.map(Mode::Normal, lhs, fn, describe(ch));
         } else {
-            input_.map(Mode::normal, lhs, fn, "");
+            m_input.map(Mode::Normal, lhs, fn, "");
         }
         if (ch >= 'a' && ch <= 'z') {
-            input_.map(Mode::normal, "<C-w>" + key_notation({c, mod_ctrl}), fn, "");
+            m_input.map(Mode::Normal, "<C-w>" + keyNotation({c, ModCtrl}), fn, "");
         }
     }
     auto nothing = [](int) { return CommandResult{}; };
-    input_.map(Mode::normal, "<C-w>", nothing, ""); // timed out: nothing
-    input_.map(Mode::normal, "<C-w><Esc>", nothing, "");
-    input_.map(Mode::normal, "<C-w><Space>", nothing, "");
+    m_input.map(Mode::Normal, "<C-w>", nothing, ""); // timed out: nothing
+    m_input.map(Mode::Normal, "<C-w><Esc>", nothing, "");
+    m_input.map(Mode::Normal, "<C-w><Space>", nothing, "");
     for (const char* k : {"<C-w><Left>", "<C-w><Down>", "<C-w><Up>", "<C-w><Right>"}) {
         const char c = std::string_view(k) == "<C-w><Left>"   ? 'h'
                        : std::string_view(k) == "<C-w><Down>" ? 'j'
                        : std::string_view(k) == "<C-w><Up>"   ? 'k'
                                                               : 'l';
-        input_.map(Mode::normal, k, [this, c](int count) { return wincmd(std::string(1, c), count); }, "");
+        m_input.map(Mode::Normal, k, [this, c](int count) { return wincmd(std::string(1, c), count); }, "");
     }
 }
 
-bool Workspace::is_explorer(WindowId id) const {
-    return id != kNoWindow && id == explorer_;
+bool Workspace::isExplorer(WindowId id) const {
+    return id != kNoWindow && id == m_explorer;
 }
 
-CommandResult Workspace::configure_layout(const WorkspaceLayout& spec) {
-    if (declaration_ == spec) {
+CommandResult Workspace::configureLayout(const WorkspaceLayout& spec) {
+    if (m_declaration == spec) {
         return {};
     }
-    if (page_ || explorer_ != kNoWindow || !sidebar_.empty() ||
-        std::any_of(pages_.begin(), pages_.end(), [](const Page& p) { return !p.buffers.empty(); })) {
+    if (m_page || m_explorer != kNoWindow || !m_sidebar.empty() ||
+        std::any_of(m_pages.begin(), m_pages.end(), [](const Page& p) { return !p.buffers.empty(); })) {
         return {false, "Layout already in use"};
     }
     auto valid = [](const std::string& s) {
@@ -1407,13 +1405,13 @@ CommandResult Workspace::configure_layout(const WorkspaceLayout& spec) {
     }
     std::set<std::string> names;
     std::vector<std::string> types;
-    std::size_t explorer_slot = 0;
+    std::size_t explorerSlot = 0;
     for (const auto& type : spec.tabs) {
         if (!valid(type) || !names.insert(type).second) {
             return {false, "Invalid sidebar tab: " + type};
         }
         if (type == "explorer") {
-            explorer_slot = types.size();
+            explorerSlot = types.size();
         } else {
             types.push_back(type);
         }
@@ -1426,96 +1424,97 @@ CommandResult Workspace::configure_layout(const WorkspaceLayout& spec) {
     next.push_back(Page{"Editor"});
     for (const auto& p : spec.pages) {
         if (!valid(p.name) || !names.insert(p.name).second || !valid(p.center) ||
-            (!p.right.empty() && !valid(p.right)) || !width(p.right_width)) {
+            (!p.right.empty() && !valid(p.right)) || !width(p.rightWidth)) {
             return {false, "Invalid workspace page: " + p.name};
         }
-        next.push_back(Page{p.name, p.center, p.right, p.right_width});
+        next.push_back(Page{p.name, p.center, p.right, p.rightWidth});
     }
-    settings_.set_default("Editor.sidebar_width", spec.width);
-    auto previous = std::exchange(declaration_, spec);
-    pages_.swap(next);
-    sidebar_types_.swap(types);
-    std::swap(explorer_slot_, explorer_slot);
-    if (spec.open_sidebar) {
+    m_settings.setDefault("Editor.sidebar_width", spec.width);
+    auto previous = std::exchange(m_declaration, spec);
+    m_pages.swap(next);
+    m_sidebarTypes.swap(types);
+    std::swap(m_explorerSlot, explorerSlot);
+    if (spec.openSidebar) {
         auto result = explore({}, false);
         if (!result.ok) {
-            declaration_ = std::move(previous);
-            pages_.swap(next);
-            sidebar_types_.swap(types);
-            explorer_slot_ = explorer_slot;
-            sidebar_.clear();
+            m_declaration = std::move(previous);
+            m_pages.swap(next);
+            m_sidebarTypes.swap(types);
+            m_explorerSlot = explorerSlot;
+            m_sidebar.clear();
             return result;
         }
     }
-    page_rects_.clear();
+    m_pageRects.clear();
     return {};
 }
 
-std::size_t Workspace::sidebar_slot(std::size_t index) const {
+std::size_t Workspace::sidebarSlot(std::size_t index) const {
     if (!index) {
-        return std::min(explorer_slot_, sidebar_.size());
+        return std::min(m_explorerSlot, m_sidebar.size());
     }
-    return index <= explorer_slot_ ? index - 1 : index;
+    return index <= m_explorerSlot ? index - 1 : index;
 }
 
-std::size_t Workspace::sidebar_at(std::size_t slot) const {
-    if (slot == sidebar_slot(0)) {
+std::size_t Workspace::sidebarAt(std::size_t slot) const {
+    if (slot == sidebarSlot(0)) {
         return 0;
     }
-    return slot < explorer_slot_ ? slot + 1 : slot;
+    return slot < m_explorerSlot ? slot + 1 : slot;
 }
 
-void Workspace::register_sidebar_tab(std::string type, BufferFactory factory) {
-    register_buffer(type, std::move(factory));
-    if (declaration_ &&
-        std::find(sidebar_types_.begin(), sidebar_types_.end(), type) == sidebar_types_.end()) {
+void Workspace::registerSidebarTab(std::string type, BufferFactory factory) {
+    registerBuffer(type, std::move(factory));
+    if (m_declaration &&
+        std::find(m_sidebarTypes.begin(), m_sidebarTypes.end(), type) == m_sidebarTypes.end()) {
         return;
     }
-    if (std::find(sidebar_types_.begin(), sidebar_types_.end(), type) == sidebar_types_.end()) {
-        sidebar_types_.push_back(type);
+    if (std::find(m_sidebarTypes.begin(), m_sidebarTypes.end(), type) == m_sidebarTypes.end()) {
+        m_sidebarTypes.push_back(type);
     }
-    if (explorer_ != kNoWindow) {
-        setup_sidebar();
+    if (m_explorer != kNoWindow) {
+        setupSidebar();
     }
 }
 
-void Workspace::setup_sidebar() {
-    for (const auto& type : sidebar_types_) {
-        if (std::any_of(sidebar_.begin(), sidebar_.end(), [&](const auto& b) { return b->type() == type; })) {
+void Workspace::setupSidebar() {
+    for (const auto& type : m_sidebarTypes) {
+        if (std::any_of(
+                m_sidebar.begin(), m_sidebar.end(), [&](const auto& b) { return b->type() == type; })) {
             continue;
         }
-        if (auto& make = factories_[type]; make) {
+        if (auto& make = m_factories[type]; make) {
             if (auto tab = make({}); tab && tab->type() == type) {
-                sidebar_.push_back(std::move(tab));
+                m_sidebar.push_back(std::move(tab));
             }
         }
     }
 }
 
-CommandResult Workspace::select_sidebar(std::size_t index) {
-    sidebar_index_ = index;
-    return focus(explorer_);
+CommandResult Workspace::selectSidebar(std::size_t index) {
+    m_sidebarIndex = index;
+    return focus(m_explorer);
 }
 
-CommandResult Workspace::show_sidebar_tab(std::string_view type) {
-    if (explorer_ == kNoWindow) {
+CommandResult Workspace::showSidebarTab(std::string_view type) {
+    if (m_explorer == kNoWindow) {
         if (auto r = explore({}, false); !r.ok) {
             return r;
         }
     }
     if (type == "explorer") {
-        return select_sidebar(0);
+        return selectSidebar(0);
     }
-    for (std::size_t i = 0; i < sidebar_.size(); ++i) {
-        if (sidebar_[i]->type() == type) {
-            return select_sidebar(i + 1);
+    for (std::size_t i = 0; i < m_sidebar.size(); ++i) {
+        if (m_sidebar[i]->type() == type) {
+            return selectSidebar(i + 1);
         }
     }
     return {false, "Unknown sidebar tab"};
 }
 
-CommandResult Workspace::focus_buffer(std::string_view type) {
-    for (const auto& [id, b] : buffers_) {
+CommandResult Workspace::focusBuffer(std::string_view type) {
+    for (const auto& [id, b] : m_buffers) {
         if (b->type() == type) {
             return focus(id);
         }
@@ -1523,107 +1522,107 @@ CommandResult Workspace::focus_buffer(std::string_view type) {
     return {false, "Buffer not open: " + std::string(type)};
 }
 
-void Workspace::register_workspace_tab(std::string name, std::string center, std::string right) {
+void Workspace::registerWorkspaceTab(std::string name, std::string center, std::string right) {
     if (name.empty() || name.find('\n') != std::string::npos || center.empty()) {
         return;
     }
-    for (const auto& p : pages_) {
+    for (const auto& p : m_pages) {
         if (p.name == name) {
             return;
         }
     }
-    pages_.push_back(Page{std::move(name), std::move(center), std::move(right)});
+    m_pages.push_back(Page{std::move(name), std::move(center), std::move(right)});
 }
 
-void Workspace::swap_page(Page& p) {
-    std::swap(tree_, p.tree);
-    std::swap(focused_, p.focus);
-    std::swap(previous_, p.previous);
-    std::swap(explorer_, p.explorer);
-    std::swap(last_text_, p.last_text);
-    buffers_.swap(p.buffers);
-    texts_.swap(p.texts);
+void Workspace::swapPage(Page& p) {
+    std::swap(m_tree, p.tree);
+    std::swap(m_focused, p.focus);
+    std::swap(m_previous, p.previous);
+    std::swap(m_explorer, p.explorer);
+    std::swap(m_lastText, p.lastText);
+    m_buffers.swap(p.buffers);
+    m_texts.swap(p.texts);
 }
 
-CommandResult Workspace::show_workspace_tab(std::string_view name) {
-    auto before = current_visit();
-    auto result = switch_page(name);
+CommandResult Workspace::showWorkspaceTab(std::string_view name) {
+    auto before = currentVisit();
+    auto result = switchPage(name);
     if (result.ok) {
-        record_visit(before);
+        recordVisit(before);
     }
     return result;
 }
 
-CommandResult Workspace::switch_page(std::string_view name) {
-    auto it = std::find_if(pages_.begin(), pages_.end(), [&](const Page& p) { return p.name == name; });
-    if (it == pages_.end()) {
+CommandResult Workspace::switchPage(std::string_view name) {
+    auto it = std::find_if(m_pages.begin(), m_pages.end(), [&](const Page& p) { return p.name == name; });
+    if (it == m_pages.end()) {
         return {false, "Unknown workspace: " + std::string(name)};
     }
-    const auto next = static_cast<std::size_t>(it - pages_.begin());
-    if (next == page_) {
+    const auto next = static_cast<std::size_t>(it - m_pages.begin());
+    if (next == m_page) {
         return {};
     }
     const bool create = next && it->buffers.empty();
     if (create) {
         auto make = [&](const std::string& type) -> std::shared_ptr<Buffer> {
-            const auto f = factories_.find(type);
-            return f != factories_.end() && f->second ? f->second({}) : nullptr;
+            const auto f = m_factories.find(type);
+            return f != m_factories.end() && f->second ? f->second({}) : nullptr;
         };
         auto center = make(it->center);
         if (!center) {
             return {false, "Unavailable buffer: " + it->center};
         }
         auto right = it->right.empty() ? nullptr : make(it->right);
-        if (!right && !it->right.empty() && declaration_) {
+        if (!right && !it->right.empty() && m_declaration) {
             return {false, "Unavailable buffer: " + it->right};
         }
         if (right) {
             it->buffers[1] = std::move(right);
             it->focus = it->tree.vsplit(1);
-            it->size_pending = true;
+            it->sizePending = true;
         }
         it->buffers[it->focus] = std::move(center);
     }
-    input_.set_text_buffer(nullptr);
-    drag_.reset();
-    views_.clear();
-    const auto previous_page = page_;
-    swap_page(pages_[page_]);
-    page_ = next;
-    swap_page(*it);
-    if (page_ && explorer_ == kNoWindow) {
+    m_input.setTextBuffer(nullptr);
+    m_drag.reset();
+    m_views.clear();
+    const auto previousPage = m_page;
+    swapPage(m_pages[m_page]);
+    m_page = next;
+    swapPage(*it);
+    if (m_page && m_explorer == kNoWindow) {
         if (auto r = explore({}, false); !r.ok) {
-            swap_page(*it);
-            page_ = previous_page;
-            swap_page(pages_[page_]);
+            swapPage(*it);
+            m_page = previousPage;
+            swapPage(m_pages[m_page]);
             relayout();
-            focus(focused_);
+            focus(m_focused);
             return r;
         }
     }
     relayout();
     auto result =
-        focus(!page_ && is_explorer(focused_) && texts_.contains(last_text_) ? last_text_ : focused_);
-    if (result.ok && finder_mode_) {
-        const auto& old = pages_[previous_page].name;
-        std::erase(recent_, old);
-        recent_.insert(recent_.begin(), old);
+        focus(!m_page && isExplorer(m_focused) && m_texts.contains(m_lastText) ? m_lastText : m_focused);
+    if (result.ok && m_finderMode) {
+        const auto& old = m_pages[previousPage].name;
+        std::erase(m_recent, old);
+        m_recent.insert(m_recent.begin(), old);
     }
     return result;
 }
 
-void Workspace::draw_workspace_tabs(Canvas& canvas) {
-    page_rects_.clear();
-    if (pages_.size() == 1) {
+void Workspace::drawWorkspaceTabs(Canvas& canvas) {
+    m_pageRects.clear();
+    if (m_pages.size() == 1) {
         return;
     }
-    const int h = canvas.metrics().cell_h(), w = canvas.metrics().cell_w();
-    int x = area_.right(), end = area_.x;
-    for (auto& view : views_) {
-        if (is_explorer(view.id) || view.cells.row != grid_.row || view.cells.rows < 2) {
+    const int h = canvas.metrics().cellH(), w = canvas.metrics().cellW();
+    int x = m_area.right(), end = m_area.x;
+    for (auto& view : m_views) {
+        if (isExplorer(view.id) || view.cells.row != m_grid.row || view.cells.rows < 2) {
             continue;
         }
-        if (page_ && view.id == 1 && buffer(view.id) && buffer(view.id)->type() == pages_[page_].right) {
+        if (m_page && view.id == 1 && buffer(view.id) && buffer(view.id)->type() == m_pages[m_page].right) {
             continue;
         }
         x = std::min(x, view.px.x);
@@ -1636,136 +1635,137 @@ void Workspace::draw_workspace_tabs(Canvas& canvas) {
     if (x >= end) {
         return;
     }
-    const int width = end - x, top = area_.y;
-    canvas.fill({x, top, width, h}, Token::bar);
-    for (std::size_t i = 0; i < pages_.size(); ++i) {
+    const int width = end - x, top = m_area.y;
+    canvas.fill({x, top, width, h}, Token::Bar);
+    for (std::size_t i = 0; i < m_pages.size(); ++i) {
         const int cols =
-            std::min(codepoint_count(pages_[i].name) + 5, width / w / static_cast<int>(pages_.size()));
+            std::min(codepointCount(m_pages[i].name) + 5, width / w / static_cast<int>(m_pages.size()));
         Rect r{x, top, cols * w, h};
-        page_rects_.push_back(r);
-        const bool active = i == page_;
+        m_pageRects.push_back(r);
+        const bool active = i == m_page;
         if (active) {
-            canvas.fill(r, Token::raised);
+            canvas.fill(r, Token::Raised);
         }
-        const bool compact = cols < codepoint_count(pages_[i].name) + 3;
+        const bool compact = cols < codepointCount(m_pages[i].name) + 3;
         const std::string prefix = compact ? (active ? ">" : "") : (active ? " > " : "   ");
         canvas.text(x,
                     top,
                     h,
-                    FontRole::grid,
-                    active ? Token::text : Token::muted,
-                    ellipsize(prefix + pages_[i].name, cols),
+                    FontRole::Grid,
+                    active ? Token::Text : Token::Muted,
+                    ellipsize(prefix + m_pages[i].name, cols),
                     active);
         x += r.w;
     }
 }
 
-void Workspace::draw_tabs(Canvas& canvas, WindowView& view) const {
-    const int count = static_cast<int>(sidebar_.size()) + 1;
+void Workspace::drawTabs(Canvas& canvas, WindowView& view) const {
+    const int count = static_cast<int>(m_sidebar.size()) + 1;
     for (int i = 0; i < count; ++i) {
         const int x = view.px.w * i / count;
-        const Rect r{view.px.x + x, view.px.y, view.px.w * (i + 1) / count - x, cell_h_};
-        const auto index = sidebar_at(static_cast<std::size_t>(i));
-        const bool active = index == sidebar_index_;
-        const auto title = index ? sidebar_[index - 1]->title() : "explorer";
-        canvas.fill(r, active ? Token::raised : Token::bar);
+        const Rect r{view.px.x + x, view.px.y, view.px.w * (i + 1) / count - x, m_cellH};
+        const auto index = sidebarAt(static_cast<std::size_t>(i));
+        const bool active = index == m_sidebarIndex;
+        const auto title = index ? m_sidebar[index - 1]->title() : "explorer";
+        canvas.fill(r, active ? Token::Raised : Token::Bar);
         canvas.text(r.x,
                     r.y,
                     r.h,
-                    FontRole::grid,
-                    active ? Token::text : Token::muted,
-                    ellipsize((active ? " > " : "   ") + title, r.w / cell_w_),
+                    FontRole::Grid,
+                    active ? Token::Text : Token::Muted,
+                    ellipsize((active ? " > " : "   ") + title, r.w / m_cellW),
                     active);
     }
-    view.px.y += cell_h_;
-    view.px.h -= cell_h_;
+    view.px.y += m_cellH;
+    view.px.h -= m_cellH;
     ++view.cells.row;
     --view.cells.rows;
 }
 
-CommandResult Workspace::explore(std::string dir, bool take_focus) {
+CommandResult Workspace::explore(std::string dir, bool takeFocus) {
     namespace fs = std::filesystem;
-    const bool first = sidebar_.empty();
-    if (explorer_ == kNoWindow) {
-        setup_sidebar();
-        if (declaration_ && sidebar_.size() != sidebar_types_.size()) {
+    const bool first = m_sidebar.empty();
+    if (m_explorer == kNoWindow) {
+        setupSidebar();
+        if (m_declaration && m_sidebar.size() != m_sidebarTypes.size()) {
             if (first) {
-                sidebar_.clear();
+                m_sidebar.clear();
             }
             return {false, "Unavailable sidebar buffer"};
         }
     }
-    if (!dir.empty() || !files_) {
+    if (!dir.empty() || !m_files) {
         std::error_code ec;
-        fs::path root = dir.empty() ? (root_.empty() ? fs::current_path(ec) : root_) : fs::absolute(dir, ec);
+        fs::path root =
+            dir.empty() ? (m_root.empty() ? fs::current_path(ec) : m_root) : fs::absolute(dir, ec);
         if (ec || !fs::is_directory(root, ec)) {
             return {false, "E344: Can't find directory \"" + dir + "\""};
         }
-        files_ = std::make_unique<FileTree>(root.lexically_normal());
+        m_files = std::make_unique<FileTree>(root.lexically_normal());
     }
-    if (explorer_ != kNoWindow) {
-        return take_focus ? select_sidebar(0) : CommandResult{};
+    if (m_explorer != kNoWindow) {
+        return takeFocus ? selectSidebar(0) : CommandResult{};
     }
-    if (declaration_ && first) {
-        for (std::size_t i = 0; i < sidebar_.size(); ++i) {
-            if (sidebar_[i]->type() == declaration_->initial) {
-                sidebar_index_ = i + 1;
+    if (m_declaration && first) {
+        for (std::size_t i = 0; i < m_sidebar.size(); ++i) {
+            if (m_sidebar[i]->type() == m_declaration->initial) {
+                m_sidebarIndex = i + 1;
             }
         }
     }
-    explorer_ = tree_.pin_left(sidebar_width_.value_or(declaration_ ? declaration_->width : 30));
-    buffers_[explorer_] = std::make_shared<Explorer>(*this);
+    m_explorer = m_tree.pinLeft(m_sidebarWidth.value_or(m_declaration ? m_declaration->width : 30));
+    m_buffers[m_explorer] = std::make_shared<Explorer>(*this);
     relayout();
-    return take_focus ? select_sidebar(0) : CommandResult{};
+    return takeFocus ? selectSidebar(0) : CommandResult{};
 }
 
-CommandResult Workspace::toggle_explorer() {
-    if (is_explorer(focused_) && buffer(focused_) == buffers_.at(explorer_).get()) {
+CommandResult Workspace::toggleExplorer() {
+    if (isExplorer(m_focused) && buffer(m_focused) == m_buffers.at(m_explorer).get()) {
         return close();
     }
     return explore();
 }
 
-CommandResult Workspace::open_file(const std::filesystem::path& path) {
-    if (finder_mode_) {
-        return open_resource(path);
+CommandResult Workspace::openFile(const std::filesystem::path& path) {
+    if (m_finderMode) {
+        return openResource(path);
     }
-    return open_text(path);
+    return openText(path);
 }
 
-CommandResult Workspace::open_text(const std::filesystem::path& path) {
-    if (page_) {
-        if (auto r = switch_page("Editor"); !r.ok) {
+CommandResult Workspace::openText(const std::filesystem::path& path) {
+    if (m_page) {
+        if (auto r = switchPage("Editor"); !r.ok) {
             return r;
         }
     }
-    WindowId target = texts_.contains(last_text_) ? last_text_
-                      : texts_.empty()            ? kNoWindow
-                                                  : texts_.begin()->first;
-    if (finder_mode_) {
+    WindowId target = m_texts.contains(m_lastText) ? m_lastText
+                      : m_texts.empty()            ? kNoWindow
+                                                   : m_texts.begin()->first;
+    if (m_finderMode) {
         auto same = [&](const auto& t) {
-            return !t->state().path.empty() && (root_ / t->state().path).lexically_normal() == path;
+            return !t->state().path.empty() && (m_root / t->state().path).lexically_normal() == path;
         };
-        if (target && same(texts_.at(target))) {
+        if (target && same(m_texts.at(target))) {
             return focus(target);
         }
-        for (const auto& [id, t] : texts_) {
+        for (const auto& [id, t] : m_texts) {
             if (same(t)) {
                 return focus(id);
             }
         }
-        for (auto& [id, docs] : hidden_) {
+        for (auto& [id, docs] : m_hidden) {
             for (std::size_t i = 0; i < docs.size(); ++i) {
                 if (same(docs[i])) {
-                    return activate_document(id, i);
+                    return activateDocument(id, i);
                 }
             }
         }
-        if (target && (!texts_.at(target)->state().path.empty() || texts_.at(target)->state().modified)) {
+        if (target && (!m_texts.at(target)->state().path.empty() || m_texts.at(target)->state().modified)) {
             std::shared_ptr<TextBuffer> next;
             if (auto r = detail::guarded(
                     [&] {
-                        next = text_->create_view();
+                        next = m_text->createView();
                         return CommandResult{};
                     },
                     [](const char* what) { return CommandResult{false, what}; });
@@ -1773,127 +1773,127 @@ CommandResult Workspace::open_text(const std::filesystem::path& path) {
                 return r;
             }
             if (auto r = next->edit(path.string()); !r.ok) {
-                text_->close(*next, true);
+                m_text->close(*next, true);
                 focus(target);
                 return r;
             }
-            auto& docs = hidden_[target];
+            auto& docs = m_hidden[target];
             docs.push_back(next);
-            return activate_document(target, docs.size() - 1);
+            return activateDocument(target, docs.size() - 1);
         }
     }
     if (target == kNoWindow) {
         // No text window: a new one opens right of the explorer.
-        if (!text_) {
+        if (!m_text) {
             return {false, "No text backend"};
         }
         std::shared_ptr<TextBuffer> view;
         if (auto r = detail::guarded(
                 [&] {
-                    view = text_->create_view();
+                    view = m_text->createView();
                     return CommandResult{};
                 },
                 [](const char* what) { return CommandResult{false, what}; });
             !r.ok) {
             return r;
         }
-        target = tree_.split_root(SplitAxis::vertical);
-        texts_[target] = view;
+        target = m_tree.splitRoot(SplitAxis::Vertical);
+        m_texts[target] = view;
         relayout();
     }
     if (auto r = focus(target); !r.ok) {
         return r;
     }
-    return current_text()->edit(path.string());
+    return currentText()->edit(path.string());
 }
 
 // The explorer marks the file of the last text window active and unsaved files [+].
-void Workspace::sync_explorer() {
-    if (!files_) {
+void Workspace::syncExplorer() {
+    if (!m_files) {
         return;
     }
-    for (auto& item : files_->view().items) {
+    for (auto& item : m_files->view().items) {
         item.dirty = false;
     }
-    for (const auto& [id, docs] : hidden_) {
+    for (const auto& [id, docs] : m_hidden) {
         for (const auto& t : docs) {
             if (t->state().modified && !t->state().path.empty()) {
-                files_->set_dirty(std::filesystem::path(t->state().path).lexically_normal(), true);
+                m_files->setDirty(std::filesystem::path(t->state().path).lexically_normal(), true);
             }
         }
     }
-    const auto& texts = page_ ? pages_.front().texts : texts_;
+    const auto& texts = m_page ? m_pages.front().texts : m_texts;
     for (const auto& [id, view] : texts) {
         if (view->state().modified && !view->state().path.empty()) {
-            files_->set_dirty(std::filesystem::path(view->state().path).lexically_normal(), true);
+            m_files->setDirty(std::filesystem::path(view->state().path).lexically_normal(), true);
         }
     }
-    if (auto it = texts.find(page_ ? pages_.front().last_text : last_text_);
+    if (auto it = texts.find(m_page ? m_pages.front().lastText : m_lastText);
         it != texts.end() && !it->second->state().path.empty()) {
-        files_->view().active =
-            files_->find(std::filesystem::path(it->second->state().path).lexically_normal());
+        m_files->view().active =
+            m_files->find(std::filesystem::path(it->second->state().path).lexically_normal());
     }
 }
 
-void Workspace::init_menu() {
-    bar_ = MenuBar{};
-    bar_.name = options_.name;
-    bar_.tagline = options_.tagline;
-    bar_.add("Edit", {.label = "Split window", .command = "split", .keys = "<C-w>s"});
-    bar_.add("Edit", {.label = "Split vertically", .command = "vsplit", .keys = "<C-w>v"});
-    bar_.add_separator("Edit");
-    bar_.add("Edit", {.label = "Close window", .command = "close", .keys = "<C-w>c"});
-    bar_.add("Edit", {.label = "Only this window", .command = "only", .keys = "<C-w>o"});
-    bar_.add_separator("Edit");
-    bar_.add("Edit", {.label = "Quit", .command = "qall", .keys = ":qa"});
-    bar_.add("Files", {.label = "Explorer", .command = "Explore", .keys = "<leader>e"});
-    bar_.add("Files", {.label = "Settings", .command = "Settings"});
-    bar_.add("Files", {.label = "Reload config", .command = "ReloadConfig"});
-    bar_.add("Help", {.label = "Which key", .command = "WhichKey", .keys = "<leader>?"});
-    bar_.add("Help", {.label = "Keymaps", .command = "Keymaps"});
-    bar_.add("Help", {.label = "Command list", .command = "help", .keys = ":help"});
-    sync_menu_bar(bar_, registry_);
+void Workspace::initMenu() {
+    m_bar = MenuBar{};
+    m_bar.name = m_options.name;
+    m_bar.tagline = m_options.tagline;
+    m_bar.add("Edit", {.label = "Split window", .command = "split", .keys = "<C-w>s"});
+    m_bar.add("Edit", {.label = "Split vertically", .command = "vsplit", .keys = "<C-w>v"});
+    m_bar.addSeparator("Edit");
+    m_bar.add("Edit", {.label = "Close window", .command = "close", .keys = "<C-w>c"});
+    m_bar.add("Edit", {.label = "Only this window", .command = "only", .keys = "<C-w>o"});
+    m_bar.addSeparator("Edit");
+    m_bar.add("Edit", {.label = "Quit", .command = "qall", .keys = ":qa"});
+    m_bar.add("Files", {.label = "Explorer", .command = "Explore", .keys = "<leader>e"});
+    m_bar.add("Files", {.label = "Settings", .command = "Settings"});
+    m_bar.add("Files", {.label = "Reload config", .command = "ReloadConfig"});
+    m_bar.add("Help", {.label = "Which key", .command = "WhichKey", .keys = "<leader>?"});
+    m_bar.add("Help", {.label = "Keymaps", .command = "Keymaps"});
+    m_bar.add("Help", {.label = "Command list", .command = "help", .keys = ":help"});
+    syncMenuBar(m_bar, m_registry);
 }
 
-void Workspace::update_menu() {
-    bar_.current = menu_bar_find(bar_, "Edit");
-    if (help_.open) {
-        bar_.current = menu_bar_find(bar_, "Help");
-    } else if (const Buffer* b = buffer(focused_); b && !b->menu().empty()) {
-        bar_.current = menu_bar_find(bar_, b->menu());
+void Workspace::updateMenu() {
+    m_bar.current = menuBarFind(m_bar, "Edit");
+    if (m_help.open) {
+        m_bar.current = menuBarFind(m_bar, "Help");
+    } else if (const Buffer* b = buffer(m_focused); b && !b->menu().empty()) {
+        m_bar.current = menuBarFind(m_bar, b->menu());
     }
-    if (menu_state_.open >= static_cast<int>(bar_.menus.size())) {
-        menu_bar_close(menu_state_);
+    if (m_menuState.open >= static_cast<int>(m_bar.menus.size())) {
+        menuBarClose(m_menuState);
     }
-    sync_menu_bar(bar_, registry_);
+    syncMenuBar(m_bar, m_registry);
 }
 
 // The text backend's completion popup under the cursor row of the focused window.
-void Workspace::draw_text_popup(Canvas& canvas, const CellMetrics& m) const {
-    if (!text_ || !current_text() || !text_->popup().visible || input_.console_open()) {
+void Workspace::drawTextPopup(Canvas& canvas, const CellMetrics& m) const {
+    if (!m_text || !currentText() || !m_text->popup().visible || m_input.consoleOpen()) {
         return;
     }
-    const auto& popup = text_->popup();
+    const auto& popup = m_text->popup();
     const auto it =
-        std::find_if(views_.begin(), views_.end(), [&](const WindowView& v) { return v.id == focused_; });
-    if (it == views_.end()) {
+        std::find_if(m_views.begin(), m_views.end(), [&](const WindowView& v) { return v.id == m_focused; });
+    if (it == m_views.end()) {
         return;
     }
     const int rows = std::min(static_cast<int>(popup.entries.size()), it->cells.rows);
     const int first = std::max(0, popup.selected - rows + 1);
-    const int y0 = it->px.y + std::clamp(popup.row + 1, 0, std::max(0, it->cells.rows - rows)) * m.cell_h();
+    const int y0 = it->px.y + std::clamp(popup.row + 1, 0, std::max(0, it->cells.rows - rows)) * m.cellH();
     for (int row = 0; row < rows; ++row) {
         const int index = first + row;
         if (index >= static_cast<int>(popup.entries.size())) {
             break;
         }
-        const Rect rect{it->px.x, y0 + row * m.cell_h(), it->px.w, m.cell_h()};
-        canvas.fill(rect, index == popup.selected ? Token::line : Token::chrome);
+        const Rect rect{it->px.x, y0 + row * m.cellH(), it->px.w, m.cellH()};
+        canvas.fill(rect, index == popup.selected ? Token::Line : Token::Chrome);
         canvas.text(rect.x,
                     rect.y,
                     rect.h,
-                    FontRole::grid,
-                    Token::text,
+                    FontRole::Grid,
+                    Token::Text,
                     ellipsize((index == popup.selected ? "> " : "  ") +
                                   popup.entries[static_cast<std::size_t>(index)],
                               it->cells.cols));
@@ -1903,59 +1903,59 @@ void Workspace::draw_text_popup(Canvas& canvas, const CellMetrics& m) const {
 void Workspace::frame(Canvas& canvas, Canvas& over, int width, int height) {
     const auto& theme = canvas.theme();
     const auto& m = canvas.metrics();
-    update_menu();
-    const int cmd_h = command_line_height(m), status_h = status_line_height(theme, m);
-    const int menu_h = std::min(height, menu_bar_height(theme, m));
-    menu_layout_ = layout_menu_bar(bar_, menu_state_, {0, 0, width, menu_h}, {0, 0, width, height}, theme, m);
-    draw_menu_bar(canvas, menu_layout_);
-    const Rect area{0, menu_h, width, std::max(0, height - menu_h - status_h - cmd_h)};
-    area_ = area;
-    cell_w_ = m.cell_w();
-    cell_h_ = m.cell_h();
-    grid_ = grid_for(area, m);
-    auto& page = pages_[page_];
-    if (page.size_pending && grid_.cols > 0) {
-        const auto before = tree_.layout(grid_);
+    updateMenu();
+    const int cmdH = commandLineHeight(m), statusH = statusLineHeight(theme, m);
+    const int menuH = std::min(height, menuBarHeight(theme, m));
+    m_menuLayout = layoutMenuBar(m_bar, m_menuState, {0, 0, width, menuH}, {0, 0, width, height}, theme, m);
+    drawMenuBar(canvas, m_menuLayout);
+    const Rect area{0, menuH, width, std::max(0, height - menuH - statusH - cmdH)};
+    m_area = area;
+    m_cellW = m.cellW();
+    m_cellH = m.cellH();
+    m_grid = gridFor(area, m);
+    auto& page = m_pages[m_page];
+    if (page.sizePending && m_grid.cols > 0) {
+        const auto before = m_tree.layout(m_grid);
         if (const auto* right = before.find(1);
-            right && (declaration_ || right->rect.cols > page.right_width)) {
-            const auto* center = before.find(focused_);
-            const auto maximum = center && center->id != 1 && !is_explorer(center->id)
+            right && (m_declaration || right->rect.cols > page.rightWidth)) {
+            const auto* center = before.find(m_focused);
+            const auto maximum = center && center->id != 1 && !isExplorer(center->id)
                                      ? std::max(right->rect.cols, right->rect.cols + center->rect.cols - 18)
                                      : right->rect.cols;
-            tree_.set_size(1, SplitAxis::vertical, std::min(page.right_width, maximum), grid_);
+            m_tree.setSize(1, SplitAxis::Vertical, std::min(page.rightWidth, maximum), m_grid);
         }
-        page.size_pending = false;
+        page.sizePending = false;
     }
-    layout_ = tree_.layout(grid_);
-    views_ = draw_split_view(canvas, layout_, grid_, area);
-    if (!finder_mode_) {
-        draw_workspace_tabs(canvas);
+    m_layout = m_tree.layout(m_grid);
+    m_views = drawSplitView(canvas, m_layout, m_grid, area);
+    if (!m_finderMode) {
+        drawWorkspaceTabs(canvas);
     }
-    const bool overlay = input_.console_open() || input_.host_command_active() || help_.open || finder_open();
-    for (auto view : views_) {
-        if (is_explorer(view.id) && !sidebar_.empty() && view.cells.rows >= 2) {
-            draw_tabs(canvas, view);
+    const bool overlay = m_input.consoleOpen() || m_input.hostCommandActive() || m_help.open || finderOpen();
+    for (auto view : m_views) {
+        if (isExplorer(view.id) && !m_sidebar.empty() && view.cells.rows >= 2) {
+            drawTabs(canvas, view);
         }
-        const bool focused = view.id == focused_ && !overlay;
+        const bool focused = view.id == m_focused && !overlay;
         if (const auto t = text(view.id); t && !buffer(view.id)) {
-            if (text_ && text_->alive()) {
-                show_result(t->resize(view.cells.cols, view.cells.rows));
+            if (m_text && m_text->alive()) {
+                showResult(t->resize(view.cells.cols, view.cells.rows));
             }
-            draw_text_view(
-                canvas, t->state(), view.px, focused, blink_.visible(theme, input_.mode(), focused, now_));
+            drawTextView(
+                canvas, t->state(), view.px, focused, m_blink.visible(theme, m_input.mode(), focused, m_now));
         } else if (Buffer* b = buffer(view.id)) {
             b->draw(canvas, view.px, focused);
         }
     }
-    if (!input_.console_open()) {
-        draw_focus_outline(canvas, views_, focused_);
+    if (!m_input.consoleOpen()) {
+        drawFocusOutline(canvas, m_views, m_focused);
     }
 
     StatusLine status;
-    if (const Buffer* b = buffer(focused_)) {
+    if (const Buffer* b = buffer(m_focused)) {
         status = b->status();
     } else {
-        const auto t = current_text();
+        const auto t = currentText();
         status.name = t && !t->state().path.empty()
                           ? std::filesystem::path(t->state().path).filename().string()
                           : "[No Name]";
@@ -1964,63 +1964,63 @@ void Workspace::frame(Canvas& canvas, Canvas& over, int width, int height) {
             status.fields = {std::to_string(t->state().line) + ":" + std::to_string(t->state().column)};
         }
     }
-    status.mode = input_.mode();
-    const Rect status_rect{0, area.bottom(), width, status_h};
-    if (finder_mode_) {
-        status.fields.insert(status.fields.begin(), "[" + pages_[page_].name + "]");
-        if (auto it = assets_.find(pages_[page_].name); it != assets_.end()) {
-            status.name = it->second.lexically_relative(root_).string();
-            status.dirty = catalog_.dirty && catalog_.dirty(it->second);
+    status.mode = m_input.mode();
+    const Rect statusRect{0, area.bottom(), width, statusH};
+    if (m_finderMode) {
+        status.fields.insert(status.fields.begin(), "[" + m_pages[m_page].name + "]");
+        if (auto it = m_assets.find(m_pages[m_page].name); it != m_assets.end()) {
+            status.name = it->second.lexically_relative(m_root).string();
+            status.dirty = m_catalog.dirty && m_catalog.dirty(it->second);
         }
     }
-    const auto status_layout = layout_status_line(status, status_rect, theme, m);
-    workspace_button_ = finder_mode_ && status_layout.cells.size() > 2 ? status_layout.cells[2].rect : Rect{};
-    draw_status_line(canvas, status_layout);
+    const auto statusLayout = layoutStatusLine(status, statusRect, theme, m);
+    m_workspaceButton = m_finderMode && statusLayout.cells.size() > 2 ? statusLayout.cells[2].rect : Rect{};
+    drawStatusLine(canvas, statusLayout);
 
-    auto command = command_line_view(input_);
-    if (text_ && text_->prompt().visible && !input_.host_command_active() && !input_.console_open()) {
-        const auto& prompt = text_->prompt();
-        command.mode = Mode::command;
+    auto command = commandLineView(m_input);
+    if (m_text && m_text->prompt().visible && !m_input.hostCommandActive() && !m_input.consoleOpen()) {
+        const auto& prompt = m_text->prompt();
+        command.mode = Mode::Command;
         command.text = prompt.prefix + prompt.text;
         command.cursor =
-            codepoint_count(prompt.prefix + prompt.text.substr(0, static_cast<std::size_t>(prompt.cursor)));
+            codepointCount(prompt.prefix + prompt.text.substr(0, static_cast<std::size_t>(prompt.cursor)));
     }
-    const Rect command_rect{0, status_rect.bottom(), width, cmd_h};
-    draw_command_line(canvas, layout_command_line(command, command_rect, theme, m));
-    draw_text_popup(over, m);
-    if (input_.console_open()) {
-        draw_console(
+    const Rect commandRect{0, statusRect.bottom(), width, cmdH};
+    drawCommandLine(canvas, layoutCommandLine(command, commandRect, theme, m));
+    drawTextPopup(over, m);
+    if (m_input.consoleOpen()) {
+        drawConsole(
             over,
-            layout_console(input_.console_log(), input_.console_input(), {0, 0, width, height}, theme, m));
+            layoutConsole(m_input.consoleLog(), m_input.consoleInput(), {0, 0, width, height}, theme, m));
     }
-    if (help_.open) {
-        help_layout_ = layout_key_help(help_, {0, 0, width, height}, theme, m);
-        help_.scroll = help_layout_.scroll;
-        draw_key_help(over, help_layout_);
+    if (m_help.open) {
+        m_helpLayout = layoutKeyHelp(m_help, {0, 0, width, height}, theme, m);
+        m_help.scroll = m_helpLayout.scroll;
+        drawKeyHelp(over, m_helpLayout);
     }
-    if (wk_.open) {
-        Rect anchor{0, menu_h, width, area.h};
-        for (const auto& v : views_) {
-            if (v.id == focused_) {
+    if (m_wk.open) {
+        Rect anchor{0, menuH, width, area.h};
+        for (const auto& v : m_views) {
+            if (v.id == m_focused) {
                 anchor = v.px;
             }
         }
-        wk_layout_ = layout_which_key(wk_, anchor, {0, 0, width, height}, theme, m);
-        draw_which_key(over, wk_layout_);
+        m_wkLayout = layoutWhichKey(m_wk, anchor, {0, 0, width, height}, theme, m);
+        drawWhichKey(over, m_wkLayout);
     } else {
-        wk_layout_ = {};
+        m_wkLayout = {};
     }
-    draw_menu_popup(over, menu_layout_);
-    if (finder_open()) {
-        finder_.draw(over, area, scopes_, *finder_scope_);
+    drawMenuPopup(over, m_menuLayout);
+    if (finderOpen()) {
+        m_finder.draw(over, area, m_scopes, *m_finderScope);
     }
 }
 
-void Workspace::register_buffer(std::string type, BufferFactory factory) {
-    factories_[std::move(type)] = std::move(factory);
+void Workspace::registerBuffer(std::string type, BufferFactory factory) {
+    m_factories[std::move(type)] = std::move(factory);
 }
 
-void Workspace::replace_panels(std::string_view type, const BufferFactory& factory) {
+void Workspace::replacePanels(std::string_view type, const BufferFactory& factory) {
     auto replace = [&](auto& buffers) {
         for (auto& [id, panel] : buffers) {
             if (panel && panel->type() == type) {
@@ -2028,33 +2028,33 @@ void Workspace::replace_panels(std::string_view type, const BufferFactory& facto
             }
         }
     };
-    replace(buffers_);
-    for (auto& page : pages_) {
+    replace(m_buffers);
+    for (auto& page : m_pages) {
         replace(page.buffers);
     }
 }
 
-std::string Workspace::save_layout() const {
-    const auto& editor = pages_.front();
-    const auto& tree = page_ ? editor.tree : tree_;
-    const auto& texts = page_ ? editor.texts : texts_;
-    const auto& buffers = page_ ? editor.buffers : buffers_;
-    const auto focus_id = page_ ? editor.focus : focused_;
-    const auto side = page_ ? editor.explorer : explorer_;
+std::string Workspace::saveLayout() const {
+    const auto& editor = m_pages.front();
+    const auto& tree = m_page ? editor.tree : m_tree;
+    const auto& texts = m_page ? editor.texts : m_texts;
+    const auto& buffers = m_page ? editor.buffers : m_buffers;
+    const auto focusId = m_page ? editor.focus : m_focused;
+    const auto side = m_page ? editor.explorer : m_explorer;
     std::ostringstream out;
     out << "korin-ui-layout 1\n";
-    if (page_) {
-        out << "page 1 " << workspace_tab() << '\n';
+    if (m_page) {
+        out << "page 1 " << workspaceTab() << '\n';
     }
-    if (tree.contains(focus_id)) {
-        out << "focus " << focus_id << '\n';
+    if (tree.contains(focusId)) {
+        out << "focus " << focusId << '\n';
     }
     for (const WindowId id : tree.windows()) {
         std::string line;
         if (texts.contains(id)) {
             line = "text " + std::to_string(id) + " " + texts.at(id)->state().path;
-        } else if (id == side && files_) {
-            line = "explorer " + std::to_string(id) + " " + files_->root().string();
+        } else if (id == side && m_files) {
+            line = "explorer " + std::to_string(id) + " " + m_files->root().string();
         } else if (const Buffer* b = buffers.contains(id) ? buffers.at(id).get() : nullptr;
                    b && !b->type().empty()) {
             line = "buffer " + std::to_string(id) + " " + b->type();
@@ -2068,15 +2068,15 @@ std::string Workspace::save_layout() const {
             return {}; // would break the file
         }
         out << line << '\n';
-        if (id == side && sidebar_index_) {
-            out << "active " << id << " " << sidebar_[sidebar_index_ - 1]->type() << '\n';
+        if (id == side && m_sidebarIndex) {
+            out << "active " << id << " " << m_sidebar[m_sidebarIndex - 1]->type() << '\n';
         }
     }
     out << "tree\n" << tree.serialize();
     return out.str();
 }
 
-CommandResult Workspace::load_layout(std::string_view text, bool force) {
+CommandResult Workspace::loadLayout(std::string_view text, bool force) {
     constexpr std::string_view kBad = "E9011: Not a korin layout";
 
     struct Entry {
@@ -2086,33 +2086,33 @@ CommandResult Workspace::load_layout(std::string_view text, bool force) {
     std::map<WindowId, Entry> entries;
     std::string page = "Editor";
     std::map<WindowId, std::string> active;
-    WindowId want_focus = kNoWindow;
+    WindowId wantFocus = kNoWindow;
     std::istringstream in{std::string(text)};
     std::string line;
     if (!std::getline(in, line) || trim(line) != "korin-ui-layout 1") {
         return {false, std::string(kBad)};
     }
-    bool tree_found = false;
+    bool treeFound = false;
     while (std::getline(in, line)) {
         if (trim(line) == "tree") {
-            tree_found = true;
+            treeFound = true;
             break;
         }
         const auto sp = line.find(' ');
         const std::string kind = line.substr(0, sp);
         std::string rest = sp == std::string::npos ? "" : line.substr(sp + 1);
         const auto sp2 = rest.find(' ');
-        const auto parsed_id = detail::parse_int<long long>(std::string_view(rest).substr(0, sp2));
-        if (!parsed_id) {
+        const auto parsedId = detail::parseInt<long long>(std::string_view(rest).substr(0, sp2));
+        if (!parsedId) {
             return {false, std::string(kBad)};
         }
-        const long long id = *parsed_id;
+        const long long id = *parsedId;
         if (id <= 0 || id > 0xFFFFFFFFll) {
             return {false, std::string(kBad)};
         }
         const std::string tail = sp2 == std::string::npos ? "" : rest.substr(sp2 + 1);
         if (kind == "focus") {
-            want_focus = static_cast<WindowId>(id);
+            wantFocus = static_cast<WindowId>(id);
         } else if (kind == "page") {
             page = tail;
         } else if (kind == "active") {
@@ -2123,61 +2123,61 @@ CommandResult Workspace::load_layout(std::string_view text, bool force) {
             return {false, std::string(kBad)};
         }
     }
-    if (!tree_found) {
+    if (!treeFound) {
         return {false, std::string(kBad)};
     }
-    std::ostringstream tree_text;
-    tree_text << in.rdbuf();
-    auto tree = LayoutTree::parse(tree_text.str());
+    std::ostringstream treeText;
+    treeText << in.rdbuf();
+    auto tree = LayoutTree::parse(treeText.str());
     if (!tree) {
         return {false, std::string(kBad) + ": bad window tree"};
     }
-    if (!force && hidden_dirty()) {
+    if (!force && hiddenDirty()) {
         return {false, "E37: Hidden document has unsaved changes"};
     }
 
     if (!force) {
-        for (const auto& [id, view] : page_ ? pages_.front().texts : texts_) {
+        for (const auto& [id, view] : m_page ? m_pages.front().texts : m_texts) {
             if (view->state().modified) {
                 return {false, "E37: No write since last change (add ! to override)"};
             }
         }
     }
 
-    if (auto result = show_workspace_tab("Editor"); !result.ok) {
+    if (auto result = showWorkspaceTab("Editor"); !result.ok) {
         return result;
     }
-    for (std::size_t i = 1; i < pages_.size(); ++i) {
-        auto& p = pages_[i];
-        p = Page{p.name, p.center, p.right, p.right_width};
+    for (std::size_t i = 1; i < m_pages.size(); ++i) {
+        auto& p = m_pages[i];
+        p = Page{p.name, p.center, p.right, p.rightWidth};
     }
     // Everything shown now goes; the file's windows replace it.
-    discard_hidden();
-    input_.set_text_buffer(nullptr);
-    for (const auto& [id, view] : texts_) {
-        if (text_) {
-            text_->close(*view, true);
+    discardHidden();
+    m_input.setTextBuffer(nullptr);
+    for (const auto& [id, view] : m_texts) {
+        if (m_text) {
+            m_text->close(*view, true);
         }
     }
-    texts_.clear();
-    buffers_.clear();
-    sidebar_index_ = 0;
-    explorer_ = previous_ = last_text_ = kNoWindow;
-    help_.open = wk_.open = false;
-    tree_ = std::move(*tree);
+    m_texts.clear();
+    m_buffers.clear();
+    m_sidebarIndex = 0;
+    m_explorer = m_previous = m_lastText = kNoWindow;
+    m_help.open = m_wk.open = false;
+    m_tree = std::move(*tree);
     relayout();
 
     std::vector<std::string> problems;
-    const auto new_text = [&](WindowId id, const std::string& path) {
-        if (!text_) {
+    const auto newText = [&](WindowId id, const std::string& path) {
+        if (!m_text) {
             return;
         }
         detail::guarded(
             [&] {
-                auto view = text_->create_view();
-                texts_[id] = view;
-                if (last_text_ == kNoWindow) {
-                    last_text_ = id;
+                auto view = m_text->createView();
+                m_texts[id] = view;
+                if (m_lastText == kNoWindow) {
+                    m_lastText = id;
                 }
                 if (!path.empty()) {
                     if (auto r = view->edit(path); !r.ok) {
@@ -2187,55 +2187,55 @@ CommandResult Workspace::load_layout(std::string_view text, bool force) {
             },
             [&](const char* what) { problems.push_back(what); });
     };
-    for (const WindowId id : tree_.windows()) {
+    for (const WindowId id : m_tree.windows()) {
         const auto it = entries.find(id);
         const Entry e = it == entries.end() ? Entry{"empty", ""} : it->second;
         if (e.kind == "text") {
-            new_text(id, e.rest);
-        } else if (e.kind == "explorer" && explorer_ == kNoWindow) {
+            newText(id, e.rest);
+        } else if (e.kind == "explorer" && m_explorer == kNoWindow) {
             namespace fs = std::filesystem;
             std::error_code ec;
             const fs::path root = fs::is_directory(e.rest, ec) ? fs::path(e.rest) : fs::current_path(ec);
-            files_ = std::make_unique<FileTree>(root.lexically_normal());
-            explorer_ = id;
-            buffers_[id] = std::make_shared<Explorer>(*this);
-            setup_sidebar();
+            m_files = std::make_unique<FileTree>(root.lexically_normal());
+            m_explorer = id;
+            m_buffers[id] = std::make_shared<Explorer>(*this);
+            setupSidebar();
         } else if (e.kind == "buffer") {
             const auto sp = e.rest.find(' ');
             const std::string type = e.rest.substr(0, sp);
             const std::string state = sp == std::string::npos ? "" : e.rest.substr(sp + 1);
             std::shared_ptr<Buffer> b;
-            if (const auto f = factories_.find(type); f != factories_.end() && f->second) {
+            if (const auto f = m_factories.find(type); f != m_factories.end() && f->second) {
                 b = f->second(state);
             }
             if (b) {
-                buffers_[id] = std::move(b);
+                m_buffers[id] = std::move(b);
             } else {
                 problems.push_back("no buffer type \"" + type + "\"");
-                new_text(id, {});
+                newText(id, {});
             }
         } else {
-            new_text(id, {});
+            newText(id, {});
         }
-        if (is_explorer(id) && active.contains(id)) {
-            for (std::size_t i = 0; i < sidebar_.size(); ++i) {
-                if (sidebar_[i]->type() == active.at(id)) {
-                    sidebar_index_ = i + 1;
+        if (isExplorer(id) && active.contains(id)) {
+            for (std::size_t i = 0; i < m_sidebar.size(); ++i) {
+                if (m_sidebar[i]->type() == active.at(id)) {
+                    m_sidebarIndex = i + 1;
                 }
             }
         }
     }
-    focused_ = kNoWindow;
-    const WindowId first = tree_.windows().front();
-    WindowId target = tree_.contains(want_focus) ? want_focus : first;
+    m_focused = kNoWindow;
+    const WindowId first = m_tree.windows().front();
+    WindowId target = m_tree.contains(wantFocus) ? wantFocus : first;
     focus(target);
-    if (auto result = show_workspace_tab(page); !result.ok) {
+    if (auto result = showWorkspaceTab(page); !result.ok) {
         problems.push_back(result.message);
     }
-    back_.clear();
-    forward_.clear();
-    assets_.clear();
-    recent_.clear();
+    m_back.clear();
+    m_forward.clear();
+    m_assets.clear();
+    m_recent.clear();
     if (!problems.empty()) {
         std::string msg = "layout loaded with problems: " + problems.front();
         if (problems.size() > 1) {
@@ -2243,7 +2243,7 @@ CommandResult Workspace::load_layout(std::string_view text, bool force) {
         }
         return {false, msg};
     }
-    return {true, "layout loaded: " + std::to_string(tree_.window_count()) + " windows"};
+    return {true, "layout loaded: " + std::to_string(m_tree.windowCount()) + " windows"};
 }
 
 } // namespace kr::ui

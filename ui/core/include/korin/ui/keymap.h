@@ -41,19 +41,19 @@ class Keymap {
     bool del(const std::vector<KeyEvent>& lhs);
     const KeyAction* find(const std::vector<KeyEvent>& lhs) const;
     // True if some mapping is longer than `seq` and starts with it.
-    bool has_longer(const std::vector<KeyEvent>& seq) const;
+    bool hasLonger(const std::vector<KeyEvent>& seq) const;
 
-    bool empty() const { return maps_.empty(); }
+    bool empty() const { return m_maps.empty(); }
 
-    const std::map<std::vector<KeyEvent>, KeyAction, KeyOrder>& all() const { return maps_; }
+    const std::map<std::vector<KeyEvent>, KeyAction, KeyOrder>& all() const { return m_maps; }
 
   private:
-    std::map<std::vector<KeyEvent>, KeyAction, KeyOrder> maps_;
+    std::map<std::vector<KeyEvent>, KeyAction, KeyOrder> m_maps;
 };
 
 struct KeyFeed {
-    enum class Kind : unsigned char { matched, unmapped, cancelled };
-    Kind kind = Kind::unmapped;
+    enum class Kind : unsigned char { Matched, Unmapped, Cancelled };
+    Kind kind = Kind::Unmapped;
     KeyAction action;           // matched: a copy, safe if the map changes
     int count = 0;              // matched: 0 if no count was typed
     std::vector<KeyEvent> keys; // unmapped: handle these without mapping
@@ -64,29 +64,29 @@ class KeySequencer {
     // Feeds one key. Returns what is now resolved, in order; empty while waiting.
     // `counts` enables leading-digit counts (Normal mode). <Esc> with something
     // pending cancels it.
-    std::vector<KeyFeed> feed(const Keymap& map, const KeyEvent& ev, std::int64_t now_ms, bool counts);
-    // Resolves a pending sequence once `timeout_ms` has passed since the last key.
-    std::vector<KeyFeed> timeout(const Keymap& map, std::int64_t now_ms, int timeout_ms);
+    std::vector<KeyFeed> feed(const Keymap& map, const KeyEvent& ev, std::int64_t nowMs, bool counts);
+    // Resolves a pending sequence once `timeoutMs` has passed since the last key.
+    std::vector<KeyFeed> timeout(const Keymap& map, std::int64_t nowMs, int timeoutMs);
     // When timeout() would resolve something; -1 if no keys are pending.
-    std::int64_t deadline(int timeout_ms) const;
+    std::int64_t deadline(int timeoutMs) const;
     // The count and keys typed so far, in vim notation ("3<C-w>").
     std::string pending() const;
 
-    const std::vector<KeyEvent>& pending_sequence() const { return keys_; }
+    const std::vector<KeyEvent>& pendingSequence() const { return m_keys; }
 
-    int pending_count() const { return count_; }
+    int pendingCount() const { return m_count; }
 
     // When the last key came in (valid while keys are pending).
-    std::int64_t last_key_ms() const { return last_ms_; }
+    std::int64_t lastKeyMs() const { return m_lastMs; }
 
     void reset();
 
   private:
     std::vector<KeyFeed> resolve(const Keymap& map, bool final);
 
-    std::vector<KeyEvent> keys_;
-    int count_ = 0;
-    std::int64_t last_ms_ = 0;
+    std::vector<KeyEvent> m_keys;
+    int m_count = 0;
+    std::int64_t m_lastMs = 0;
 };
 
 } // namespace kr::ui

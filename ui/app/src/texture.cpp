@@ -33,12 +33,12 @@ void barrier(VkCommandBuffer cmd, VkImage image, VkImageLayout from, VkImageLayo
 } // namespace
 
 Texture::Texture(VkContext& vk, int width, int height, std::span<const std::uint8_t> rgba, bool nearest)
-    : device_(vk.device()), width_(width), height_(height) {
+    : m_device(vk.device()), m_width(width), m_height(height) {
     const auto bytes = static_cast<VkDeviceSize>(width) * static_cast<VkDeviceSize>(height) * 4;
     if (width <= 0 || height <= 0 || rgba.size() != bytes) {
         throw std::invalid_argument("korin ui: Texture needs width * height * 4 bytes");
     }
-    const VkFormat format = vk.srgb_target() ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
+    const VkFormat format = vk.srgbTarget() ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
 
     VkImageCreateInfo ii{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
     ii.imageType = VK_IMAGE_TYPE_2D;
@@ -48,59 +48,59 @@ Texture::Texture(VkContext& vk, int width, int height, std::span<const std::uint
     ii.samples = VK_SAMPLE_COUNT_1_BIT;
     ii.tiling = VK_IMAGE_TILING_OPTIMAL;
     ii.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-    check(vkCreateImage(device_, &ii, nullptr, &image_), "vkCreateImage(texture)");
+    check(vkCreateImage(m_device, &ii, nullptr, &m_image), "vkCreateImage(texture)");
     VkMemoryRequirements req;
-    vkGetImageMemoryRequirements(device_, image_, &req);
+    vkGetImageMemoryRequirements(m_device, m_image, &req);
     VkMemoryAllocateInfo ai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
     ai.allocationSize = req.size;
-    ai.memoryTypeIndex = vk.memory_type(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-    check(vkAllocateMemory(device_, &ai, nullptr, &memory_), "vkAllocateMemory(texture)");
-    vkBindImageMemory(device_, image_, memory_, 0);
+    ai.memoryTypeIndex = vk.memoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    check(vkAllocateMemory(m_device, &ai, nullptr, &m_memory), "vkAllocateMemory(texture)");
+    vkBindImageMemory(m_device, m_image, m_memory, 0);
 
     VkBuffer staging = VK_NULL_HANDLE;
-    VkDeviceMemory staging_memory = VK_NULL_HANDLE;
+    VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
     VkBufferCreateInfo bi{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
     bi.size = bytes;
     bi.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-    check(vkCreateBuffer(device_, &bi, nullptr, &staging), "vkCreateBuffer(staging)");
-    vkGetBufferMemoryRequirements(device_, staging, &req);
+    check(vkCreateBuffer(m_device, &bi, nullptr, &staging), "vkCreateBuffer(staging)");
+    vkGetBufferMemoryRequirements(m_device, staging, &req);
     ai.allocationSize = req.size;
-    ai.memoryTypeIndex = vk.memory_type(
+    ai.memoryTypeIndex = vk.memoryType(
         req.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-    check(vkAllocateMemory(device_, &ai, nullptr, &staging_memory), "vkAllocateMemory(staging)");
-    vkBindBufferMemory(device_, staging, staging_memory, 0);
+    check(vkAllocateMemory(m_device, &ai, nullptr, &stagingMemory), "vkAllocateMemory(staging)");
+    vkBindBufferMemory(m_device, staging, stagingMemory, 0);
     void* mapped = nullptr;
-    vkMapMemory(device_, staging_memory, 0, bytes, 0, &mapped);
+    vkMapMemory(m_device, stagingMemory, 0, bytes, 0, &mapped);
     std::memcpy(mapped, rgba.data(), rgba.size());
     vk.immediate([&](VkCommandBuffer cmd) {
-        barrier(cmd, image_, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+        barrier(cmd, m_image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
         VkBufferImageCopy region{};
         region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
         region.imageExtent = ii.extent;
-        vkCmdCopyBufferToImage(cmd, staging, image_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-        barrier(cmd, image_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        vkCmdCopyBufferToImage(cmd, staging, m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+        barrier(cmd, m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     });
-    vkDestroyBuffer(device_, staging, nullptr);
-    vkFreeMemory(device_, staging_memory, nullptr);
+    vkDestroyBuffer(m_device, staging, nullptr);
+    vkFreeMemory(m_device, stagingMemory, nullptr);
 
     VkImageViewCreateInfo vi{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
-    vi.image = image_;
+    vi.image = m_image;
     vi.viewType = VK_IMAGE_VIEW_TYPE_2D;
     vi.format = format;
     vi.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-    check(vkCreateImageView(device_, &vi, nullptr, &view_), "vkCreateImageView(texture)");
+    check(vkCreateImageView(m_device, &vi, nullptr, &m_view), "vkCreateImageView(texture)");
     VkSamplerCreateInfo si{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
     si.magFilter = si.minFilter = nearest ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
     si.addressModeU = si.addressModeV = si.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    check(vkCreateSampler(device_, &si, nullptr, &sampler_), "vkCreateSampler(texture)");
+    check(vkCreateSampler(m_device, &si, nullptr, &m_sampler), "vkCreateSampler(texture)");
 }
 
 // The host waits for frames using it before destroying (as for any render target).
 Texture::~Texture() {
-    vkDestroySampler(device_, sampler_, nullptr);
-    vkDestroyImageView(device_, view_, nullptr);
-    vkDestroyImage(device_, image_, nullptr);
-    vkFreeMemory(device_, memory_, nullptr);
+    vkDestroySampler(m_device, m_sampler, nullptr);
+    vkDestroyImageView(m_device, m_view, nullptr);
+    vkDestroyImage(m_device, m_image, nullptr);
+    vkFreeMemory(m_device, m_memory, nullptr);
 }
 
 } // namespace kr::ui::app

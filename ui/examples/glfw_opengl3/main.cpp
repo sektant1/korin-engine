@@ -9,7 +9,7 @@
 #include "korin/ui/glfw/input_router.h"
 #include "korin/ui/opengl3/renderer.h"
 
-#define GLFW_INCLUDE_NONE
+#define GLFW_INCLUDE_NONE // NOLINT(readability-identifier-naming): third-party switch
 #include <GLFW/glfw3.h>
 #include <chrono>
 #include <cstdio>
@@ -19,7 +19,7 @@
 
 namespace {
 
-void* gl_proc(const char* name) {
+void* glProc(const char* name) {
     return reinterpret_cast<void*>(glfwGetProcAddress(name));
 }
 
@@ -33,21 +33,21 @@ struct EngineGl {
     using TexImage2D = void (*)(unsigned, int, int, int, int, int, unsigned, unsigned, const void*);
     using ReadPixels = void (*)(int, int, int, int, unsigned, unsigned, void*);
     using Viewport = void (*)(int, int, int, int);
-    Clear clear = reinterpret_cast<Clear>(gl_proc("glClear"));
-    ClearColor clear_color = reinterpret_cast<ClearColor>(gl_proc("glClearColor"));
-    GenTextures gen_textures = reinterpret_cast<GenTextures>(gl_proc("glGenTextures"));
-    BindTexture bind_texture = reinterpret_cast<BindTexture>(gl_proc("glBindTexture"));
-    TexParameteri tex_parameteri = reinterpret_cast<TexParameteri>(gl_proc("glTexParameteri"));
-    TexImage2D tex_image = reinterpret_cast<TexImage2D>(gl_proc("glTexImage2D"));
-    ReadPixels read_pixels = reinterpret_cast<ReadPixels>(gl_proc("glReadPixels"));
-    Viewport viewport = reinterpret_cast<Viewport>(gl_proc("glViewport"));
+    Clear clear = reinterpret_cast<Clear>(glProc("glClear"));
+    ClearColor clearColor = reinterpret_cast<ClearColor>(glProc("glClearColor"));
+    GenTextures genTextures = reinterpret_cast<GenTextures>(glProc("glGenTextures"));
+    BindTexture bindTexture = reinterpret_cast<BindTexture>(glProc("glBindTexture"));
+    TexParameteri texParameteri = reinterpret_cast<TexParameteri>(glProc("glTexParameteri"));
+    TexImage2D texImage = reinterpret_cast<TexImage2D>(glProc("glTexImage2D"));
+    ReadPixels readPixels = reinterpret_cast<ReadPixels>(glProc("glReadPixels"));
+    Viewport viewport = reinterpret_cast<Viewport>(glProc("glViewport"));
 };
 
 constexpr unsigned kColorBufferBit = 0x4000, kTexture2D = 0x0DE1, kRgba = 0x1908, kRgba8 = 0x8058,
                    kUnsignedByte = 0x1401, kNearest = 0x2600, kMinFilter = 0x2801, kMagFilter = 0x2800;
 
 // Stands in for the game's render target: a checkerboard.
-unsigned make_game_texture(const EngineGl& gl, int w, int h) {
+unsigned makeGameTexture(const EngineGl& gl, int w, int h) {
     std::vector<unsigned char> px(std::size_t(w) * h * 4);
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
@@ -60,16 +60,16 @@ unsigned make_game_texture(const EngineGl& gl, int w, int h) {
         }
     }
     unsigned tex = 0;
-    gl.gen_textures(1, &tex);
-    gl.bind_texture(kTexture2D, tex);
-    gl.tex_parameteri(kTexture2D, kMinFilter, int(kNearest));
-    gl.tex_parameteri(kTexture2D, kMagFilter, int(kNearest));
-    gl.tex_image(kTexture2D, 0, int(kRgba8), w, h, 0, kRgba, kUnsignedByte, px.data());
-    gl.bind_texture(kTexture2D, 0);
+    gl.genTextures(1, &tex);
+    gl.bindTexture(kTexture2D, tex);
+    gl.texParameteri(kTexture2D, kMinFilter, int(kNearest));
+    gl.texParameteri(kTexture2D, kMagFilter, int(kNearest));
+    gl.texImage(kTexture2D, 0, int(kRgba8), w, h, 0, kRgba, kUnsignedByte, px.data());
+    gl.bindTexture(kTexture2D, 0);
     return tex;
 }
 
-std::int64_t now_ms() {
+std::int64_t nowMs() {
     using namespace std::chrono;
     return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
@@ -77,7 +77,7 @@ std::int64_t now_ms() {
 struct Host {
     kr::ui::Editor* editor = nullptr;
     kr::ui::glfw::InputRouter* input = nullptr;
-    int game_keys = 0; // keys the editor handed to the game
+    int gameKeys = 0; // keys the editor handed to the game
 };
 
 void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screenshot);
@@ -121,7 +121,7 @@ namespace {
 
 void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screenshot) {
     using namespace kr::ui;
-    Editor editor({.name = "glfw-opengl3"}, {}, glfw::integer_scale(window));
+    Editor editor({.name = "glfw-opengl3"}, {}, glfw::integerScale(window));
     std::uint64_t selected = 1;
     EditorConfig config;
     config.scene = {[] { return std::vector<SceneNode>{{1, "Player", {}, {}}, {2, "Camera", {}, {}}}; },
@@ -135,53 +135,53 @@ void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screens
                        .menu = "Build",
                        .keys = "<F5>",
                        .run = [](const CommandArgs&) { return CommandResult{true, "build: ok"}; }}};
-    config.initial_workspace = "Game";
+    config.initialWorkspace = "Game";
 
     // The renderer: the context's own loader, sRGB tokens passed through (default
     // framebuffer without GL_FRAMEBUFFER_SRGB).
-    opengl3::Renderer ui({.get_proc_address = gl_proc}, editor.atlas());
-    const unsigned game_tex = make_game_texture(gl, 640, 360);
-    editor.set_game_texture(opengl3::texture_id(game_tex), 640, 360);
+    opengl3::Renderer ui({.getProcAddress = glProc}, editor.atlas());
+    const unsigned gameTex = makeGameTexture(gl, 640, 360);
+    editor.setGameTexture(opengl3::textureId(gameTex), 640, 360);
     // After the game texture: the initial workspace shows it.
     if (const auto started = editor.start(config); !started.ok) {
         std::fprintf(stderr, "start: %s\n", started.message.c_str());
     }
 
     glfw::InputRouter input(editor, window);
-    editor.set_clipboard(glfw::clipboard(window));
+    editor.setClipboard(glfw::clipboard(window));
     Host host{&editor, &input};
     glfwSetWindowUserPointer(window, &host);
     glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int sc, int action, int mods) {
         auto* h = static_cast<Host*>(glfwGetWindowUserPointer(w));
-        if (h->input->key(key, sc, action, mods, now_ms()) == InputTarget::game) {
-            ++h->game_keys;
+        if (h->input->key(key, sc, action, mods, nowMs()) == InputTarget::Game) {
+            ++h->gameKeys;
         }
     });
     glfwSetCharCallback(window, [](GLFWwindow* w, unsigned cp) {
         auto* h = static_cast<Host*>(glfwGetWindowUserPointer(w));
-        if (h->input->character(cp, now_ms()) == InputTarget::game) {
-            ++h->game_keys;
+        if (h->input->character(cp, nowMs()) == InputTarget::Game) {
+            ++h->gameKeys;
         }
     });
     glfwSetCursorPosCallback(window, [](GLFWwindow* w, double x, double y) {
-        static_cast<Host*>(glfwGetWindowUserPointer(w))->input->cursor(x, y, now_ms());
+        static_cast<Host*>(glfwGetWindowUserPointer(w))->input->cursor(x, y, nowMs());
     });
     glfwSetMouseButtonCallback(window, [](GLFWwindow* w, int b, int action, int mods) {
-        static_cast<Host*>(glfwGetWindowUserPointer(w))->input->button(b, action, mods, now_ms());
+        static_cast<Host*>(glfwGetWindowUserPointer(w))->input->button(b, action, mods, nowMs());
     });
     glfwSetScrollCallback(window, [](GLFWwindow* w, double dx, double dy) {
-        static_cast<Host*>(glfwGetWindowUserPointer(w))->input->scroll(dx, dy, now_ms());
+        static_cast<Host*>(glfwGetWindowUserPointer(w))->input->scroll(dx, dy, nowMs());
     });
     glfwSetWindowFocusCallback(window, [](GLFWwindow* w, int focused) {
         static_cast<Host*>(glfwGetWindowUserPointer(w))->input->focus(focused != 0);
     });
     glfwSetWindowContentScaleCallback(window, [](GLFWwindow* w, float, float) {
         auto* h = static_cast<Host*>(glfwGetWindowUserPointer(w));
-        h->editor->set_scale(glfw::integer_scale(w));
+        h->editor->setScale(glfw::integerScale(w));
     });
 
     float desk[3];
-    token_color(editor.theme(), Token::desk, ui.color_space(), desk);
+    tokenColor(editor.theme(), Token::Desk, ui.colorSpace(), desk);
     int w = 0, h = 0;
     for (int frame = 0; !glfwWindowShouldClose(window) && !editor.quit(); ++frame) {
         if (frames >= 0 && frame >= frames) {
@@ -193,15 +193,15 @@ void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screens
             continue; // minimized
         }
         gl.viewport(0, 0, w, h);
-        gl.clear_color(desk[0], desk[1], desk[2], 1.0f);
+        gl.clearColor(desk[0], desk[1], desk[2], 1.0f);
         gl.clear(kColorBufferBit);
         // ... the engine renders its game texture here ...
-        const auto& ui_frame = editor.draw(w, h, now_ms());
-        ui.render(editor.theme(), editor.metrics(), ui_frame.windows, w, h);
-        ui.render(editor.theme(), editor.metrics(), ui_frame.overlays, w, h);
+        const auto& uiFrame = editor.draw(w, h, nowMs());
+        ui.render(editor.theme(), editor.metrics(), uiFrame.windows, w, h);
+        ui.render(editor.theme(), editor.metrics(), uiFrame.overlays, w, h);
         if (screenshot && frames >= 0 && frame == frames - 1) {
             std::vector<unsigned char> px(std::size_t(w) * h * 4);
-            gl.read_pixels(0, 0, w, h, kRgba, kUnsignedByte, px.data());
+            gl.readPixels(0, 0, w, h, kRgba, kUnsignedByte, px.data());
             if (FILE* f = std::fopen(screenshot, "wb")) {
                 std::fprintf(f, "P6\n%d %d\n255\n", w, h);
                 for (int y = h - 1; y >= 0; --y) {
@@ -214,7 +214,7 @@ void run(GLFWwindow* window, const EngineGl& gl, int frames, const char* screens
         }
         glfwSwapBuffers(window);
     }
-    std::printf("%d keys went to the game\n", host.game_keys);
+    std::printf("%d keys went to the game\n", host.gameKeys);
 }
 
 } // namespace

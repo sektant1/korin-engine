@@ -36,13 +36,13 @@ class Finder {
     void type(char32_t);
     void erase();
     void move(int delta);
-    std::string selected_id() const;
+    std::string selectedId() const;
     const FinderItem* selected() const;
 
-    std::size_t count() const { return matches_.size(); }
+    std::size_t count() const { return m_matches.size(); }
 
     void draw(Canvas&, Rect, const std::vector<FinderScope>&, std::size_t scope);
-    bool select_at(int x, int y);
+    bool selectAt(int x, int y);
     // Selects visible row n (1-10, as numbered on screen; from the top before a draw).
     bool pick(int n);
     bool busy = false; // results still arriving: the counter shows a +
@@ -62,17 +62,17 @@ class Finder {
         int name = 0;
     };
 
-    std::string query_;
-    std::u32string folded_query_;
-    std::unordered_set<std::string> ids_;
-    std::vector<FinderItem> items_;
-    std::vector<Key> keys_;
-    std::vector<Match> matches_;
-    std::size_t cursor_ = 0;
-    bool moved_ = false; // the user moved the selection: keep it on arriving results
+    std::string m_query;
+    std::u32string m_foldedQuery;
+    std::unordered_set<std::string> m_ids;
+    std::vector<FinderItem> m_items;
+    std::vector<Key> m_keys;
+    std::vector<Match> m_matches;
+    std::size_t m_cursor = 0;
+    bool m_moved = false; // the user moved the selection: keep it on arriving results
     // Score of the item against the query (-1: no match); fills `positions` when given.
     int score(std::size_t item, std::vector<int>* positions = nullptr) const;
     void filter(std::size_t start, bool narrow);
-    std::vector<std::pair<Rect, std::size_t>> rows_;
+    std::vector<std::pair<Rect, std::size_t>> m_rows;
 };
 } // namespace kr::ui

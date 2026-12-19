@@ -14,7 +14,7 @@
 
 #include "../render_check/card.h"
 
-#define GL_GLEXT_PROTOTYPES
+#define GL_GLEXT_PROTOTYPES // NOLINT(readability-identifier-naming): third-party switch
 #include <GL/glcorearb.h>
 #include <cstdio>
 #include <cstring>
@@ -25,11 +25,11 @@ using card::report;
 
 namespace {
 
-void* get_proc(const char* name) {
+void* getProc(const char* name) {
     return reinterpret_cast<void*>(SDL_GL_GetProcAddress(name));
 }
 
-GLuint make_texture(GLint internal, int w, int h, const void* pixels) {
+GLuint makeTexture(GLint internal, int w, int h, const void* pixels) {
     GLuint t = 0;
     glGenTextures(1, &t);
     glBindTexture(GL_TEXTURE_2D, t);
@@ -62,7 +62,7 @@ int main(int argc, char** argv) {
     if (scale <= 0) {
         scale = 1;
     }
-    const int W = 900, H = 560; // the render_check window size
+    const int w = 900, h = 560; // the render_check window size
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::fprintf(stderr, "error: SDL_Init: %s\n", SDL_GetError());
@@ -87,15 +87,15 @@ int main(int argc, char** argv) {
                     scale);
         kr::ui::FontAtlas atlas;
         const kr::ui::Theme theme;
-        const kr::ui::CellMetrics m = kr::ui::measure_cell_metrics(atlas, theme, scale);
-        const auto space = unorm ? kr::ui::ColorSpace::srgb : kr::ui::ColorSpace::linear;
-        kr::ui::opengl3::Renderer renderer({.get_proc_address = get_proc,
-                                            .color_space = space,
-                                            .glsl_version = es ? "#version 300 es" : "#version 330 core"},
+        const kr::ui::CellMetrics m = kr::ui::measureCellMetrics(atlas, theme, scale);
+        const auto space = unorm ? kr::ui::ColorSpace::Srgb : kr::ui::ColorSpace::Linear;
+        kr::ui::opengl3::Renderer renderer({.getProcAddress = getProc,
+                                            .colorSpace = space,
+                                            .glslVersion = es ? "#version 300 es" : "#version 330 core"},
                                            atlas);
 
         // Offscreen target, like the swapchain image render_check reads back.
-        const GLuint target = make_texture(unorm ? GL_RGBA8 : GL_SRGB8_ALPHA8, W, H, nullptr);
+        const GLuint target = makeTexture(unorm ? GL_RGBA8 : GL_SRGB8_ALPHA8, w, h, nullptr);
         GLuint fbo = 0;
         glGenFramebuffers(1, &fbo);
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
@@ -107,43 +107,43 @@ int main(int argc, char** argv) {
             glEnable(GL_FRAMEBUFFER_SRGB);
         }
 
-        const auto rgba = card::image_rgba(theme);
-        const GLuint image = make_texture(unorm ? GL_RGBA8 : GL_SRGB8_ALPHA8, 2, 2, rgba.data());
-        const card::Card k = card::build(theme, m, W, kr::ui::opengl3::texture_id(image));
+        const auto rgba = card::imageRgba(theme);
+        const GLuint image = makeTexture(unorm ? GL_RGBA8 : GL_SRGB8_ALPHA8, 2, 2, rgba.data());
+        const card::Card k = card::build(theme, m, w, kr::ui::opengl3::textureId(image));
 
         float desk[3];
-        kr::ui::token_color(theme, kr::ui::Token::desk, space, desk);
+        kr::ui::tokenColor(theme, kr::ui::Token::Desk, space, desk);
         glClearColor(desk[0], desk[1], desk[2], 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         // Frame 1: a few glyphs. Frame 2: the card, whose other glyphs arrive through
         // the incremental atlas upload.
-        renderer.render(theme, m, card::warm_up(theme, m), W, H);
+        renderer.render(theme, m, card::warmUp(theme, m), w, h);
         glClear(GL_COLOR_BUFFER_BIT);
-        renderer.render(theme, m, k.windows, W, H);
-        renderer.render(theme, m, k.images, W, H);
+        renderer.render(theme, m, k.windows, w, h);
+        renderer.render(theme, m, k.images, w, h);
 
         // The backend restores what it changed.
-        GLint bound_fbo = 0, prog = 0;
-        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &bound_fbo);
+        GLint boundFbo = 0, prog = 0;
+        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &boundFbo);
         glGetIntegerv(GL_CURRENT_PROGRAM, &prog);
-        report(GLuint(bound_fbo) == fbo && prog == 0, "GL state restored after render");
+        report(GLuint(boundFbo) == fbo && prog == 0, "GL state restored after render");
         report(glGetError() == GL_NO_ERROR, "no GL error");
 
         // Read back as stored (sRGB-encoded bytes), top row first.
-        std::vector<std::uint8_t> bottom_up(std::size_t(W) * H * 4), pixels(bottom_up.size());
+        std::vector<std::uint8_t> bottomUp(std::size_t(w) * h * 4), pixels(bottomUp.size());
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
-        glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, bottom_up.data());
-        const std::size_t row = std::size_t(W) * 4;
-        for (int y = 0; y < H; ++y) {
-            std::memcpy(&pixels[std::size_t(y) * row], &bottom_up[std::size_t(H - 1 - y) * row], row);
+        glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, bottomUp.data());
+        const std::size_t row = std::size_t(w) * 4;
+        for (int y = 0; y < h; ++y) {
+            std::memcpy(&pixels[std::size_t(y) * row], &bottomUp[std::size_t(h - 1 - y) * row], row);
         }
-        if (!kr::ui::app::write_png(out, W, H, pixels)) {
+        if (!kr::ui::app::writePng(out, w, h, pixels)) {
             std::printf("error: cannot write %s\n", out.c_str());
         } else {
-            std::printf("wrote %s (%dx%d)\n", out.c_str(), W, H);
+            std::printf("wrote %s (%dx%d)\n", out.c_str(), w, h);
         }
 
-        card::check(k, {pixels, W, H}, theme, m, W);
+        card::check(k, {pixels, w, h}, theme, m, w);
         glDeleteFramebuffers(1, &fbo);
         glDeleteTextures(1, &target);
         glDeleteTextures(1, &image);
@@ -154,6 +154,6 @@ int main(int argc, char** argv) {
     SDL_GL_DestroyContext(ctx);
     SDL_DestroyWindow(window);
     SDL_Quit();
-    std::printf("%s\n", card::failures ? "gl_check: FAILED" : "gl_check: all ok");
-    return card::failures ? 1 : 0;
+    std::printf("%s\n", card::g_failures ? "gl_check: FAILED" : "gl_check: all ok");
+    return card::g_failures ? 1 : 0;
 }

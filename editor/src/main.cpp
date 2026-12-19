@@ -139,7 +139,7 @@ void attachInspector(ui::Editor& ed, kr::editor::Scene& scene) {
         const bool tree = e->name != next.name || e->visible != next.visible;
         *e = next;
         if (tree) {
-            ed.scene_changed();
+            ed.sceneChanged();
         }
         return {true, "Changes applied"};
     };
@@ -149,7 +149,7 @@ void attachInspector(ui::Editor& ed, kr::editor::Scene& scene) {
     fields->bind("Transform.position", &Entity::position, {.unit = "m", .step = 0.1f});
     fields->bind("Transform.rotation", &Entity::rotation, {.unit = "deg", .step = 1.0f});
     fields->bind("Transform.scale", &Entity::scale, {.step = 0.1f});
-    ui::imgui::attach_inspector(
+    ui::imgui::attachInspector(
         ed,
         [fields](std::uint64_t id) { return fields->describe(id); },
         [fields](std::uint64_t id, const ui::imgui::Changes& c) { return fields->apply(id, c); });
@@ -175,15 +175,14 @@ int run(const Options& opt) {
     wopt.tagline =
         std::string("editor / ") + kr::buildConfigName(kr::kBuildConfig) + " / " + kr::engineVersionString();
     ui::Editor ed(wopt);
-    int scale = opt.scale > 0 ? opt.scale : ui::sdl3::integer_scale(window.sdl());
-    ed.set_scale(scale);
+    int scale = opt.scale > 0 ? opt.scale : ui::sdl3::integerScale(window.sdl());
+    ed.setScale(scale);
     const auto& theme = ed.theme();
     const auto& metrics = ed.metrics();
     ui::vulkan::Renderer renderer(
-        {vkc.physical_device(), vkc.device(), vkc.swap_format(), app::VkContext::kFramesInFlight},
-        ed.atlas());
-    auto viewport = renderer.register_texture(viewImage.view(), viewImage.sampler());
-    ed.set_game_texture(viewport.id(), kViewW, kViewH);
+        {vkc.physicalDevice(), vkc.device(), vkc.swapFormat(), app::VkContext::kFramesInFlight}, ed.atlas());
+    auto viewport = renderer.registerTexture(viewImage.view(), viewImage.sampler());
+    ed.setGameTexture(viewport.id(), kViewW, kViewH);
 
     auto scene = kr::editor::Scene::starter();
     ui::EditorConfig cfg;
@@ -198,7 +197,7 @@ int run(const Options& opt) {
 #else
     cfg.layout.pages = {{"Scene", "game", {}}};
 #endif
-    cfg.initial_workspace = "Scene";
+    cfg.initialWorkspace = "Scene";
     if (const auto r = ed.start(cfg); !r.ok) {
         std::fprintf(stderr, "error: editor: %s\n", r.message.c_str());
         return 2;
@@ -207,11 +206,11 @@ int run(const Options& opt) {
         "viewport: ground grid until the renderer (Phase 5) · <Space><Space> find · :help · :q quit");
 
     ui::sdl3::InputRouter input(ed, window.sdl());
-    ed.set_clipboard(ui::sdl3::clipboard());
+    ed.setClipboard(ui::sdl3::clipboard());
 
 #ifdef KR_EDITOR_IMGUI
     ui::imgui::VulkanHost imgui(window, vkc);
-    imgui.apply_theme(theme, metrics);
+    imgui.applyTheme(theme, metrics);
     auto imguiFrame = [&] { imgui.frame(); };
 #else
     auto imguiFrame = [] {};
@@ -220,13 +219,13 @@ int run(const Options& opt) {
     auto layoutOnce = [&] {
         int w = 0;
         int h = 0;
-        window.pixel_size(w, h);
+        window.pixelSize(w, h);
         ed.draw(w, h, nowMs());
         imguiFrame();
     };
     layoutOnce(); // replayed keys see real geometry
-    for (const auto& k : ui::parse_keys(opt.keys)) {
-        ed.process_event(k, nowMs());
+    for (const auto& k : ui::parseKeys(opt.keys)) {
+        ed.processEvent(k, nowMs());
         layoutOnce();
     }
 
@@ -236,30 +235,30 @@ int run(const Options& opt) {
         if (dirty) {
             int w = 0;
             int h = 0;
-            window.pixel_size(w, h);
+            window.pixelSize(w, h);
             const auto& [windows, overlays] = ed.draw(w, h, nowMs());
             imguiFrame();
-            cursorShown = ed.cursor_visible(theme, nowMs());
-            auto frame = vkc.begin_frame(w, h);
+            cursorShown = ed.cursorVisible(theme, nowMs());
+            auto frame = vkc.beginFrame(w, h);
             if (!frame) {
                 SDL_Delay(16); // minimized or swapchain out of date
                 continue;
             }
-            renderer.complete_frame(frame->frame_index);
-            renderer.prepare(frame->cmd, frame->frame_index, theme, metrics, windows);
-            renderer.prepare(frame->cmd, frame->frame_index, theme, metrics, overlays, 1);
-            vkc.begin_rendering(*frame, ui::vulkan::clear_color(theme, ui::Token::desk, vkc.swap_format()));
-            renderer.draw(frame->cmd, frame->frame_index, frame->extent);
+            renderer.completeFrame(frame->frameIndex);
+            renderer.prepare(frame->cmd, frame->frameIndex, theme, metrics, windows);
+            renderer.prepare(frame->cmd, frame->frameIndex, theme, metrics, overlays, 1);
+            vkc.beginRendering(*frame, ui::vulkan::clearColor(theme, ui::Token::Desk, vkc.swapFormat()));
+            renderer.draw(frame->cmd, frame->frameIndex, frame->extent);
 #ifdef KR_EDITOR_IMGUI
             imgui.render(frame->cmd);
 #endif
-            renderer.draw(frame->cmd, frame->frame_index, frame->extent, 1);
-            vkc.end_rendering(*frame);
+            renderer.draw(frame->cmd, frame->frameIndex, frame->extent, 1);
+            vkc.endRendering(*frame);
             app::Readback rb;
-            vkc.end_frame(*frame, opt.screenshot.empty() ? nullptr : &rb);
+            vkc.endFrame(*frame, opt.screenshot.empty() ? nullptr : &rb);
             dirty = false;
             if (!opt.screenshot.empty()) {
-                if (!app::write_png(opt.screenshot, rb.width, rb.height, rb.rgba)) {
+                if (!app::writePng(opt.screenshot, rb.width, rb.height, rb.rgba)) {
                     std::fprintf(stderr, "error: cannot write %s\n", opt.screenshot.c_str());
                     return 1;
                 }
@@ -271,7 +270,7 @@ int run(const Options& opt) {
         // Still UI: sleep until an event or the editor's next deadline.
         SDL_Event e;
         const auto now = nowMs();
-        auto deadline = ed.next_deadline(theme, now);
+        auto deadline = ed.nextDeadline(theme, now);
 #ifdef KR_EDITOR_IMGUI
         const bool imguiSettling = imgui.settling();
         if (imguiSettling) {
@@ -286,13 +285,13 @@ int run(const Options& opt) {
                 : SDL_WaitEventTimeout(&e, static_cast<Sint32>(std::max<std::int64_t>(0, deadline - now)));
         if (!got) {
             const auto t = nowMs();
-            dirty = ed.tick(t) || ed.cursor_visible(theme, t) != cursorShown || imguiSettling;
+            dirty = ed.tick(t) || ed.cursorVisible(theme, t) != cursorShown || imguiSettling;
             continue;
         }
         do {
             switch (e.type) {
             case SDL_EVENT_QUIT: // the window manager's close obeys unsaved changes
-                if (ed.request_quit().ok) {
+                if (ed.requestQuit().ok) {
                     return 0;
                 }
                 dirty = true;
@@ -303,20 +302,20 @@ int run(const Options& opt) {
                 break;
             case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
                 if (opt.scale <= 0) {
-                    scale = ui::sdl3::integer_scale(window.sdl());
-                    ed.set_scale(scale);
+                    scale = ui::sdl3::integerScale(window.sdl());
+                    ed.setScale(scale);
                 }
 #ifdef KR_EDITOR_IMGUI
                 imgui.event(e, false, false);
-                imgui.apply_theme(theme, metrics);
+                imgui.applyTheme(theme, metrics);
 #endif
                 dirty = true;
                 break;
             default: {
-                const auto target = input.process_event(e, nowMs());
-                dirty = dirty || target != ui::InputTarget::ignored;
+                const auto target = input.processEvent(e, nowMs());
+                dirty = dirty || target != ui::InputTarget::Ignored;
 #ifdef KR_EDITOR_IMGUI
-                imgui.event(e, target != ui::InputTarget::ignored, target == ui::InputTarget::panel);
+                imgui.event(e, target != ui::InputTarget::Ignored, target == ui::InputTarget::Panel);
 #endif
             }
             }

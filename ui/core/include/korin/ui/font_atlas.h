@@ -18,8 +18,8 @@
 namespace kr::ui {
 
 struct AtlasGlyph {
-    int u = 0, v = 0, w = 0, h = 0;   // texels in the atlas
-    int bearing_x = 0, bearing_y = 0; // from pen position / baseline, physical px
+    int u = 0, v = 0, w = 0, h = 0; // texels in the atlas
+    int bearingX = 0, bearingY = 0; // from pen position / baseline, physical px
 };
 
 class FontAtlas {
@@ -30,53 +30,53 @@ class FontAtlas {
     // kr::ui::fatal (error.h): they throw std::runtime_error by default.
     FontAtlas();
     // Uses font files from disk (must be monospace).
-    FontAtlas(const std::string& regular_ttf, const std::string& bold_ttf);
+    FontAtlas(const std::string& regularTtf, const std::string& boldTtf);
     ~FontAtlas();
     FontAtlas(const FontAtlas&) = delete;
     FontAtlas& operator=(const FontAtlas&) = delete;
 
-    // Measures the font at `px_size` with a line box of px_size x line_ratio.
-    FontMetrics measure(int px_size, float line_ratio);
+    // Measures the font at `pxSize` with a line box of px_size x line_ratio.
+    FontMetrics measure(int pxSize, float lineRatio);
 
     // Looks up (and rasterizes on first use) a glyph. Returns nullptr for blank glyphs
     // such as space, and for new glyphs once the atlas is full (see full()).
-    const AtlasGlyph* glyph(int px_size, bool bold, char32_t cp);
+    const AtlasGlyph* glyph(int pxSize, bool bold, char32_t cp);
 
     // A glyph did not fit: it draws blank until reset() (as on a scale change).
-    bool full() const { return full_; }
+    bool full() const { return m_full; }
 
     // R8 coverage, kSize x kSize. Texel (0, 0) is always 255: flat fills sample it
     // (kr::ui::tessellate); glyphs start at (1, 1).
-    const std::vector<std::uint8_t>& pixels() const { return pixels_; }
+    const std::vector<std::uint8_t>& pixels() const { return m_pixels; }
 
-    // Texels changed since clear_dirty(): every glyph rasterized since, or the whole
+    // Texels changed since clearDirty(): every glyph rasterized since, or the whole
     // atlas after construction and reset(). A backend uploads just this rect.
-    bool dirty() const { return !dirty_.empty(); }
+    bool dirty() const { return !m_dirty.empty(); }
 
-    Rect dirty_rect() const { return dirty_; }
+    Rect dirtyRect() const { return m_dirty; }
 
-    void clear_dirty() { dirty_ = {}; }
+    void clearDirty() { m_dirty = {}; }
 
     // Drops every glyph (used when the UI scale changes).
     void reset();
 
   private:
-    void init_check();
+    void initCheck();
     struct Impl;
-    std::unique_ptr<Impl> impl_;
-    std::vector<std::uint8_t> pixels_;
-    std::unordered_map<std::uint64_t, AtlasGlyph> glyphs_; // key: size|bold|cp
-    int shelf_x_ = 1, shelf_y_ = 1, shelf_h_ = 0;
-    bool full_ = false;
-    Rect dirty_{0, 0, kSize, kSize};
-    void mark_dirty(Rect r);
+    std::unique_ptr<Impl> m_impl;
+    std::vector<std::uint8_t> m_pixels;
+    std::unordered_map<std::uint64_t, AtlasGlyph> m_glyphs; // key: size|bold|cp
+    int m_shelfX = 1, m_shelfY = 1, m_shelfH = 0;
+    bool m_full = false;
+    Rect m_dirty{0, 0, kSize, kSize};
+    void markDirty(Rect r);
 };
 
 // The embedded JetBrains Mono NL font files, for other renderers that must use the
 // same one font (Dear ImGui panels). The bytes live as long as the program.
-std::span<const unsigned char> embedded_font_ttf(bool bold);
+std::span<const unsigned char> embeddedFontTtf(bool bold);
 
 // Cell metrics for `theme` at integer `scale`, measured from the atlas' real font.
-CellMetrics measure_cell_metrics(FontAtlas& atlas, const Theme& theme, int scale);
+CellMetrics measureCellMetrics(FontAtlas& atlas, const Theme& theme, int scale);
 
 } // namespace kr::ui

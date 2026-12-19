@@ -12,7 +12,7 @@ namespace {
 FatalHandler g_handler = nullptr;
 }
 
-FatalHandler set_fatal_handler(FatalHandler handler) {
+FatalHandler setFatalHandler(FatalHandler handler) {
     const FatalHandler previous = g_handler;
     g_handler = handler;
     return previous;

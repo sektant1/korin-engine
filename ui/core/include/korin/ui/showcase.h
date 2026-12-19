@@ -32,8 +32,8 @@
 namespace kr::ui {
 
 // The design system's groups, in the order of the Components board.
-enum class ShowcaseGroup : unsigned char { layout, navigation, controls, feedback, text };
-std::string_view showcase_group_name(ShowcaseGroup g); // "Layout", "Navigation", ...
+enum class ShowcaseGroup : unsigned char { Layout, Navigation, Controls, Feedback, Text };
+std::string_view showcaseGroupName(ShowcaseGroup g); // "Layout", "Navigation", ...
 
 struct ShowcaseEntry {
     std::string_view name; // design system component name
@@ -41,21 +41,21 @@ struct ShowcaseEntry {
     std::string_view summary; // the design system's one-line summary
     // Rows the sample takes, and how to draw it into a rect of that many rows. Both
     // null while the component has no widget: the page shows a placeholder.
-    int (*sample_rows)(const Theme&, const CellMetrics&) = nullptr;
-    void (*draw_sample)(Canvas&, Rect) = nullptr;
+    int (*sampleRows)(const Theme&, const CellMetrics&) = nullptr;
+    void (*drawSample)(Canvas&, Rect) = nullptr;
 
-    bool implemented() const { return draw_sample != nullptr; }
+    bool implemented() const { return drawSample != nullptr; }
 };
 
 // All 17 components, grouped and ordered as on the Components board.
-std::span<const ShowcaseEntry> showcase_catalog();
-int showcase_implemented_count();
+std::span<const ShowcaseEntry> showcaseCatalog();
+int showcaseImplementedCount();
 
 inline constexpr int kShowcaseNameCols = 14; // name column, in cells
 
 struct ShowcaseState {
-    int scroll_rows = 0;    // first page row on screen
-    bool pending_g = false; // first `g` of `gg`
+    int scrollRows = 0;    // first page row on screen
+    bool pendingG = false; // first `g` of `gg`
 };
 
 struct ShowcaseRow {
@@ -70,22 +70,22 @@ struct ShowcaseSample {
 
 struct ShowcaseLayout {
     Rect area;
-    int text_h = 0;
-    int scroll_rows = 0;                 // the state's scroll, clamped to the content
-    int page_rows = 0;                   // rows that fit in the area
-    int content_rows = 0;                // rows of the whole page
+    int textH = 0;
+    int scrollRows = 0;                  // the state's scroll, clamped to the content
+    int pageRows = 0;                    // rows that fit in the area
+    int contentRows = 0;                 // rows of the whole page
     std::vector<ShowcaseRow> rows;       // visible text rows
     std::vector<Rect> separators;        // dashed lines between groups (1 row tall, line at mid)
     std::vector<ShowcaseSample> samples; // fully visible samples
 };
 
 ShowcaseLayout
-layout_showcase(const ShowcaseState& state, Rect area, const Theme& theme, const CellMetrics& m);
-void draw_showcase(Canvas& canvas, const ShowcaseLayout& layout);
+layoutShowcase(const ShowcaseState& state, Rect area, const Theme& theme, const CellMetrics& m);
+void drawShowcase(Canvas& canvas, const ShowcaseLayout& layout);
 
 // Scroll keys; uses the last layout for the page size and the end of the content.
 // Returns true when the key was one of them.
-bool showcase_key(ShowcaseState& state, const KeyEvent& ev, const ShowcaseLayout& layout);
+bool showcaseKey(ShowcaseState& state, const KeyEvent& ev, const ShowcaseLayout& layout);
 
 // The page as a window's content: `ws.open(std::make_shared<ShowcaseBuffer>())`, the
 // counterpart of ImGui::ShowDemoWindow(). Saved layouts restore it under type
@@ -102,13 +102,13 @@ class ShowcaseBuffer final : public Buffer {
 
     StatusLine status() const override;
 
-    bool key(const KeyEvent& key) override { return showcase_key(state_, key, layout_); }
+    bool key(const KeyEvent& key) override { return showcaseKey(m_state, key, m_layout); }
 
     void draw(Canvas& canvas, Rect px, bool focused) override;
 
   private:
-    ShowcaseState state_;
-    ShowcaseLayout layout_;
+    ShowcaseState m_state;
+    ShowcaseLayout m_layout;
 };
 
 } // namespace kr::ui

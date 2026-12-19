@@ -46,9 +46,9 @@ struct Setting {
 };
 
 // A Lua literal for a value: true, 42, "text" (escaped).
-std::string lua_literal(const SettingValue&);
+std::string luaLiteral(const SettingValue&);
 // The value as the panel shows it: [x] / [ ], 42, text.
-std::string setting_text(const SettingValue&);
+std::string settingText(const SettingValue&);
 
 class Settings {
   public:
@@ -65,25 +65,25 @@ class Settings {
     CommandResult set(std::string_view path, SettingValue value);
     CommandResult reset(std::string_view path);
     // Changes a default (an engine's own default, known later than the setting).
-    bool set_default(std::string_view path, SettingValue value);
+    bool setDefault(std::string_view path, SettingValue value);
     const Entry* find(std::string_view path) const;
     SettingValue value(const Entry&) const;
     std::optional<SettingValue> value(std::string_view path) const;
 
     bool changed(const Entry& e) const { return value(e) != e.fallback; }
 
-    const std::vector<Entry>& entries() const { return entries_; }
+    const std::vector<Entry>& entries() const { return m_entries; }
 
     std::filesystem::path file; // where save() writes
     std::string lua() const;    // the settings file's text
     CommandResult save();
 
     // Settings changed (through set/reset) since the last save().
-    bool dirty() const { return dirty_; }
+    bool dirty() const { return m_dirty; }
 
   private:
-    std::vector<Entry> entries_;
-    bool dirty_ = false;
+    std::vector<Entry> m_entries;
+    bool m_dirty = false;
     Entry* entry(std::string_view path);
     CommandResult check(const Entry&, const SettingValue&) const;
 };

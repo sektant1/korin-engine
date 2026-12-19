@@ -22,7 +22,7 @@ struct LinearRgb {
 struct Palette {
     // surfaces, darkest to lightest
     Rgb8 desk{0x12, 0x11, 0x10};
-    Rgb8 code_bg{0x14, 0x13, 0x11};
+    Rgb8 codeBg{0x14, 0x13, 0x11};
     Rgb8 editor{0x1B, 0x1A, 0x18};
     Rgb8 chrome{0x26, 0x24, 0x21};
     Rgb8 raised{0x2E, 0x2B, 0x27};
@@ -33,42 +33,42 @@ struct Palette {
     Rgb8 muted{0xA9, 0xA2, 0x94};
     Rgb8 accent{0xFF, 0x6A, 0x61};
     Rgb8 link{0xF4, 0x97, 0x8A};
-    Rgb8 code_text{0xDD, 0xD8, 0xCD};
+    Rgb8 codeText{0xDD, 0xD8, 0xCD};
     // syntax
-    Rgb8 code_kw{0xFF, 0x7B, 0x72};
-    Rgb8 code_ty{0xE8, 0xB0, 0x4F};
-    Rgb8 code_fn{0xD2, 0xA8, 0xFF};
-    Rgb8 code_str{0xA5, 0xD6, 0xFF};
-    Rgb8 code_num{0x79, 0xC0, 0xFF};
-    Rgb8 code_cm{0x96, 0x8F, 0x83};
+    Rgb8 codeKw{0xFF, 0x7B, 0x72};
+    Rgb8 codeTy{0xE8, 0xB0, 0x4F};
+    Rgb8 codeFn{0xD2, 0xA8, 0xFF};
+    Rgb8 codeStr{0xA5, 0xD6, 0xFF};
+    Rgb8 codeNum{0x79, 0xC0, 0xFF};
+    Rgb8 codeCm{0x96, 0x8F, 0x83};
 };
 
 // Names a palette slot, so draw commands and tests can refer to tokens as data.
 enum class Token : std::uint8_t {
-    desk,
-    code_bg,
-    editor,
-    chrome,
-    raised,
-    bar,
-    line,
-    text,
-    muted,
-    accent,
-    link,
-    code_text,
-    code_kw,
-    code_ty,
-    code_fn,
-    code_str,
-    code_num,
-    code_cm,
-    count_
+    Desk,
+    CodeBg,
+    Editor,
+    Chrome,
+    Raised,
+    Bar,
+    Line,
+    Text,
+    Muted,
+    Accent,
+    Link,
+    CodeText,
+    CodeKw,
+    CodeTy,
+    CodeFn,
+    CodeStr,
+    CodeNum,
+    CodeCm,
+    Count
 };
-inline constexpr int kTokenCount = static_cast<int>(Token::count_);
+inline constexpr int kTokenCount = static_cast<int>(Token::Count);
 
 Rgb8 color(const Palette& p, Token t);
-std::string_view token_name(Token t);
+std::string_view tokenName(Token t);
 
 // Spacing scale (guide 4.2), logical px.
 struct Spacing {
@@ -86,7 +86,7 @@ struct FontSizes {
     int code = 16;  // code inside prose (0.95 x body)
     int small = 14; // status bar, panel titles, tags
     int grid = 16;  // editor / console / grid cells
-    int min_readable = 14;
+    int minReadable = 14;
 };
 
 // Line heights as ratios of the font size (guide 3.2). The grid ratio defines the cell.
@@ -105,55 +105,55 @@ struct LineHeights {
 struct LineWidths {
     int border = 1;    // solid, `line`
     int separator = 1; // dashed, `line`
-    int dash_on = 3;
-    int dash_off = 3;
-    int accent_edge = 2; // state edges (the menu bar and tabs no longer use one)
-    int callout = 3;     // callout left edge
+    int dashOn = 3;
+    int dashOff = 3;
+    int accentEdge = 2; // state edges (the menu bar and tabs no longer use one)
+    int callout = 3;    // callout left edge
 };
 
 // Cursor timing (guide 6.1). The only motion in the UI.
 struct CursorTiming {
-    int blink_cycle_ms = 1060; // on half, off half, hard step
-    int first_blink_ms = 500;
+    int blinkCycleMs = 1060; // on half, off half, hard step
+    int firstBlinkMs = 500;
 };
 
 // Quake console overlay (guide 8): opens over the top of the screen, no animation.
 struct ConsoleStyle {
-    float height_ratio = 0.4f; // of the window height, snapped down to whole rows
-    int min_rows = 3;          // log rows + the prompt row, at least
+    float heightRatio = 0.4f; // of the window height, snapped down to whole rows
+    int minRows = 3;          // log rows + the prompt row, at least
 };
 
 // Tree view (design system TreeView), in grid cells.
 struct TreeStyle {
-    int marker_cells = 2; // marker column: `▾` `▸` `>` or blank
-    int indent_cells = 2; // per nesting level; the guide line sits in its first cell
+    int markerCells = 2; // marker column: `▾` `▸` `>` or blank
+    int indentCells = 2; // per nesting level; the guide line sits in its first cell
 };
 
 struct Theme {
     Palette palette;
     Spacing spacing;
     FontSizes fonts;
-    LineHeights line_heights;
+    LineHeights lineHeights;
     LineWidths lines;
     CursorTiming cursor;
     ConsoleStyle console;
     TreeStyle tree;
-    int scrolloff = 4;          // rows kept between the cursor and a scrolling edge
-    bool reduce_motion = false; // turns the blink off (guide 9)
+    int scrolloff = 4;         // rows kept between the cursor and a scrolling edge
+    bool reduceMotion = false; // turns the blink off (guide 9)
 
     Rgb8 operator[](Token t) const { return color(palette, t); }
 };
 
 // sRGB <-> linear, per channel (IEC 61966-2-1).
-float srgb_to_linear(std::uint8_t c);
-std::uint8_t linear_to_srgb8(float linear);
-LinearRgb to_linear(Rgb8 c);
-Rgb8 to_srgb8(LinearRgb c);
+float srgbToLinear(std::uint8_t c);
+std::uint8_t linearToSrgb8(float linear);
+LinearRgb toLinear(Rgb8 c);
+Rgb8 toSrgb8(LinearRgb c);
 
 // WCAG 2.x contrast ratio between two sRGB colors (1..21).
-double contrast_ratio(Rgb8 a, Rgb8 b);
+double contrastRatio(Rgb8 a, Rgb8 b);
 
 // Guide 2.5: combinations that are explicitly forbidden even if a ratio looks fine.
-bool is_forbidden_pair(Token fg, Token bg);
+bool isForbiddenPair(Token fg, Token bg);
 
 } // namespace kr::ui

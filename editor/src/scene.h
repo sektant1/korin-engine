@@ -15,7 +15,7 @@ namespace kr::editor {
 
 struct Entity {
     std::string name{};
-    ui::TreeIcon icon = ui::TreeIcon::entity;
+    ui::TreeIcon icon = ui::TreeIcon::Entity;
     bool visible = true;
     std::array<float, 3> position{};
     std::array<float, 3> rotation{}; // Euler, degrees

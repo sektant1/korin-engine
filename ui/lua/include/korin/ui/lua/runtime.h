@@ -62,22 +62,22 @@ class Runtime {
     Runtime(const Runtime&) = delete;
     Runtime& operator=(const Runtime&) = delete;
 
-    CommandResult run(std::string_view code, std::string_view chunk_name = "=(lua)");
-    CommandResult run_file(const std::string& path);
+    CommandResult run(std::string_view code, std::string_view chunkName = "=(lua)");
+    CommandResult runFile(const std::string& path);
     // Runs `path` if it exists; a missing file is not an error.
-    CommandResult load_config(const std::string& path);
+    CommandResult loadConfig(const std::string& path);
     // Runs each existing file in order as one config: vk.action / vk.theme settings
     // from all of them apply together at the end (the settings panel's file first,
     // then init.lua, so hand-written settings win).
-    CommandResult load_configs(const std::vector<std::string>& paths);
+    CommandResult loadConfigs(const std::vector<std::string>& paths);
 
   private:
     struct Impl;
-    std::unique_ptr<Impl> impl_;
+    std::unique_ptr<Impl> m_impl;
 };
 
 // $XDG_CONFIG_HOME/<app>/init.lua, or ~/.config/<app>/init.lua. On Windows first
 // %LOCALAPPDATA%\<app>\init.lua (as Neovim).
-std::string default_config_path(std::string_view app_name);
+std::string defaultConfigPath(std::string_view appName);
 
 } // namespace kr::ui::lua

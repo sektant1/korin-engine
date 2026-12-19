@@ -7,15 +7,15 @@ namespace kr::ui {
 
 class CursorBlink {
   public:
-    void reset(std::int64_t now_ms) { start_ = now_ms; }
+    void reset(std::int64_t nowMs) { m_start = nowMs; }
 
-    bool visible(const Theme&, Mode, bool focused, std::int64_t now_ms) const;
-    std::int64_t next_deadline(const Theme&, Mode, bool focused, std::int64_t now_ms) const;
+    bool visible(const Theme&, Mode, bool focused, std::int64_t nowMs) const;
+    std::int64_t nextDeadline(const Theme&, Mode, bool focused, std::int64_t nowMs) const;
 
   private:
-    std::int64_t start_ = 0;
+    std::int64_t m_start = 0;
 };
 
-void draw_text_view(Canvas&, const TextState&, Rect, bool focused, bool cursor_visible);
+void drawTextView(Canvas&, const TextState&, Rect, bool focused, bool cursorVisible);
 
 } // namespace kr::ui

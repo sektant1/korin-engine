@@ -22,7 +22,7 @@ using Scalar = std::variant<int, float, bool, std::string>;
 using ScalarList = std::vector<Scalar>;
 using FieldValue = std::variant<std::string, float, bool, int, Vec2, Vec3, Vec4, std::uint64_t, ScalarList>;
 using Changes = std::map<std::string, FieldValue>;
-enum class FieldKind { automatic, color, quaternion, enumeration, asset, entity };
+enum class FieldKind { Automatic, Color, Quaternion, Enumeration, Asset, Entity };
 
 struct Range {
     double min, max;
@@ -38,12 +38,12 @@ struct Field {
     FieldValue value;
     std::string unit;
     float step = 0.1f;
-    bool read_only = false;
-    FieldKind kind = FieldKind::automatic;
+    bool readOnly = false;
+    FieldKind kind = FieldKind::Automatic;
     std::optional<Range> range;
     std::vector<Choice> choices;
     std::function<bool(FieldValue&)> custom;
-    Scalar list_default = 0;
+    Scalar listDefault = 0;
 
     std::string path() const { return group + "." + name; }
 };
@@ -53,9 +53,9 @@ struct Inspection {
     std::vector<Field> fields;
 };
 
-void attach_inspector(Editor&,
-                      std::function<Inspection(std::uint64_t)> describe,
-                      std::function<CommandResult(std::uint64_t, const Changes&)> apply = {});
+void attachInspector(Editor&,
+                     std::function<Inspection(std::uint64_t)> describe,
+                     std::function<CommandResult(std::uint64_t, const Changes&)> apply = {});
 
 class InspectorModel {
   public:
@@ -65,17 +65,17 @@ class InspectorModel {
 
     std::size_t pending(std::uint64_t id) const;
 
-    void revert(std::uint64_t id) { drafts_.erase(id); }
+    void revert(std::uint64_t id) { m_drafts.erase(id); }
 
     CommandResult commit(std::uint64_t id);
     void edit(std::uint64_t id, const Field& field, FieldValue value);
     CommandResult undo();
     CommandResult redo();
-    void reset_history(bool local, bool scene_changed);
+    void resetHistory(bool local, bool sceneChanged);
 
   private:
     friend class Inspector;
-    std::map<std::uint64_t, Changes> drafts_;
+    std::map<std::uint64_t, Changes> m_drafts;
     FieldValue value(std::uint64_t id, const Field& field) const;
 
     struct Step {
@@ -83,10 +83,10 @@ class InspectorModel {
         Changes before, after;
     };
 
-    std::deque<Step> undo_, redo_;
-    bool local_ = true;
-    std::uint64_t history_version_ = 0;
-    std::uint64_t generation_ = 0;
+    std::deque<Step> m_undo, m_redo;
+    bool m_local = true;
+    std::uint64_t m_historyVersion = 0;
+    std::uint64_t m_generation = 0;
     CommandResult replay(bool redo);
 };
 
@@ -99,9 +99,9 @@ class Inspector final : public Panel {
     std::vector<HelpKey> help() const override;
 
   private:
-    std::shared_ptr<InspectorModel> model_;
-    std::uint64_t pinned_ = 0, shown_ = 0;
-    std::uint64_t generation_ = 0;
+    std::shared_ptr<InspectorModel> m_model;
+    std::uint64_t m_pinned = 0, m_shown = 0;
+    std::uint64_t m_generation = 0;
 
     // One visible row: a field, or one axis of a vector field (axis >= 0).
     struct Row {
@@ -110,19 +110,19 @@ class Inspector final : public Panel {
         friend bool operator==(const Row&, const Row&) = default;
     };
 
-    std::string filter_, cursor_, feedback_;
-    std::vector<Row> rows_;
-    std::vector<KeyEvent> queued_;
-    std::map<std::string, std::size_t> components_;
-    bool awaiting_focus_ = false;
-    bool scroll_to_cursor_ = false;
+    std::string m_filter, m_cursor, m_feedback;
+    std::vector<Row> m_rows;
+    std::vector<KeyEvent> m_queued;
+    std::map<std::string, std::size_t> m_components;
+    bool m_awaitingFocus = false;
+    bool m_scrollToCursor = false;
 
-    Token background() const override { return Token::chrome; }
+    Token background() const override { return Token::Chrome; }
 
-    bool focus_filter_ = false, focus_field_ = false, typing_ = false;
-    bool editing_ = false; // the cursor row's number is an input field
+    bool m_focusFilter = false, m_focusField = false, m_typing = false;
+    bool m_editing = false; // the cursor row's number is an input field
     std::uint64_t target() const;
-    Row cursor_row();
+    Row cursorRow();
     void ui();
 };
 

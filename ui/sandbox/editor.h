@@ -24,7 +24,7 @@ struct Entity {
     std::array<float, 3> position{};
     bool visible = true;
     std::vector<std::uint64_t> children;
-    TreeIcon icon = TreeIcon::entity;
+    TreeIcon icon = TreeIcon::Entity;
     int layer = 0;
     std::array<float, 4> tint{1, 1, 1, 1};
 };
@@ -41,22 +41,22 @@ struct SampleScene {
 
 class Editor : public kr::ui::Editor {
   public:
-    // `settings_file`: where :Settings saves and what loads before `config` (empty: none).
+    // `settingsFile`: where :Settings saves and what loads before `config` (empty: none).
     explicit Editor(std::string config,
                     std::string file = {},
                     neovim::SessionOptions options = {},
-                    std::filesystem::path settings_file = {});
+                    std::filesystem::path settingsFile = {});
     ~Editor() override;
 
     // The sample scene (:Hierarchy lists it, the sandbox's :Inspector edits it).
-    SampleScene& scene() { return scene_; }
+    SampleScene& scene() { return m_scene; }
 
   private:
-    SampleScene scene_;
-    std::string config_;
-    int fov_ = 90; // sample engine settings (:Settings > Game)
-    bool vsync_ = true;
-    std::unique_ptr<lua::Runtime> lua_;
+    SampleScene m_scene;
+    std::string m_config;
+    int m_fov = 90; // sample engine settings (:Settings > Game)
+    bool m_vsync = true;
+    std::unique_ptr<lua::Runtime> m_lua;
 };
 
 } // namespace kr::ui::sandbox

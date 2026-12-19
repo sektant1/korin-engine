@@ -7,14 +7,14 @@ namespace {
 
 // The clipboard as one line: line breaks and tabs become spaces, other control
 // characters go, trailing spaces (a copied line's newline) are dropped.
-std::string one_line(const std::string& text) {
+std::string oneLine(const std::string& text) {
     std::string out;
     for (std::size_t i = 0; i < text.size();) {
-        const char32_t c = next_codepoint(text, i);
+        const char32_t c = nextCodepoint(text, i);
         if (c == U'\n' || c == U'\r' || c == U'\t') {
             out += ' ';
         } else if (c >= 0x20 && c != 0x7F) {
-            append_utf8(out, c);
+            appendUtf8(out, c);
         }
     }
     while (!out.empty() && out.back() == ' ') {
@@ -25,63 +25,63 @@ std::string one_line(const std::string& text) {
 
 } // namespace
 
-bool Workspace::text_input_open() {
-    if (finder_open() || input_.console_open()) {
+bool Workspace::textInputOpen() {
+    if (finderOpen() || m_input.consoleOpen()) {
         return true;
     }
-    if (input_.mode() == Mode::command && input_.host_command_active()) {
+    if (m_input.mode() == Mode::Command && m_input.hostCommandActive()) {
         return true;
     }
-    Buffer* b = buffer(focused_);
-    return b && input_.mode() == Mode::normal && b->paste("");
+    Buffer* b = buffer(m_focused);
+    return b && m_input.mode() == Mode::Normal && b->paste("");
 }
 
 bool Workspace::paste(std::string_view utf8) {
-    if (finder_open()) {
+    if (finderOpen()) {
         const std::string text(utf8);
         for (std::size_t i = 0; i < text.size();) {
-            finder_.type(next_codepoint(text, i));
+            m_finder.type(nextCodepoint(text, i));
         }
         return true;
     }
-    if (input_.paste(utf8)) {
+    if (m_input.paste(utf8)) {
         return true;
     }
-    Buffer* b = buffer(focused_);
-    return b && input_.mode() == Mode::normal && !input_.console_open() && b->paste(utf8);
+    Buffer* b = buffer(m_focused);
+    return b && m_input.mode() == Mode::Normal && !m_input.consoleOpen() && b->paste(utf8);
 }
 
-bool Workspace::clipboard_key(const KeyEvent& k) {
-    if (register_pending_) {
-        register_pending_ = false;
+bool Workspace::clipboardKey(const KeyEvent& k) {
+    if (m_registerPending) {
+        m_registerPending = false;
         // Only the clipboard registers exist here; any other register inserts nothing.
-        if (k.mods == mod_none && (k.key == U'+' || k.key == U'*') && clipboard_.get) {
-            paste(one_line(clipboard_.get()));
+        if (k.mods == ModNone && (k.key == U'+' || k.key == U'*') && m_clipboard.get) {
+            paste(oneLine(m_clipboard.get()));
         }
         return true;
     }
-    const bool ctrl_r = k == KeyEvent{U'r', mod_ctrl};
-    const bool ctrl_shift_v = k == KeyEvent{U'v', mod_ctrl | mod_shift};
-    const bool ctrl_y = k == KeyEvent{U'y', mod_ctrl};
-    if (!ctrl_r && !ctrl_shift_v && !ctrl_y) {
+    const bool ctrlR = k == KeyEvent{U'r', ModCtrl};
+    const bool ctrlShiftV = k == KeyEvent{U'v', ModCtrl | ModShift};
+    const bool ctrlY = k == KeyEvent{U'y', ModCtrl};
+    if (!ctrlR && !ctrlShiftV && !ctrlY) {
         return false;
     }
-    if (ctrl_y) {
-        const FinderItem* item = finder_open() ? finder_.selected() : nullptr;
-        if (!item || !clipboard_.set) {
+    if (ctrlY) {
+        const FinderItem* item = finderOpen() ? m_finder.selected() : nullptr;
+        if (!item || !m_clipboard.set) {
             return false;
         }
-        clipboard_.set(item->label);
-        input_.echo("copied: " + item->label);
+        m_clipboard.set(item->label);
+        m_input.echo("copied: " + item->label);
         return true;
     }
-    if (!text_input_open()) {
+    if (!textInputOpen()) {
         return false;
     }
-    if (ctrl_r) {
-        register_pending_ = true;
-    } else if (clipboard_.get) {
-        paste(one_line(clipboard_.get()));
+    if (ctrlR) {
+        m_registerPending = true;
+    } else if (m_clipboard.get) {
+        paste(oneLine(m_clipboard.get()));
     }
     return true;
 }

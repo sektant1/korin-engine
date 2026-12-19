@@ -18,9 +18,9 @@ class LineEditor {
 
     std::string text() const; // UTF-8
 
-    int cursor() const { return cursor_; } // in code points, 0..size
+    int cursor() const { return m_cursor; } // in code points, 0..size
 
-    bool empty() const { return text_.empty(); }
+    bool empty() const { return m_text.empty(); }
 
     void set(std::string_view utf8);    // replaces the text, cursor at the end
     void insert(std::string_view utf8); // at the cursor, which moves past it (a paste)
@@ -32,11 +32,11 @@ class LineEditor {
   private:
     void load(const std::u32string& s);
 
-    std::u32string text_;
-    int cursor_ = 0;
-    std::vector<std::u32string> history_;
-    std::size_t walk_ = 0; // == history_.size() when not walking
-    std::u32string draft_; // the line typed before walking
+    std::u32string m_text;
+    int m_cursor = 0;
+    std::vector<std::u32string> m_history;
+    std::size_t m_walk = 0; // == history_.size() when not walking
+    std::u32string m_draft; // the line typed before walking
 };
 
 } // namespace kr::ui

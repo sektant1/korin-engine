@@ -2,7 +2,7 @@
 // `:` commands and the console share one registry).
 //
 // Names follow Neovim: built-in commands are lowercase letters and may be
-// abbreviated down to `min_abbrev` characters (`vs`, `vsp`, ... `vsplit`). Commands
+// abbreviated down to `minAbbrev` characters (`vs`, `vsp`, ... `vsplit`). Commands
 // added by the host or the user start with an uppercase letter, may contain digits,
 // and are matched by full name only (`:BuildGame`).
 #pragma once
@@ -28,14 +28,14 @@ struct CommandArgs {
 using CommandFn = std::function<CommandResult(const CommandArgs&)>;
 
 struct CommandOptions {
-    int min_abbrev = 0;          // built-ins only; 0 = full name only
+    int minAbbrev = 0;           // built-ins only; 0 = full name only
     std::string help;            // one line, for :help
     const void* owner = nullptr; // who added it (e.g. a script runtime), for cleanup
 };
 
 struct CommandInfo {
     std::string name;
-    int min_abbrev = 0;
+    int minAbbrev = 0;
     std::string help;
     CommandFn fn;
     const void* owner = nullptr;
@@ -48,7 +48,7 @@ class CommandRegistry {
     bool add(std::string name, CommandFn fn, CommandOptions opts = {});
     bool remove(std::string_view name);
     // Removes every command added with this owner; returns how many.
-    int remove_owned_by(const void* owner);
+    int removeOwnedBy(const void* owner);
 
     // Resolves a typed name (full or abbreviated). Null if unknown.
     const CommandInfo* find(std::string_view typed) const;
@@ -58,13 +58,13 @@ class CommandRegistry {
     // "E492: Not an editor command: <line>".
     CommandResult run(std::string_view line) const;
 
-    void set_fallback(std::function<CommandResult(std::string_view)> fn) { fallback_ = std::move(fn); }
+    void setFallback(std::function<CommandResult(std::string_view)> fn) { m_fallback = std::move(fn); }
 
     std::vector<const CommandInfo*> list() const; // sorted by name
 
   private:
-    std::function<CommandResult(std::string_view)> fallback_;
-    std::map<std::string, CommandInfo, std::less<>> commands_;
+    std::function<CommandResult(std::string_view)> m_fallback;
+    std::map<std::string, CommandInfo, std::less<>> m_commands;
 };
 
 } // namespace kr::ui

@@ -9,10 +9,10 @@
 
 namespace kr::ui {
 
-enum class Direction : unsigned char { left, down, up, right };
+enum class Direction : unsigned char { Left, Down, Up, Right };
 
 // Ctrl+h / Ctrl+j / Ctrl+k / Ctrl+l -> a direction; anything else -> nullopt.
-std::optional<Direction> focus_direction(const KeyEvent& ev);
+std::optional<Direction> focusDirection(const KeyEvent& ev);
 
 // The window to focus when moving from `current` in `dir`.
 //
@@ -21,9 +21,9 @@ std::optional<Direction> focus_direction(const KeyEvent& ev);
 // (the cursor's row when moving left/right, its column when moving up/down; by
 // default the top row / left column of `current`), then to the one closest to it.
 // Returns `current` when there is nothing in that direction.
-WindowId focus_neighbor(const Layout& layout,
-                        WindowId current,
-                        Direction dir,
-                        std::optional<int> anchor = std::nullopt);
+WindowId focusNeighbor(const Layout& layout,
+                       WindowId current,
+                       Direction dir,
+                       std::optional<int> anchor = std::nullopt);
 
 } // namespace kr::ui

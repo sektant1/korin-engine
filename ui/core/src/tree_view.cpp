@@ -14,47 +14,47 @@ using Icon = std::array<unsigned, 12>;
 
 Icon pixels(TreeIcon icon) {
     switch (icon) {
-    case TreeIcon::world:
+    case TreeIcon::World:
         return {0x0F0, 0x318, 0x52A, 0x52A, 0xA25, 0xFFF, 0xA25, 0xA25, 0x52A, 0x52A, 0x318, 0x0F0};
-    case TreeIcon::entity:
+    case TreeIcon::Entity:
         return {0x0F0, 0x108, 0x108, 0x108, 0x0F0, 0x000, 0x1F8, 0x204, 0x402, 0x402, 0x402, 0x7FE};
-    case TreeIcon::camera:
+    case TreeIcon::Camera:
         return {0, 0, 0xFF0, 0x813, 0x815, 0x819, 0x819, 0x815, 0x813, 0xFF0, 0, 0};
-    case TreeIcon::weapon:
+    case TreeIcon::Weapon:
         return {0x007, 0x00F, 0x01F, 0x03E, 0x07C, 0x0F8, 0x4F0, 0x2E0, 0x1C0, 0x360, 0x630, 0xC00};
-    case TreeIcon::light:
+    case TreeIcon::Light:
         return {0x060, 0x462, 0x204, 0x0F0, 0x108, 0xD0B, 0xD0B, 0x108, 0x0F0, 0x204, 0x462, 0x060};
-    case TreeIcon::mesh:
+    case TreeIcon::Mesh:
         return {0x060, 0x198, 0x606, 0x801, 0xE07, 0x999, 0x861, 0x861, 0x861, 0x666, 0x198, 0x060};
-    case TreeIcon::ui:
+    case TreeIcon::Ui:
         return {0, 0xFFF, 0x801, 0xFFF, 0x901, 0x901, 0x901, 0x901, 0x901, 0x901, 0xFFF, 0};
     default:
         return {};
     }
 }
 
-void draw_icon(Canvas& canvas, const TreeRow& row, int height) {
+void drawIcon(Canvas& canvas, const TreeRow& row, int height) {
     const auto mask = pixels(row.icon);
-    constexpr int size = static_cast<int>(Icon{}.size());
-    const int unit = std::min(canvas.metrics().scale, std::min(height, 2 * canvas.metrics().cell_w()) / size);
+    constexpr int kSize = static_cast<int>(Icon{}.size());
+    const int unit = std::min(canvas.metrics().scale, std::min(height, 2 * canvas.metrics().cellW()) / kSize);
     if (!unit) {
         return;
     }
-    const int top = row.y + (height - size * unit) / 2;
-    for (int y = 0; y < size; ++y) {
+    const int top = row.y + (height - kSize * unit) / 2;
+    for (int y = 0; y < kSize; ++y) {
         const auto bits = mask[static_cast<std::size_t>(y)];
         int x = 0;
-        while (x < size) {
-            if (!(bits & (1u << (size - x - 1)))) {
+        while (x < kSize) {
+            if (!(bits & (1u << (kSize - x - 1)))) {
                 ++x;
                 continue;
             }
             const int start = x;
-            while (x < size && (bits & (1u << (size - x - 1)))) {
+            while (x < kSize && (bits & (1u << (kSize - x - 1)))) {
                 ++x;
             }
-            canvas.fill({row.icon_x + start * unit, top + y * unit, (x - start) * unit, unit},
-                        row.marker_color);
+            canvas.fill({row.iconX + start * unit, top + y * unit, (x - start) * unit, unit},
+                        row.markerColor);
         }
     }
 }
@@ -65,12 +65,12 @@ int count(const TreeView& t) {
 
 // The item itself if visible, else its nearest visible ancestor (it sits inside a
 // closed folder). -1 for an empty tree.
-int visible_anchor(const TreeView& t, int i) {
+int visibleAnchor(const TreeView& t, int i) {
     if (t.items.empty()) {
         return -1;
     }
     i = std::clamp(i, 0, count(t) - 1);
-    const auto vis = tree_visible_items(t);
+    const auto vis = treeVisibleItems(t);
     int best = vis.front();
     for (int v : vis) {
         if (v > i) {
@@ -81,7 +81,7 @@ int visible_anchor(const TreeView& t, int i) {
     return best;
 }
 
-int parent_of(const TreeView& t, int i) {
+int parentOf(const TreeView& t, int i) {
     const int d = t.items[static_cast<std::size_t>(i)].depth;
     for (int j = i - 1; j >= 0; --j) {
         if (t.items[static_cast<std::size_t>(j)].depth < d) {
@@ -93,80 +93,80 @@ int parent_of(const TreeView& t, int i) {
 
 } // namespace
 
-std::vector<int> tree_visible_items(const TreeView& t) {
+std::vector<int> treeVisibleItems(const TreeView& t) {
     std::vector<int> out;
-    int hide_deeper_than = -1; // depth of the closed folder we are inside, or -1
+    int hideDeeperThan = -1; // depth of the closed folder we are inside, or -1
     for (int i = 0; i < count(t); ++i) {
         const auto& it = t.items[static_cast<std::size_t>(i)];
-        if (hide_deeper_than >= 0) {
-            if (it.depth > hide_deeper_than) {
+        if (hideDeeperThan >= 0) {
+            if (it.depth > hideDeeperThan) {
                 continue;
             }
-            hide_deeper_than = -1;
+            hideDeeperThan = -1;
         }
         out.push_back(i);
         if (it.folder && !it.open) {
-            hide_deeper_than = it.depth;
+            hideDeeperThan = it.depth;
         }
     }
     return out;
 }
 
-TreeLayout layout_tree_view(const TreeView& t, Rect area, const Theme& th, const CellMetrics& m) {
-    TreeLayout L;
-    L.area = area;
-    L.row_h = std::max(1, m.cell_h());
-    L.page_rows = std::max(0, area.h / L.row_h);
+TreeLayout layoutTreeView(const TreeView& t, Rect area, const Theme& th, const CellMetrics& m) {
+    TreeLayout l;
+    l.area = area;
+    l.rowH = std::max(1, m.cellH());
+    l.pageRows = std::max(0, area.h / l.rowH);
 
-    const auto vis = tree_visible_items(t);
+    const auto vis = treeVisibleItems(t);
     const int n = static_cast<int>(vis.size());
-    const int cursor = visible_anchor(t, t.cursor);
-    const int cur_row = static_cast<int>(std::find(vis.begin(), vis.end(), cursor) - vis.begin());
+    const int cursor = visibleAnchor(t, t.cursor);
+    const int curRow = static_cast<int>(std::find(vis.begin(), vis.end(), cursor) - vis.begin());
 
     // Keep the cursor `scrolloff` rows from either edge, then never past the end.
-    const int P = L.page_rows;
-    const int so = std::clamp(th.scrolloff, 0, std::max(0, (P - 1) / 2));
+    const int p = l.pageRows;
+    const int so = std::clamp(th.scrolloff, 0, std::max(0, (p - 1) / 2));
     int scroll = t.scroll;
-    if (cursor >= 0 && P > 0) {
-        scroll = std::clamp(scroll, cur_row - (P - 1 - so), cur_row - so);
+    if (cursor >= 0 && p > 0) {
+        scroll = std::clamp(scroll, curRow - (p - 1 - so), curRow - so);
     }
-    L.scroll = std::clamp(scroll, 0, std::max(0, n - P));
+    l.scroll = std::clamp(scroll, 0, std::max(0, n - p));
 
-    const int adv = std::max(1, m.cell_w());
+    const int adv = std::max(1, m.cellW());
     const int sadv = std::max(1, m.small.advance);
     const int pad = m.px(th.spacing.s3);
     const int gap = m.px(th.spacing.s2);
-    const int line_w = m.px(th.lines.border);
-    const int indent = th.tree.indent_cells * adv;
+    const int lineW = m.px(th.lines.border);
+    const int indent = th.tree.indentCells * adv;
 
-    for (int row = 0; row < P && L.scroll + row < n; ++row) {
-        const int idx = vis[static_cast<std::size_t>(L.scroll + row)];
+    for (int row = 0; row < p && l.scroll + row < n; ++row) {
+        const int idx = vis[static_cast<std::size_t>(l.scroll + row)];
         const auto& it = t.items[static_cast<std::size_t>(idx)];
         TreeRow r;
         r.item = idx;
-        r.y = area.y + row * L.row_h;
+        r.y = area.y + row * l.rowH;
         const int x0 = area.x + it.depth * indent;
-        for (int k = 0; k < it.depth && area.x + k * indent + adv + line_w <= area.right(); ++k) {
-            r.guides.push_back({area.x + k * indent + adv, r.y, line_w, L.row_h});
+        for (int k = 0; k < it.depth && area.x + k * indent + adv + lineW <= area.right(); ++k) {
+            r.guides.push_back({area.x + k * indent + adv, r.y, lineW, l.rowH});
         }
 
-        const bool has_icon = it.icon != TreeIcon::none;
-        r.marker_x = x0 + (has_icon ? std::max(adv, pad) : pad);
+        const bool hasIcon = it.icon != TreeIcon::None;
+        r.markerX = x0 + (hasIcon ? std::max(adv, pad) : pad);
         if (it.folder) {
             r.marker = it.open ? "▾" : "▸";
-        } else if (!has_icon && idx == t.active) {
+        } else if (!hasIcon && idx == t.active) {
             r.marker = ">";
         }
-        r.name_x = r.marker_x + th.tree.marker_cells * adv + gap;
-        r.icon_x = r.name_x;
-        if (has_icon) {
+        r.nameX = r.markerX + th.tree.markerCells * adv + gap;
+        r.iconX = r.nameX;
+        if (hasIcon) {
             r.selected = idx == t.active && area.x + adv <= area.right();
-            if (r.icon_x + 2 * adv <= area.right()) {
+            if (r.iconX + 2 * adv <= area.right()) {
                 r.icon = it.icon;
             }
-            r.name_x += 2 * adv;
+            r.nameX += 2 * adv;
         }
-        if (r.marker_x + adv > area.right()) {
+        if (r.markerX + adv > area.right()) {
             r.marker.clear();
         }
 
@@ -174,72 +174,71 @@ TreeLayout layout_tree_view(const TreeView& t, Rect area, const Theme& th, const
         int right = area.right() - pad;
         if (it.dirty) {
             r.dirty = true;
-            r.dirty_x = right - 3 * sadv;
-            right = r.dirty_x - (it.meta.empty() ? 0 : sadv);
+            r.dirtyX = right - 3 * sadv;
+            right = r.dirtyX - (it.meta.empty() ? 0 : sadv);
         }
-        if (!it.meta.empty() &&
-            (!has_icon || right - codepoint_count(it.meta) * sadv >= r.name_x + adv + gap)) {
+        if (!it.meta.empty() && (!hasIcon || right - codepointCount(it.meta) * sadv >= r.nameX + adv + gap)) {
             r.meta = it.meta;
-            r.meta_x = right - codepoint_count(it.meta) * sadv;
-            right = r.meta_x;
+            r.metaX = right - codepointCount(it.meta) * sadv;
+            right = r.metaX;
         }
-        const int name_end = (it.dirty || !it.meta.empty()) ? right - gap : right;
-        r.name = ellipsize(it.name, std::max(0, (name_end - r.name_x) / adv));
-        r.name_color = it.folder ? Token::link : Token::text;
+        const int nameEnd = (it.dirty || !it.meta.empty()) ? right - gap : right;
+        r.name = ellipsize(it.name, std::max(0, (nameEnd - r.nameX) / adv));
+        r.nameColor = it.folder ? Token::Link : Token::Text;
 
         const bool active = idx == t.active;
-        const bool on_cursor = t.focused && idx == cursor;
+        const bool onCursor = t.focused && idx == cursor;
         if (active) {
-            r.background_color = Token::raised;
-            r.marker_color = r.name_color = Token::accent;
+            r.backgroundColor = Token::Raised;
+            r.markerColor = r.nameColor = Token::Accent;
             r.bold = true;
         }
-        if (on_cursor) { // nothing in accent or muted reads on `line`
-            r.background_color = Token::line;
-            r.marker_color = r.name_color = r.meta_color = r.dirty_color = Token::text;
+        if (onCursor) { // nothing in accent or muted reads on `line`
+            r.backgroundColor = Token::Line;
+            r.markerColor = r.nameColor = r.metaColor = r.dirtyColor = Token::Text;
         }
-        if (active || on_cursor) {
-            r.background = {x0, r.y, std::max(0, area.right() - x0), L.row_h};
+        if (active || onCursor) {
+            r.background = {x0, r.y, std::max(0, area.right() - x0), l.rowH};
         }
-        L.rows.push_back(std::move(r));
+        l.rows.push_back(std::move(r));
     }
-    return L;
+    return l;
 }
 
-void draw_tree_view(Canvas& c, const TreeLayout& L) {
-    for (const auto& r : L.rows) {
+void drawTreeView(Canvas& c, const TreeLayout& l) {
+    for (const auto& r : l.rows) {
         if (!r.background.empty()) {
-            c.fill(r.background, r.background_color);
+            c.fill(r.background, r.backgroundColor);
         }
         for (const auto& g : r.guides) {
-            c.fill(g, Token::line);
+            c.fill(g, Token::Line);
         }
     }
-    for (const auto& r : L.rows) {
+    for (const auto& r : l.rows) {
         if (r.selected) {
-            c.text(L.area.x, r.y, L.row_h, FontRole::grid, r.marker_color, ">", true);
+            c.text(l.area.x, r.y, l.rowH, FontRole::Grid, r.markerColor, ">", true);
         }
-        if (r.icon != TreeIcon::none) {
-            draw_icon(c, r, L.row_h);
+        if (r.icon != TreeIcon::None) {
+            drawIcon(c, r, l.rowH);
         }
         if (!r.marker.empty()) {
-            c.text(r.marker_x, r.y, L.row_h, FontRole::grid, r.marker_color, r.marker, r.bold);
+            c.text(r.markerX, r.y, l.rowH, FontRole::Grid, r.markerColor, r.marker, r.bold);
         }
         if (!r.name.empty()) {
-            c.text(r.name_x, r.y, L.row_h, FontRole::grid, r.name_color, r.name, r.bold);
+            c.text(r.nameX, r.y, l.rowH, FontRole::Grid, r.nameColor, r.name, r.bold);
         }
         if (!r.meta.empty()) {
-            c.text(r.meta_x, r.y, L.row_h, FontRole::small, r.meta_color, r.meta);
+            c.text(r.metaX, r.y, l.rowH, FontRole::Small, r.metaColor, r.meta);
         }
         if (r.dirty) {
-            c.text(r.dirty_x, r.y, L.row_h, FontRole::small, r.dirty_color, "[+]");
+            c.text(r.dirtyX, r.y, l.rowH, FontRole::Small, r.dirtyColor, "[+]");
         }
     }
 }
 
 namespace {
 
-std::string lower_ascii(std::string s) {
+std::string lowerAscii(std::string s) {
     for (auto& c : s) {
         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     }
@@ -248,27 +247,27 @@ std::string lower_ascii(std::string s) {
 
 // Opens every folder around item `i` so it shows.
 void reveal(TreeView& t, int i) {
-    for (int p = parent_of(t, i); p >= 0; p = parent_of(t, p)) {
+    for (int p = parentOf(t, i); p >= 0; p = parentOf(t, p)) {
         t.items[static_cast<std::size_t>(p)].open = true;
     }
 }
 
 // The next match after `from` (or before it, backwards), wrapping; -1 if none.
-int next_match(const TreeView& t, int from, bool forward, bool include_from) {
-    const auto hits = tree_search(t, t.search);
+int nextMatch(const TreeView& t, int from, bool forward, bool includeFrom) {
+    const auto hits = treeSearch(t, t.search);
     if (hits.empty()) {
         return -1;
     }
     if (forward) {
         for (int h : hits) {
-            if (h > from || (include_from && h == from)) {
+            if (h > from || (includeFrom && h == from)) {
                 return h;
             }
         }
         return hits.front();
     }
     for (auto it = hits.rbegin(); it != hits.rend(); ++it) {
-        if (*it < from || (include_from && *it == from)) {
+        if (*it < from || (includeFrom && *it == from)) {
             return *it;
         }
     }
@@ -277,42 +276,42 @@ int next_match(const TreeView& t, int from, bool forward, bool include_from) {
 
 } // namespace
 
-std::vector<int> tree_search(const TreeView& t, const std::string& pattern) {
+std::vector<int> treeSearch(const TreeView& t, const std::string& pattern) {
     std::vector<int> out;
     if (pattern.empty()) {
         return out;
     }
-    const std::string p = lower_ascii(pattern);
+    const std::string p = lowerAscii(pattern);
     for (int i = 0; i < count(t); ++i) {
-        if (lower_ascii(t.items[static_cast<std::size_t>(i)].name).find(p) != std::string::npos) {
+        if (lowerAscii(t.items[static_cast<std::size_t>(i)].name).find(p) != std::string::npos) {
             out.push_back(i);
         }
     }
     return out;
 }
 
-TreeKeyResult tree_view_key(TreeView& t, const KeyEvent& ev) {
+TreeKeyResult treeViewKey(TreeView& t, const KeyEvent& ev) {
     TreeKeyResult res;
     if (t.items.empty()) {
         return res;
     }
-    const bool plain = ev.mods == mod_none;
+    const bool plain = ev.mods == ModNone;
     if (t.searching) { // typing the pattern: the cursor follows the first match
         res.handled = true;
-        if (ev.mods == mod_none && ev.key == key::escape) {
+        if (ev.mods == ModNone && ev.key == key::kEscape) {
             t.searching = false;
-            t.cursor = t.search_from;
+            t.cursor = t.searchFrom;
             return res;
         }
-        if (ev.mods == mod_none && ev.key == key::enter) {
+        if (ev.mods == ModNone && ev.key == key::kEnter) {
             t.searching = false;
-            res.not_found = !t.search.empty() && tree_search(t, t.search).empty();
+            res.notFound = !t.search.empty() && treeSearch(t, t.search).empty();
             return res;
         }
-        if (ev.mods == mod_none && ev.key == key::backspace) {
+        if (ev.mods == ModNone && ev.key == key::kBackspace) {
             if (t.search.empty()) {
                 t.searching = false;
-                t.cursor = t.search_from;
+                t.cursor = t.searchFrom;
                 return res;
             }
             while (!t.search.empty() && (static_cast<unsigned char>(t.search.back()) & 0xC0) == 0x80) {
@@ -321,24 +320,24 @@ TreeKeyResult tree_view_key(TreeView& t, const KeyEvent& ev) {
             if (!t.search.empty()) {
                 t.search.pop_back();
             }
-        } else if (plain && ev.key >= 0x20 && ev.key < key::named) {
-            append_utf8(t.search, ev.key);
+        } else if (plain && ev.key >= 0x20 && ev.key < key::kNamed) {
+            appendUtf8(t.search, ev.key);
         } else {
             return res;
         }
-        const int hit = t.search.empty() ? -1 : next_match(t, t.search_from, true, true);
+        const int hit = t.search.empty() ? -1 : nextMatch(t, t.searchFrom, true, true);
         if (hit >= 0) {
             reveal(t, hit);
             t.cursor = hit;
         } else {
-            t.cursor = t.search_from;
+            t.cursor = t.searchFrom;
         }
         return res;
     }
-    const bool g = t.pending_g, z = t.pending_z;
-    t.pending_g = t.pending_z = false;
-    const auto vis = tree_visible_items(t);
-    const int cur = visible_anchor(t, t.cursor);
+    const bool g = t.pendingG, z = t.pendingZ;
+    t.pendingG = t.pendingZ = false;
+    const auto vis = treeVisibleItems(t);
+    const int cur = visibleAnchor(t, t.cursor);
     const auto pos = static_cast<int>(std::find(vis.begin(), vis.end(), cur) - vis.begin());
     const int last = static_cast<int>(vis.size()) - 1;
     auto& item = t.items[static_cast<std::size_t>(cur)];
@@ -346,7 +345,7 @@ TreeKeyResult tree_view_key(TreeView& t, const KeyEvent& ev) {
 
     if (z) {
         if (plain && ev.key == U'a') {
-            const int f = item.folder ? cur : parent_of(t, cur);
+            const int f = item.folder ? cur : parentOf(t, cur);
             if (f >= 0) {
                 auto& folder = t.items[static_cast<std::size_t>(f)];
                 folder.open = !folder.open;
@@ -359,8 +358,8 @@ TreeKeyResult tree_view_key(TreeView& t, const KeyEvent& ev) {
                 }
             }
             int top = cur;
-            while (parent_of(t, top) >= 0) {
-                top = parent_of(t, top);
+            while (parentOf(t, top) >= 0) {
+                top = parentOf(t, top);
             }
             t.cursor = top;
         } else if (plain && ev.key == U'R') {
@@ -369,31 +368,31 @@ TreeKeyResult tree_view_key(TreeView& t, const KeyEvent& ev) {
                     it.open = true;
                 }
             }
-            res.expanded_all = true;
+            res.expandedAll = true;
         }
         return res; // z then anything else: both keys are taken
     }
     if (plain && ev.key == U'z') {
-        t.pending_z = true;
+        t.pendingZ = true;
     } else if (plain && ev.key == U'/') {
         t.searching = true;
         t.search.clear();
-        t.search_from = cur;
+        t.searchFrom = cur;
     } else if (plain && (ev.key == U'n' || ev.key == U'N')) {
-        const int hit = t.search.empty() ? -1 : next_match(t, cur, ev.key == U'n', false);
+        const int hit = t.search.empty() ? -1 : nextMatch(t, cur, ev.key == U'n', false);
         if (hit < 0) {
-            res.not_found = true;
+            res.notFound = true;
         } else {
             reveal(t, hit);
             t.cursor = hit;
         }
     } else if (plain && ev.key == U'-') {
-        if (const int p = parent_of(t, cur); p >= 0) {
+        if (const int p = parentOf(t, cur); p >= 0) {
             t.cursor = p;
         }
-    } else if (plain && (ev.key == U'j' || ev.key == key::down)) {
+    } else if (plain && (ev.key == U'j' || ev.key == key::kDown)) {
         t.cursor = vis[static_cast<std::size_t>(std::min(pos + 1, last))];
-    } else if (plain && (ev.key == U'k' || ev.key == key::up)) {
+    } else if (plain && (ev.key == U'k' || ev.key == key::kUp)) {
         t.cursor = vis[static_cast<std::size_t>(std::max(pos - 1, 0))];
     } else if (plain && ev.key == U'G') {
         t.cursor = vis.back();
@@ -401,9 +400,9 @@ TreeKeyResult tree_view_key(TreeView& t, const KeyEvent& ev) {
         if (g) {
             t.cursor = vis.front();
         } else {
-            t.pending_g = true;
+            t.pendingG = true;
         }
-    } else if (plain && (ev.key == U'l' || ev.key == key::right)) {
+    } else if (plain && (ev.key == U'l' || ev.key == key::kRight)) {
         t.cursor = cur;
         if (item.folder && !item.open) {
             item.open = true;
@@ -411,14 +410,14 @@ TreeKeyResult tree_view_key(TreeView& t, const KeyEvent& ev) {
                    t.items[static_cast<std::size_t>(cur + 1)].depth > item.depth) {
             t.cursor = cur + 1;
         }
-    } else if (plain && (ev.key == U'h' || ev.key == key::left)) {
+    } else if (plain && (ev.key == U'h' || ev.key == key::kLeft)) {
         t.cursor = cur;
         if (item.folder && item.open) {
             item.open = false;
-        } else if (const int p = parent_of(t, cur); p >= 0) {
+        } else if (const int p = parentOf(t, cur); p >= 0) {
             t.cursor = p;
         }
-    } else if (plain && ev.key == key::enter) {
+    } else if (plain && ev.key == key::kEnter) {
         t.cursor = cur;
         if (item.folder) {
             item.open = !item.open;
