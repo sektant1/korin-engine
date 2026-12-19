@@ -7,7 +7,9 @@ Checks: >
   performance-*,
   readability-identifier-naming
 WarningsAsErrors: ''
-HeaderFilterRegex: '.*/(core|engine|editor|sandbox|tools|tests)/.*'
+# ui/ is listed by subfolder so ui/third_party stays out. No ExcludeHeaderFilterRegex: clang-tidy
+# and clangd before 19 reject the whole file on that key.
+HeaderFilterRegex: '.*/(core|engine|editor|sandbox|tools|tests)/.*|.*/ui/(app|backends|core|editor|examples|imgui|lua|neovim|sandbox|showcase|tests|tools)/.*'
 CheckOptions:
   readability-identifier-naming.NamespaceCase: lower_case
   readability-identifier-naming.ClassCase: CamelCase

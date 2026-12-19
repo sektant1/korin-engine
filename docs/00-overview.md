@@ -35,7 +35,7 @@ Callbacks/events/interfaces are how a lower layer talks "up" without knowing who
 | 6 | Scene renderer | `engine/render` | culling, sorting, render passes, materials, lighting, post | 09,10 |
 | 7 | Simulation systems | `engine/physics`, `anim`, `audio` | collision, rigid bodies, skeletons/skinning, mixer | 12 |
 | 8 | Gameplay foundation | `engine/world` | ECS / object model, handles, events, world chunks, serialization, scripting | 11 |
-| 9 | Tools | `editor/` | ImGui world editor, asset browser, asset cooker | 13 |
+| 9 | Tools | `ui/`, `editor/` | editor UI library (`korin::ui*`), world editor, asset browser, asset cooker | 13 |
 | 10 | Game | `sandbox/` | game-specific code, test scenes | — |
 
 Mapping source: runtime component diagram and walk-through [GEA1 §1.5.1–1.5.16], tool side [GEA1 §1.6].
@@ -47,6 +47,10 @@ Mapping source: runtime component diagram and walk-through [GEA1 §1.5.1–1.5.1
 - Image decode (stb_image) — cooker only
 - Graphics API headers/loaders (Vulkan SDK / volk, D3D12 headers, GL loader like glad)
 - OS SDKs
+- **Editor UI only (`ui/`, tools side, never linked by runtime targets):** FreeType (glyph rasterizing),
+  SDL3 and GLFW (platform backends + standalone app helper), Lua 5.4 + sol2 (`init.lua` config),
+  msgpack-c (embedded Neovim RPC), doctest (ui unit tests), stb_image_write (screenshots),
+  JetBrains Mono NL font (OFL). Each sits in one `ui/` module behind its own header.
 Rule: wrap every 3rd-party lib behind an engine header so swap is one file. [GEA1 §1.5.5]
 
 ## Decisions (Phase 0, 2026-12-11)
@@ -60,6 +64,7 @@ Rule: wrap every 3rd-party lib behind an engine header so swap is one file. [GEA
 | Build configs | **Debug / Dev / Profile / Shipping** → `KR_BUILD_DEBUG/DEV/PROFILE/SHIPPING` | Shipping uses LTO when the toolchain supports it. | 01 |
 | Exceptions / RTTI | **Off** everywhere in Korin targets | Set by the `korin_build_settings` interface target. | 01 |
 | Third-party folder | **`vendor/`** | Allowlist below; never gets Korin's warning flags. | 00 |
+| Editor UI (2026-12-18) | **`ui/`: the vim-modal frame_time UI (ex vim-korin), history merged** | Editor panels, console and commands come from `korin::ui`; Dear ImGui is confined to inspector panels inside it. Exceptions only in modules wrapping throwing 3rd-party code; RTTI off everywhere. See `ui/README.md`. | 13 |
 
 ## Open decisions (not picked yet)
 - **Object model**: ECS vs component-on-object. See `11-gameplay-world.md`.

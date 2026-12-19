@@ -20,6 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
+      # FreeType, Vulkan + glslc, GLFW and SDL3 (built and cached): every ui module and the editor.
+      - uses: ./.github/actions/ui-deps
       - name: Configure
         run: cmake --preset linux-${{ matrix.compiler }}-${{ matrix.config }}
       - name: Build
@@ -28,6 +30,11 @@ jobs:
         run: ctest --preset linux-${{ matrix.compiler }}-${{ matrix.config }}
       - name: Run sandbox
         run: ./build/linux-${{ matrix.compiler }}-${{ matrix.config }}/sandbox/sandbox
+      - name: Check the editor UI shell was built
+        # The stub is what builds when a UI module is missing; it prints this line.
+        run: |
+          ! strings ./build/linux-${{ matrix.compiler }}-${{ matrix.config }}/editor/korin_editor \
+            | grep -q "built without the editor UI"
 
   windows:
     name: windows-msvc-${{ matrix.config }}
@@ -61,6 +68,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
+      # FreeType, Vulkan + glslc, GLFW and SDL3 (built and cached): every ui module and the editor.
+      - uses: ./.github/actions/ui-deps
       - name: Configure
         run: cmake --preset linux-clang-${{ matrix.sanitizer }}
       - name: Build
@@ -91,11 +100,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
+      # FreeType, Vulkan + glslc, GLFW and SDL3 (built and cached): every ui module and the editor.
+      - uses: ./.github/actions/ui-deps
       - name: Install clang-tidy
         run: sudo apt-get update && sudo apt-get install -y clang-tidy-18
       - name: Configure
         run: cmake --preset linux-clang-debug
+      # Build first: some sources include generated headers (embedded font, SPIR-V).
+      - name: Build
+        run: cmake --build --preset linux-clang-debug
+      # Only the translation units this build compiles (modules whose dependency is missing on
+      # the runner are not in it), third-party code excluded.
       - name: Run clang-tidy
-        run: |
-          git ls-files -- '*.cpp' ':!:vendor/**' \
-            | xargs --no-run-if-empty clang-tidy-18 -p build/linux-clang-debug --quiet
+        run: run-clang-tidy-18 -p build/linux-clang-debug -quiet -j "$(nproc)" '^((?!/_deps/).)*$'

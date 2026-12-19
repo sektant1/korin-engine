@@ -1,0 +1,29 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+body{margin:0}
+.cover{position:relative;width:960px;height:288px;background:var(--desk);overflow:hidden;font-family:var(--font-mono)}
+.cover svg{position:absolute;inset:0}
+.pane-bar{fill:var(--bar)} .pane-accent{fill:var(--accent)} .pane-link{fill:var(--link)} .pane-text{fill:var(--text)}
+.dot{fill:var(--muted)}
+.name{position:absolute;left:40px;bottom:40px;max-width:440px}
+.name h1{margin:0;font-size:64px;line-height:.95;font-weight:700;color:var(--text)}
+.name p{margin:16px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
+</style></head>
+<body>
+<div class="cover">
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+<!-- blocks: bar 236x288, accent 240x140, link 118x144, text 118x144; gaps s2 (4px), radius-0 -->
+<!-- arrangement: a flush tiling of split panes, like the editor's window splits, right of x=480 -->
+<!-- pattern: dot grid at s8 (40px) pitch in muted on the bar pane; the system is precise, mono and cell-based -->
+<!-- scales: s2 gaps, s8 pitch, radius-0 corners everywhere -->
+<rect class="pane-bar" x="480" y="0" width="236" height="288"></rect>
+<rect class="pane-accent" x="720" y="0" width="240" height="140"></rect>
+<rect class="pane-link" x="720" y="144" width="118" height="144"></rect>
+<rect class="pane-text" x="842" y="144" width="118" height="144"></rect>
+<circle class="dot" cx="500" cy="24" r="2"></circle><circle class="dot" cx="500" cy="64" r="2"></circle><circle class="dot" cx="500" cy="104" r="2"></circle><circle class="dot" cx="500" cy="144" r="2"></circle><circle class="dot" cx="500" cy="184" r="2"></circle><circle class="dot" cx="500" cy="224" r="2"></circle><circle class="dot" cx="500" cy="264" r="2"></circle><circle class="dot" cx="540" cy="24" r="2"></circle><circle class="dot" cx="540" cy="64" r="2"></circle><circle class="dot" cx="540" cy="104" r="2"></circle><circle class="dot" cx="540" cy="144" r="2"></circle><circle class="dot" cx="540" cy="184" r="2"></circle><circle class="dot" cx="540" cy="224" r="2"></circle><circle class="dot" cx="540" cy="264" r="2"></circle><circle class="dot" cx="580" cy="24" r="2"></circle><circle class="dot" cx="580" cy="64" r="2"></circle><circle class="dot" cx="580" cy="104" r="2"></circle><circle class="dot" cx="580" cy="144" r="2"></circle><circle class="dot" cx="580" cy="184" r="2"></circle><circle class="dot" cx="580" cy="224" r="2"></circle><circle class="dot" cx="580" cy="264" r="2"></circle><circle class="dot" cx="620" cy="24" r="2"></circle><circle class="dot" cx="620" cy="64" r="2"></circle><circle class="dot" cx="620" cy="104" r="2"></circle><circle class="dot" cx="620" cy="144" r="2"></circle><circle class="dot" cx="620" cy="184" r="2"></circle><circle class="dot" cx="620" cy="224" r="2"></circle><circle class="dot" cx="620" cy="264" r="2"></circle><circle class="dot" cx="660" cy="24" r="2"></circle><circle class="dot" cx="660" cy="64" r="2"></circle><circle class="dot" cx="660" cy="104" r="2"></circle><circle class="dot" cx="660" cy="144" r="2"></circle><circle class="dot" cx="660" cy="184" r="2"></circle><circle class="dot" cx="660" cy="224" r="2"></circle><circle class="dot" cx="660" cy="264" r="2"></circle><circle class="dot" cx="700" cy="24" r="2"></circle><circle class="dot" cx="700" cy="64" r="2"></circle><circle class="dot" cx="700" cy="104" r="2"></circle><circle class="dot" cx="700" cy="144" r="2"></circle><circle class="dot" cx="700" cy="184" r="2"></circle><circle class="dot" cx="700" cy="224" r="2"></circle><circle class="dot" cx="700" cy="264" r="2"></circle>
+</svg>
+<div class="name"><h1>frame_time<br>UI</h1><p>Text, a character grid, 1 px lines and flat fills.</p></div>
+</div>
+</body></html>

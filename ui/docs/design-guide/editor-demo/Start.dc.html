@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engine: home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/frametimeui/tokens.css">
+<link rel="stylesheet" href="ds/frametimeui/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--desk)}
+.menu a{display:grid;grid-template-columns:2ch 1fr auto;align-items:baseline;column-gap:var(--s4);padding:var(--s2) var(--s4);color:var(--text);text-decoration:none;font-size:27px;line-height:1.3;font-weight:700;letter-spacing:0.04em}
+.menu a:hover{background:var(--raised)}
+.menu a[aria-current]{background:var(--raised)}
+.menu .key{font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
+.menu .sub{font-size:16px;font-weight:400;letter-spacing:0;color:var(--muted)}
+</style>
+</helmet>
+<div class="ft" style="position: relative; width: 100%; min-height: 820px; display: flex; flex-direction: column; overflow: hidden">
+
+<!-- floor -->
+<svg viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 24px; width: 100%; height: 220px">
+<g style="stroke: var(--line)" stroke-width="1" vector-effect="non-scaling-stroke">
+<line x1="0" y1="0" x2="1440" y2="0"></line>
+<line x1="0" y1="14" x2="1440" y2="14"></line>
+<line x1="0" y1="34" x2="1440" y2="34"></line>
+<line x1="0" y1="62" x2="1440" y2="62"></line>
+<line x1="0" y1="100" x2="1440" y2="100"></line>
+<line x1="0" y1="150" x2="1440" y2="150"></line>
+<line x1="0" y1="220" x2="1440" y2="220"></line>
+<line x1="720" y1="0" x2="-2880" y2="220"></line>
+<line x1="720" y1="0" x2="-2640" y2="220"></line>
+<line x1="720" y1="0" x2="-2400" y2="220"></line>
+<line x1="720" y1="0" x2="-2160" y2="220"></line>
+<line x1="720" y1="0" x2="-1920" y2="220"></line>
+<line x1="720" y1="0" x2="-1680" y2="220"></line>
+<line x1="720" y1="0" x2="-1440" y2="220"></line>
+<line x1="720" y1="0" x2="-1200" y2="220"></line>
+<line x1="720" y1="0" x2="-960" y2="220"></line>
+<line x1="720" y1="0" x2="-720" y2="220"></line>
+<line x1="720" y1="0" x2="-480" y2="220"></line>
+<line x1="720" y1="0" x2="-240" y2="220"></line>
+<line x1="720" y1="0" x2="0" y2="220"></line>
+<line x1="720" y1="0" x2="240" y2="220"></line>
+<line x1="720" y1="0" x2="480" y2="220"></line>
+<line x1="720" y1="0" x2="720" y2="220"></line>
+<line x1="720" y1="0" x2="960" y2="220"></line>
+<line x1="720" y1="0" x2="1200" y2="220"></line>
+<line x1="720" y1="0" x2="1440" y2="220"></line>
+<line x1="720" y1="0" x2="1680" y2="220"></line>
+<line x1="720" y1="0" x2="1920" y2="220"></line>
+<line x1="720" y1="0" x2="2160" y2="220"></line>
+<line x1="720" y1="0" x2="2400" y2="220"></line>
+<line x1="720" y1="0" x2="2640" y2="220"></line>
+<line x1="720" y1="0" x2="2880" y2="220"></line>
+<line x1="720" y1="0" x2="3120" y2="220"></line>
+<line x1="720" y1="0" x2="3360" y2="220"></line>
+<line x1="720" y1="0" x2="3600" y2="220"></line>
+<line x1="720" y1="0" x2="3840" y2="220"></line>
+<line x1="720" y1="0" x2="4080" y2="220"></line>
+<line x1="720" y1="0" x2="4320" y2="220"></line>
+</g>
+</svg>
+
+<div style="position: relative; flex: 1; display: flex; flex-wrap: wrap; gap: var(--s8); padding: 72px 80px 260px; align-items: flex-start">
+
+<!-- left: logo + main menu -->
+<div style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: var(--s7)">
+<div>
+<pre aria-label="engine_" role="img" style="margin: 0; font-family: var(--font-mono); font-size: 22px; line-height: 1; color: var(--text); letter-spacing: 0">█████  █   █   ████  █████  █   █  █████
+█      ██  █  █        █    ██  █  █    
+████   █ █ █  █  ██    █    █ █ █  ████ 
+█      █  ██  █   █    █    █  ██  █    
+█████  █   █   ████  █████  █   █  █████  <span style="color: var(--accent)">█████</span></pre>
+<p class="small" style="margin: var(--s5) 0 0; color: var(--muted); letter-spacing: 0.2em">GAME ENGINE · EDITOR · DEBUG BUILD</p>
+</div>
+
+<nav class="menu" aria-label="Main menu" style="display: flex; flex-direction: column; max-width: 560px; border-top: var(--stroke-1) solid var(--line); border-bottom: var(--stroke-1) solid var(--line); padding: var(--s3) 0">
+<a href="#" aria-current="true"><span class="accent" aria-hidden="true">█</span><span>CONTINUE <span class="sub">sandbox</span></span><span class="key">Enter</span></a>
+<a href="#"><span></span><span>NEW PROJECT</span><span class="key">n</span></a>
+<a href="#"><span></span><span>OPEN PROJECT</span><span class="key">o</span></a>
+<a href="#"><span></span><span>SETTINGS</span><span class="key">s</span></a>
+<a href="#"><span></span><span>QUIT</span><span class="key">:q</span></a>
+</nav>
+</div>
+
+<!-- right: recent + last session -->
+<div style="flex: 1 1 420px; max-width: 520px; display: flex; flex-direction: column; gap: var(--s6)">
+<section class="ft-panel">
+<div class="ft-panel__title"><span>RECENT</span><span style="font-weight: 400">1–4</span></div>
+<div class="grid" style="padding: var(--s3) 0">
+<div style="display: grid; grid-template-columns: 4ch 1fr auto; column-gap: var(--s4); padding: 0 var(--s5); background: var(--line)"><span>[1]</span><span style="font-weight: 700">sandbox</span><span>today</span></div>
+<div style="display: grid; grid-template-columns: 4ch 1fr auto; column-gap: var(--s4); padding: 0 var(--s5)"><span class="muted">[2]</span><span>platformer</span><span class="muted">3 days ago</span></div>
+<div style="display: grid; grid-template-columns: 4ch 1fr auto; column-gap: var(--s4); padding: 0 var(--s5)"><span class="muted">[3]</span><span>shader-lab</span><span class="muted">2 weeks ago</span></div>
+<div style="display: grid; grid-template-columns: 4ch 1fr auto; column-gap: var(--s4); padding: 0 var(--s5)"><span class="muted">[4]</span><span>jam-2026 <span class="accent">[missing]</span></span><span class="muted">3 months ago</span></div>
+</div>
+</section>
+
+<section class="ft-panel">
+<div class="ft-panel__title"><span>LAST SESSION · sandbox</span></div>
+<div class="grid" style="padding: var(--s3) var(--s5); display: grid; grid-template-columns: 12ch 1fr; row-gap: 2px">
+<span class="muted">path</span><span>~/dev/sandbox</span>
+<span class="muted">scene</span><span>level_01</span>
+<span class="muted">entities</span><span class="ft-num">31</span>
+<span class="muted">materials</span><span class="ft-num">9</span>
+<span class="muted">renderer</span><span>vulkan</span>
+<span class="muted">unsaved</span><span>scripts/player.lua <span class="accent">[+]</span></span>
+</div>
+</section>
+
+<div class="ft-callout is-warning small"><span class="accent">warning:</span> ~/games/jam-2026 no longer exists. <span style="color: var(--text)">dd</span> removes it from the list · <span style="color: var(--text)">u</span> undo.</div>
+</div>
+</div>
+
+<!-- footer hints over the floor -->
+<div class="small" style="position: absolute; left: 80px; right: 80px; bottom: 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s4); color: var(--muted)">
+<span><span style="color: var(--text)">j</span>/<span style="color: var(--text)">k</span> select · <span style="color: var(--text)">Enter</span> confirm · <span style="color: var(--text)">1</span>–<span style="color: var(--text)">4</span> open recent · <span style="color: var(--text)">~</span> console</span>
+<span>engine<span class="accent">_</span> · debug build</span>
+</div>
+
+<!-- status line -->
+<div class="ft-status" style="position: relative">
+<span class="ft-status__cell ft-status__mode">NORMAL</span>
+<span class="ft-status__cell ft-status__file">[home]</span>
+<span class="ft-status__cell accent">Ready</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
